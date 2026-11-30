@@ -1,10 +1,5 @@
 import mongoose from 'mongoose';
 
-// Map any shifted Date constructor (e.g. ShiftedDate) to Mongoose's Date schema type
-if (typeof Date !== 'undefined' && Date.name && !mongoose.Schema.Types[Date.name]) {
-  mongoose.Schema.Types[Date.name] = mongoose.Schema.Types.Date;
-}
-
 let cachedConnection = global.mongoose;
 
 if (!cachedConnection) {

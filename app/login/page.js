@@ -8,6 +8,14 @@ import { Logo } from '../components/Logo';
 import Link from 'next/link';
 import { Loader2, AlertTriangle, Brain, Code, Rocket, Users, Trophy, Zap, Sparkles, CheckCircle } from 'lucide-react';
 
+export function safeCallbackUrl(url, fallback = '/dashboard') {
+    if (typeof url !== 'string') return fallback;
+    if (!url.startsWith('/') || url.startsWith('//') || url.startsWith('/\\') || url.includes('://')) {
+        return fallback;
+    }
+    return url;
+}
+
 export default function LoginPage() {
     const { data: session, status } = useSession(); // Get session status
     const [email, setEmail] = useState('');
@@ -20,11 +28,11 @@ export default function LoginPage() {
     useEffect(() => {
         if (status === 'authenticated') {
             const urlParams = new URLSearchParams(window.location.search);
-            const explicitCallbackUrl = urlParams.get('callbackUrl');
+            const explicitCallbackUrl = safeCallbackUrl(urlParams.get('callbackUrl'), '/dashboard');
 
             const routeUser = async () => {
-                let targetUrl = explicitCallbackUrl || '/dashboard';
-                if (!explicitCallbackUrl || explicitCallbackUrl === '/dashboard') {
+                let targetUrl = explicitCallbackUrl;
+                if (!urlParams.get('callbackUrl') || explicitCallbackUrl === '/dashboard') {
                     try {
                         const checkRes = await fetch('/api/mentor/apply');
                         if (checkRes.ok) {
@@ -35,7 +43,7 @@ export default function LoginPage() {
                         }
                     } catch (_) {}
                 }
-                window.location.href = targetUrl;
+                window.location.href = safeCallbackUrl(targetUrl, '/dashboard');
             };
 
             routeUser();
@@ -69,10 +77,10 @@ export default function LoginPage() {
             }
 
             const urlParams = new URLSearchParams(window.location.search);
-            const explicitCallbackUrl = urlParams.get('callbackUrl');
+            const explicitCallbackUrl = safeCallbackUrl(urlParams.get('callbackUrl'), '/dashboard');
 
-            let targetUrl = explicitCallbackUrl || '/dashboard';
-            if (!explicitCallbackUrl || explicitCallbackUrl === '/dashboard') {
+            let targetUrl = explicitCallbackUrl;
+            if (!urlParams.get('callbackUrl') || explicitCallbackUrl === '/dashboard') {
                 try {
                     const checkRes = await fetch('/api/mentor/apply');
                     if (checkRes.ok) {
@@ -83,7 +91,7 @@ export default function LoginPage() {
                     }
                 } catch (_) {}
             }
-            window.location.href = targetUrl;
+            window.location.href = safeCallbackUrl(targetUrl, '/dashboard');
         } catch (error) {
             setError('An unexpected error occurred.');
         } finally {

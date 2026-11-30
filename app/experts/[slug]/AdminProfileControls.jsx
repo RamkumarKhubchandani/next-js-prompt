@@ -1,11 +1,47 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
 import { ShieldAlert, Trash2, ExternalLink, Loader2 } from "lucide-react";
 import Link from "next/link";
 
 export default function AdminProfileControls({ applicationId, displayName, slug }) {
+  const { status } = useSession();
+  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (status !== "authenticated") {
+      setIsAdmin(false);
+      return;
+    }
+
+    let isMounted = true;
+    async function checkAdmin() {
+      try {
+        const res = await fetch("/api/admin/mentors/is-admin");
+        if (res.ok) {
+          const data = await res.json();
+          if (isMounted && data?.admin) {
+            setIsAdmin(true);
+          }
+        } else {
+          if (isMounted) setIsAdmin(false);
+        }
+      } catch (err) {
+        if (isMounted) setIsAdmin(false);
+      }
+    }
+
+    checkAdmin();
+    return () => {
+      isMounted = false;
+    };
+  }, [status]);
+
+  if (!isAdmin) {
+    return null;
+  }
 
   const handleDelete = async () => {
     if (

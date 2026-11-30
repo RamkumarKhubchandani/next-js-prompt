@@ -25,6 +25,7 @@ import {
   ALLOWED_REQUEST_STATUSES,
   isValidObjectId,
   evaluateAdminAccess,
+  safeCallbackUrl,
 } from '../app/lib/experts.js';
 import { DEFAULT_EXPERT } from '../app/lib/default-expert.js';
 import { safeJsonLd } from '../app/lib/schema-helpers.js';
@@ -1324,5 +1325,60 @@ describe('18. Lead Dispatch to Expert (/api/admin/leads/send-to-expert)', () => 
     assert.strictEqual(lead.status, 'sent');
     assert.ok(lead.sentAt instanceof Date);
     assert.deepStrictEqual(lead.assignedExpertIds, ['expert_xyz']);
+  });
+});
+
+describe('19. Safe Callback URL Validation (safeCallbackUrl)', () => {
+  test('allows safe relative local paths: /dashboard and /expert-dashboard', () => {
+    assert.strictEqual(safeCallbackUrl('/dashboard'), '/dashboard');
+    assert.strictEqual(safeCallbackUrl('/expert-dashboard'), '/expert-dashboard');
+  });
+
+  test('rejects external URLs, protocol-relative URLs, backslash escapes, and empty strings', () => {
+    assert.strictEqual(safeCallbackUrl('https://evil.com'), '/dashboard');
+    assert.strictEqual(safeCallbackUrl('//evil.com'), '/dashboard');
+    assert.strictEqual(safeCallbackUrl('/\\evil.com'), '/dashboard');
+    assert.strictEqual(safeCallbackUrl(''), '/dashboard');
+  });
+
+  test('respects custom fallback when rejected', () => {
+    assert.strictEqual(safeCallbackUrl('https://evil.com', '/fallback'), '/fallback');
+    assert.strictEqual(safeCallbackUrl(null, '/fallback'), '/fallback');
+    assert.strictEqual(safeCallbackUrl(undefined, '/fallback'), '/fallback');
+  });
+});
+
+describe('20. Admin Status Check (/api/admin/mentors/is-admin)', () => {
+  async function simulateIsAdminGet(session, adminEmailsEnv) {
+    if (!session) {
+      return { status: 401, error: 'Unauthorized' };
+    }
+    const authResult = evaluateAdminAccess(session, adminEmailsEnv);
+    if (!authResult.authorized) {
+      return { status: 403, error: 'Forbidden' };
+    }
+    return { status: 200, admin: true };
+  }
+
+  test('unauthenticated (no session) returns 401', async () => {
+    const res = await simulateIsAdminGet(null, 'admin@example.com');
+    assert.strictEqual(res.status, 401);
+  });
+
+  test('authenticated non-admin returns 403', async () => {
+    const nonAdminSession = {
+      user: { id: 'user123', email: 'regular@example.com', role: 'user' },
+    };
+    const res = await simulateIsAdminGet(nonAdminSession, 'admin@example.com');
+    assert.strictEqual(res.status, 403);
+  });
+
+  test('admin session returns 200 with admin: true', async () => {
+    const adminSession = {
+      user: { id: 'admin123', email: 'admin@example.com', role: 'admin' },
+    };
+    const res = await simulateIsAdminGet(adminSession, 'admin@example.com');
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.admin, true);
   });
 });
