@@ -23,25 +23,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-// 30 days ISR revalidation
+// 30 days ISR revalidation; on-demand rendering (no generateStaticParams)
+export const dynamic = 'force-static';
 export const revalidate = 2592000;
-
-export async function generateStaticParams() {
-  try {
-    await dbConnect();
-    const docs = await MentorApplication.find({
-      status: { $nin: ['hidden', 'rejected'] },
-      published: { $ne: null },
-    })
-      .select('slug')
-      .lean();
-    if (Array.isArray(docs) && docs.length > 0) {
-      return docs.map((d) => ({ slug: d.slug }));
-    }
-  } catch (err) {}
-  return [{ slug: 'ramkumar' }];
-}
-
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;

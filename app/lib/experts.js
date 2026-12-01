@@ -1,19 +1,6 @@
 import { SKILLS, LOCATIONS } from './seo-data.js';
 import DEFAULT_EXPERT from './default-expert.js';
 
-/**
- * Validates callbackUrl to prevent open redirects.
- * Accepts only strings starting with '/' and not starting with '//' or '/\\',
- * and containing no '://'. Otherwise returns fallback ('/dashboard').
- */
-export function safeCallbackUrl(url, fallback = '/dashboard') {
-  if (typeof url !== 'string') return fallback;
-  if (!url.startsWith('/') || url.startsWith('//') || url.startsWith('/\\') || url.includes('://')) {
-    return fallback;
-  }
-  return url;
-}
-
 export const ALLOWED_OVERLAP_ZONES = ['IST', 'GST', 'EU', 'US-EAST', 'US-WEST', 'APAC', 'AUS'];
 
 /**

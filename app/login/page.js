@@ -6,15 +6,8 @@ import { motion } from 'framer-motion';
 import { Input } from '../components/ui/Input';
 import { Logo } from '../components/Logo';
 import Link from 'next/link';
+import { safeCallbackUrl } from '../lib/safe-redirect';
 import { Loader2, AlertTriangle, Brain, Code, Rocket, Users, Trophy, Zap, Sparkles, CheckCircle } from 'lucide-react';
-
-export function safeCallbackUrl(url, fallback = '/dashboard') {
-    if (typeof url !== 'string') return fallback;
-    if (!url.startsWith('/') || url.startsWith('//') || url.startsWith('/\\') || url.includes('://')) {
-        return fallback;
-    }
-    return url;
-}
 
 export default function LoginPage() {
     const { data: session, status } = useSession(); // Get session status

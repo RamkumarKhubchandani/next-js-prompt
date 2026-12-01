@@ -25,8 +25,8 @@ import {
   ALLOWED_REQUEST_STATUSES,
   isValidObjectId,
   evaluateAdminAccess,
-  safeCallbackUrl,
 } from '../app/lib/experts.js';
+import { safeCallbackUrl } from '../app/lib/safe-redirect.js';
 import { DEFAULT_EXPERT } from '../app/lib/default-expert.js';
 import { safeJsonLd } from '../app/lib/schema-helpers.js';
 import { buildBlogSitemapXml, KNOWN_INTERVIEW_HUBS } from '../app/lib/blog-sitemap.js';
@@ -1329,16 +1329,27 @@ describe('18. Lead Dispatch to Expert (/api/admin/leads/send-to-expert)', () => 
 });
 
 describe('19. Safe Callback URL Validation (safeCallbackUrl)', () => {
-  test('allows safe relative local paths: /dashboard and /expert-dashboard', () => {
+  test('allows safe relative local paths: /dashboard, /expert-dashboard, and /dashboard?x=1', () => {
     assert.strictEqual(safeCallbackUrl('/dashboard'), '/dashboard');
     assert.strictEqual(safeCallbackUrl('/expert-dashboard'), '/expert-dashboard');
+    assert.strictEqual(safeCallbackUrl('/dashboard?x=1'), '/dashboard?x=1');
   });
 
-  test('rejects external URLs, protocol-relative URLs, backslash escapes, and empty strings', () => {
+  test('rejects external URLs, protocol-relative URLs, backslashes, control chars, whitespace, and empty strings', () => {
     assert.strictEqual(safeCallbackUrl('https://evil.com'), '/dashboard');
     assert.strictEqual(safeCallbackUrl('//evil.com'), '/dashboard');
     assert.strictEqual(safeCallbackUrl('/\\evil.com'), '/dashboard');
+    assert.strictEqual(safeCallbackUrl('/a\\b'), '/dashboard');
+    assert.strictEqual(safeCallbackUrl('/\t/evil.com'), '/dashboard');
+    assert.strictEqual(safeCallbackUrl('/\n/evil.com'), '/dashboard');
+    assert.strictEqual(safeCallbackUrl('/ /evil.com'), '/dashboard');
     assert.strictEqual(safeCallbackUrl(''), '/dashboard');
+  });
+
+  test('handles percent-encoded path without protocol-relative prefix', () => {
+    const res = safeCallbackUrl('/%2F/evil');
+    assert.ok(res === '/%2F/evil' || res === '/dashboard');
+    assert.ok(!res.startsWith('//'));
   });
 
   test('respects custom fallback when rejected', () => {
