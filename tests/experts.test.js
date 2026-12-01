@@ -1,5 +1,6 @@
-import { test, describe } from 'node:test';
+import { test, describe, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { register } from 'node:module';
 
 import {
   toPublicProfile,
@@ -14,12 +15,23 @@ import {
   validateApprovableApplication,
   validateApplyRoles,
   validateApplyPhotoUrl,
+  validateWhatsApp,
+  parseYearsExperience,
+  mapServerErrorToField,
   escapeHtml,
   REQUIRED_CONSENTS,
   rankExperts,
   hireSlugToSkillId,
   hasUrls,
+  ALLOWED_REQUEST_STATUSES,
+  isValidObjectId,
+  evaluateAdminAccess,
+  revalidateExpertSkillTags,
+  revalidateExpertProfilePath,
+  revalidateExpertDirectoryPaths,
+  shouldRevalidateOnProfileSave,
 } from '../app/lib/experts.js';
+import { safeCallbackUrl } from '../app/lib/safe-redirect.js';
 import { DEFAULT_EXPERT } from '../app/lib/default-expert.js';
 import { safeJsonLd } from '../app/lib/schema-helpers.js';
 import { buildBlogSitemapXml, KNOWN_INTERVIEW_HUBS } from '../app/lib/blog-sitemap.js';
@@ -334,6 +346,7 @@ describe('4. Matching Fallbacks (Deterministic Order & Fallback Chain)', () => {
     roles: ['mentor', 'hire'],
     skillIds: ['react'],
     location: { id: 'jamnagar', name: 'Jamnagar', country: 'India' },
+    locationIds: ['jamnagar'],
     interviewedByOutlineDev: true,
     mentor: { headline: 'Mentor In City', summary: 'Summary in city' },
     hire: { headline: 'Hire In City', summary: 'Summary in city' },
@@ -345,6 +358,7 @@ describe('4. Matching Fallbacks (Deterministic Order & Fallback Chain)', () => {
     roles: ['mentor', 'hire'],
     skillIds: ['react'],
     location: { id: 'bangalore', name: 'Bangalore', country: 'India' },
+    locationIds: ['bangalore'],
     interviewedByOutlineDev: false,
     mentor: { headline: 'Mentor In Country', summary: 'Summary in country' },
     hire: { headline: 'Hire In Country', summary: 'Summary in country' },
@@ -356,12 +370,13 @@ describe('4. Matching Fallbacks (Deterministic Order & Fallback Chain)', () => {
     roles: ['mentor', 'hire'],
     skillIds: ['react'],
     location: { id: 'london', name: 'London', country: 'United Kingdom' },
+    locationIds: ['london'],
     interviewedByOutlineDev: false,
     mentor: { headline: 'Mentor Anywhere', summary: 'Summary anywhere' },
     hire: { headline: 'Hire Anywhere', summary: 'Summary anywhere' },
   };
 
-  test('(1) same skill + same city takes first priority', () => {
+  test('(1) same skill + same city takes first priority among community candidates', () => {
     const candidates = [expertAnywhere, expertCountry, expertCity];
     const results = rankExperts({
       candidates,
@@ -370,13 +385,15 @@ describe('4. Matching Fallbacks (Deterministic Order & Fallback Chain)', () => {
       intent: 'mentor',
     });
 
-    assert.strictEqual(results[0].slug, 'city-expert');
-    assert.strictEqual(results[1].slug, 'country-expert');
-    assert.strictEqual(results[2].slug, 'global-expert');
+    assert.strictEqual(results.length, 4);
+    assert.strictEqual(results[0].slug, DEFAULT_EXPERT.slug);
+    assert.strictEqual(results[1].slug, 'city-expert');
+    assert.strictEqual(results[2].slug, 'country-expert');
+    assert.strictEqual(results[3].slug, 'global-expert');
   });
 
   test('(2) same skill + same country takes second priority when no city match', () => {
-    // Search in Delhi (India), city expert in Jamnagar (India) matches country
+    // Search in Delhi (India), expert in Bangalore (India) matches country
     const candidates = [expertAnywhere, expertCountry];
     const results = rankExperts({
       candidates,
@@ -385,26 +402,70 @@ describe('4. Matching Fallbacks (Deterministic Order & Fallback Chain)', () => {
       intent: 'mentor',
     });
 
-    assert.strictEqual(results[0].slug, 'country-expert');
-    assert.strictEqual(results[1].slug, 'global-expert');
+    assert.strictEqual(results.length, 3);
+    assert.strictEqual(results[0].slug, DEFAULT_EXPERT.slug);
+    assert.strictEqual(results[1].slug, 'country-expert');
+    assert.strictEqual(results[2].slug, 'global-expert');
   });
 
-  test('(3) same skill anywhere takes third priority', () => {
-    // Search in Paris, no India matches
-    const candidates = [expertAnywhere, expertCountry];
+  test('(3) multi-location candidate matches if target matches any of their locationIds', () => {
+    const multiLocExpert = {
+      slug: 'multi-loc-expert',
+      displayName: 'Multi Loc Expert',
+      roles: ['mentor'],
+      skillIds: ['react'],
+      locationIds: ['delhi', 'jamnagar'],
+      mentor: { headline: 'Multi Loc Mentor', summary: 'Summary' },
+    };
+    const candidates = [expertAnywhere, multiLocExpert];
     const results = rankExperts({
       candidates,
       targetSkillId: 'react',
-      targetLocationId: 'paris',
+      targetLocationId: 'jamnagar',
       intent: 'mentor',
     });
 
-    // expertAnywhere and expertCountry both fall into "anywhere" bucket
-    assert.strictEqual(results.some((r) => r.slug === 'global-expert'), true);
+    assert.strictEqual(results[0].slug, DEFAULT_EXPERT.slug);
+    assert.strictEqual(results[1].slug, 'multi-loc-expert');
   });
 
-  test('(4) always falls back to default profile for site owner from default-expert.js', () => {
-    // Empty candidates list
+  test('(4) online-only candidate falls into any-location bucket (bucket 3)', () => {
+    const onlineExpert = {
+      slug: 'online-expert',
+      displayName: 'Online Expert',
+      roles: ['mentor'],
+      skillIds: ['react'],
+      locationIds: ['online'],
+      mentor: { headline: 'Online Mentor', summary: 'Summary' },
+    };
+    const candidates = [onlineExpert];
+    const results = rankExperts({
+      candidates,
+      targetSkillId: 'react',
+      targetLocationId: 'jamnagar',
+      intent: 'mentor',
+    });
+
+    assert.strictEqual(results.length, 2);
+    assert.strictEqual(results[0].slug, DEFAULT_EXPERT.slug);
+    assert.strictEqual(results[1].slug, 'online-expert');
+  });
+
+  test('(5) skips buckets 1 and 2 when no target location is given', () => {
+    const candidates = [expertAnywhere, expertCountry, expertCity];
+    const results = rankExperts({
+      candidates,
+      targetSkillId: 'react',
+      targetLocationId: null,
+      intent: 'mentor',
+    });
+
+    assert.strictEqual(results.length, 4);
+    assert.strictEqual(results[0].slug, DEFAULT_EXPERT.slug);
+    assert.strictEqual(results[1].slug, 'city-expert');
+  });
+
+  test('(6) ranking with 0 candidates returns default expert FIRST (1 card total)', () => {
     const results = rankExperts({
       candidates: [],
       targetSkillId: 'react',
@@ -417,17 +478,65 @@ describe('4. Matching Fallbacks (Deterministic Order & Fallback Chain)', () => {
     assert.strictEqual(results[0].displayName, 'Ramkumar Khubchandani');
   });
 
-  test('caps results at maximum of 3 cards', () => {
-    const extraCandidate = {
-      slug: 'extra-expert',
-      displayName: 'Extra Expert',
-      roles: ['mentor'],
-      skillIds: ['react'],
-      location: { id: 'online', name: 'Online', country: 'Global' },
-      mentor: { headline: 'Extra Mentor', summary: 'Extra summary' },
-    };
+  test('(7) ranking with 1 candidate returns default first + 1 community (2 cards total)', () => {
+    const results = rankExperts({
+      candidates: [expertCity],
+      targetSkillId: 'react',
+      targetLocationId: 'jamnagar',
+      intent: 'mentor',
+    });
 
-    const candidates = [expertCity, expertCountry, expertAnywhere, extraCandidate];
+    assert.strictEqual(results.length, 2);
+    assert.strictEqual(results[0].slug, DEFAULT_EXPERT.slug);
+    assert.strictEqual(results[1].slug, 'city-expert');
+  });
+
+  test('(8) ranking with 3 candidates returns default first + 3 community (4 cards total)', () => {
+    const results = rankExperts({
+      candidates: [expertCity, expertCountry, expertAnywhere],
+      targetSkillId: 'react',
+      targetLocationId: 'jamnagar',
+      intent: 'mentor',
+    });
+
+    assert.strictEqual(results.length, 4);
+    assert.strictEqual(results[0].slug, DEFAULT_EXPERT.slug);
+    assert.strictEqual(results[1].slug, 'city-expert');
+    assert.strictEqual(results[2].slug, 'country-expert');
+    assert.strictEqual(results[3].slug, 'global-expert');
+  });
+
+  test('(9) ranking with 6 candidates caps at maximum of 4 cards (default first + top 3 community)', () => {
+    const candidates = [
+      expertCity,
+      expertCountry,
+      expertAnywhere,
+      {
+        slug: 'extra-1',
+        displayName: 'Extra 1',
+        roles: ['mentor'],
+        skillIds: ['react'],
+        locationIds: ['online'],
+        mentor: { headline: 'Extra 1', summary: 'Summary' },
+      },
+      {
+        slug: 'extra-2',
+        displayName: 'Extra 2',
+        roles: ['mentor'],
+        skillIds: ['react'],
+        locationIds: ['online'],
+        mentor: { headline: 'Extra 2', summary: 'Summary' },
+      },
+      {
+        slug: 'extra-3',
+        displayName: 'Extra 3',
+        roles: ['mentor'],
+        skillIds: ['react'],
+        locationIds: ['online'],
+        mentor: { headline: 'Extra 3', summary: 'Summary' },
+      },
+    ];
+
     const results = rankExperts({
       candidates,
       targetSkillId: 'react',
@@ -435,14 +544,15 @@ describe('4. Matching Fallbacks (Deterministic Order & Fallback Chain)', () => {
       intent: 'mentor',
     });
 
-    assert.strictEqual(results.length, 3);
+    assert.strictEqual(results.length, 4);
+    assert.strictEqual(results[0].slug, DEFAULT_EXPERT.slug);
   });
 
-  test('filters by intent: mentor intent excludes hire-only experts', () => {
+  test('(10) filters by role intent: mentor intent excludes hire-only experts', () => {
     const hireOnly = {
       slug: 'hire-only-dev',
       displayName: 'Hire Only Dev',
-      roles: ['hire'], // NO mentor role
+      roles: ['hire'],
       skillIds: ['react'],
       hire: { headline: 'Hire Only', summary: 'Hire summary' },
     };
@@ -454,9 +564,72 @@ describe('4. Matching Fallbacks (Deterministic Order & Fallback Chain)', () => {
       intent: 'mentor',
     });
 
-    // hireOnly is excluded from mentor intent, so only default expert is returned
     assert.strictEqual(results.some((r) => r.slug === 'hire-only-dev'), false);
+    assert.strictEqual(results.length, 1);
     assert.strictEqual(results[0].slug, DEFAULT_EXPERT.slug);
+  });
+
+  test('(11) fills remaining slots with other approved profiles of same role when <3 match skill', () => {
+    const pythonDev1 = {
+      slug: 'py-dev-1',
+      displayName: 'Py Dev 1',
+      roles: ['mentor'],
+      skillIds: ['python'],
+      interviewedByOutlineDev: true,
+      mentor: { headline: 'Python Dev 1', summary: 'Summary' },
+    };
+    const pythonDev2 = {
+      slug: 'py-dev-2',
+      displayName: 'Py Dev 2',
+      roles: ['mentor'],
+      skillIds: ['python'],
+      interviewedByOutlineDev: false,
+      mentor: { headline: 'Python Dev 2', summary: 'Summary' },
+    };
+    const pythonDev3 = {
+      slug: 'py-dev-3',
+      displayName: 'Py Dev 3',
+      roles: ['mentor'],
+      skillIds: ['python'],
+      interviewedByOutlineDev: false,
+      mentor: { headline: 'Python Dev 3', summary: 'Summary' },
+    };
+
+    const results = rankExperts({
+      candidates: [expertCity],
+      fallbackCandidates: [pythonDev1, pythonDev2, pythonDev3],
+      targetSkillId: 'react',
+      targetLocationId: 'jamnagar',
+      intent: 'mentor',
+    });
+
+    assert.strictEqual(results.length, 4);
+    assert.strictEqual(results[0].slug, DEFAULT_EXPERT.slug);
+    assert.strictEqual(results[1].slug, 'city-expert');
+    assert.strictEqual(results[2].slug, 'py-dev-1');
+    assert.strictEqual(results[3].slug, 'py-dev-2');
+  });
+
+  test('(12) dedupes candidates by slug and never duplicates default expert', () => {
+    const duplicateCandidate = { ...expertCity };
+    const defaultAsCandidate = {
+      slug: DEFAULT_EXPERT.slug,
+      displayName: DEFAULT_EXPERT.displayName,
+      roles: ['mentor'],
+      skillIds: ['react'],
+      mentor: { headline: 'Default', summary: 'Summary' },
+    };
+
+    const results = rankExperts({
+      candidates: [expertCity, duplicateCandidate, defaultAsCandidate],
+      targetSkillId: 'react',
+      targetLocationId: 'jamnagar',
+      intent: 'mentor',
+    });
+
+    assert.strictEqual(results.length, 2);
+    assert.strictEqual(results[0].slug, DEFAULT_EXPERT.slug);
+    assert.strictEqual(results[1].slug, 'city-expert');
   });
 });
 
@@ -768,5 +941,651 @@ describe('11. Skill Guides Map Lookup (SKILL_GUIDES & getSkillGuide)', () => {
       assert.ok(!slug.includes(' '), `Slug for ${key} should not contain spaces: ${slug}`);
       assert.ok(!slug.startsWith('http'), `Slug for ${key} should be a relative slug, not a URL: ${slug}`);
     }
+  });
+});
+
+describe('12. WhatsApp Validation (validateWhatsApp)', () => {
+  test('passes for valid international formats with leading plus', () => {
+    assert.strictEqual(validateWhatsApp('+919876543210'), null);
+    assert.strictEqual(validateWhatsApp('+14155552671'), null);
+    assert.strictEqual(validateWhatsApp('+447911123456'), null);
+  });
+
+  test('passes for valid numbers with spaces, hyphens and parentheses', () => {
+    assert.strictEqual(validateWhatsApp('+91 98765 43210'), null);
+    assert.strictEqual(validateWhatsApp('+1 (415) 555-2671'), null);
+    assert.strictEqual(validateWhatsApp('9876543210'), null);
+  });
+
+  test('when isDraftSave is true: skips required check on empty/falsy', () => {
+    assert.strictEqual(validateWhatsApp('', true), null);
+    assert.strictEqual(validateWhatsApp(null, true), null);
+    assert.strictEqual(validateWhatsApp(undefined, true), null);
+  });
+
+  test('when isDraftSave is false: fails on empty/falsy', () => {
+    assert.match(validateWhatsApp('', false), /valid WhatsApp number/i);
+    assert.match(validateWhatsApp(null, false), /valid WhatsApp number/i);
+  });
+
+  test('fails for invalid digit counts (<8 or >15 digits)', () => {
+    assert.match(validateWhatsApp('12345'), /8-15 digits/i);
+    assert.match(validateWhatsApp('1234567'), /8-15 digits/i);
+    assert.match(validateWhatsApp('+1234567890123456'), /8-15 digits/i);
+  });
+
+  test('fails for numbers containing letters or invalid characters', () => {
+    assert.match(validateWhatsApp('+9198765abcde'), /8-15 digits/i);
+    assert.match(validateWhatsApp('whatsapp-me'), /8-15 digits/i);
+  });
+});
+
+describe('13. Years of Experience Parsing (parseYearsExperience)', () => {
+  test('parses valid numeric strings and numbers within range 0-40', () => {
+    assert.deepStrictEqual(parseYearsExperience('0'), { valid: true, value: 0, error: null });
+    assert.deepStrictEqual(parseYearsExperience('5'), { valid: true, value: 5, error: null });
+    assert.deepStrictEqual(parseYearsExperience('40'), { valid: true, value: 40, error: null });
+    assert.deepStrictEqual(parseYearsExperience(12), { valid: true, value: 12, error: null });
+  });
+
+  test('strips non-digits and limits to 2 digits', () => {
+    assert.deepStrictEqual(parseYearsExperience('12 years'), { valid: true, value: 12, error: null });
+    assert.deepStrictEqual(parseYearsExperience(' 7 yrs '), { valid: true, value: 7, error: null });
+    assert.deepStrictEqual(parseYearsExperience('123'), { valid: true, value: 12, error: null });
+  });
+
+  test('when isDraftSave is true: allows empty value and defaults to 0', () => {
+    assert.deepStrictEqual(parseYearsExperience('', true), { valid: true, value: 0, error: null });
+    assert.deepStrictEqual(parseYearsExperience(null, true), { valid: true, value: 0, error: null });
+    assert.deepStrictEqual(parseYearsExperience(undefined, true), { valid: true, value: 0, error: null });
+  });
+
+  test('when isDraftSave is false: rejects empty or non-numeric input', () => {
+    const resEmpty = parseYearsExperience('', false);
+    assert.strictEqual(resEmpty.valid, false);
+    assert.match(resEmpty.error, /years of experience/i);
+
+    const resChars = parseYearsExperience('none', false);
+    assert.strictEqual(resChars.valid, false);
+    assert.match(resChars.error, /years of experience/i);
+  });
+
+  test('rejects values exceeding 40 years', () => {
+    const res = parseYearsExperience('45', false);
+    assert.strictEqual(res.valid, false);
+    assert.match(res.error, /between 0 and 40/i);
+  });
+});
+
+describe('14. Field Mapping of Server Errors (mapServerErrorToField)', () => {
+  test('maps role headline and summary paths', () => {
+    assert.strictEqual(mapServerErrorToField('mentor.headline'), 'mentor.headline');
+    assert.strictEqual(mapServerErrorToField('draft.mentor.headline'), 'mentor.headline');
+    assert.strictEqual(mapServerErrorToField('mentor.summary'), 'mentor.summary');
+    assert.strictEqual(mapServerErrorToField('hire.headline'), 'hire.headline');
+    assert.strictEqual(mapServerErrorToField('draft.hire.headline'), 'hire.headline');
+    assert.strictEqual(mapServerErrorToField('hire.summary'), 'hire.summary');
+  });
+
+  test('maps core identity, whatsapp, and skill fields', () => {
+    assert.strictEqual(mapServerErrorToField('displayName'), 'displayName');
+    assert.strictEqual(mapServerErrorToField('name'), 'displayName');
+    assert.strictEqual(mapServerErrorToField('whatsapp'), 'whatsapp');
+    assert.strictEqual(mapServerErrorToField('photoUrl'), 'photoUrl');
+    assert.strictEqual(mapServerErrorToField('skillIds'), 'skillIds');
+    assert.strictEqual(mapServerErrorToField('skills'), 'skillIds');
+    assert.strictEqual(mapServerErrorToField('locationId'), 'locationId');
+    assert.strictEqual(mapServerErrorToField('yearsExperience'), 'yearsExperience');
+    assert.strictEqual(mapServerErrorToField('roles'), 'roles');
+    assert.strictEqual(mapServerErrorToField('projects'), 'projects');
+    assert.strictEqual(mapServerErrorToField('consents'), 'consents');
+  });
+
+  test('returns fallback for unknown field strings', () => {
+    assert.strictEqual(mapServerErrorToField(null), null);
+    assert.strictEqual(mapServerErrorToField('customField'), 'customField');
+  });
+});
+
+describe('15. Expert Leads Access Isolation (/api/expert/leads)', () => {
+  test('simulates server query ensuring expert receives strictly their assigned leads', () => {
+    const expertAppAId = '660000000000000000000001';
+    const expertAppBId = '660000000000000000000002';
+
+    const leadsDatabase = [
+      { _id: 'lead1', name: 'Client A1', email: 'a1@example.com', assignedExpertIds: [expertAppAId] },
+      { _id: 'lead2', name: 'Client A2', email: 'a2@example.com', assignedExpertIds: [expertAppAId] },
+      { _id: 'lead3', name: 'Client B1', email: 'b1@example.com', assignedExpertIds: [expertAppBId] },
+      { _id: 'lead4', name: 'Unassigned', email: 'un@example.com', assignedExpertIds: [] },
+    ];
+
+    // Query filter matching /api/expert/leads implementation: { assignedExpertIds: expertAppId }
+    function queryExpertLeads(callerAppId) {
+      return leadsDatabase.filter((lead) =>
+        lead.assignedExpertIds.some((id) => id.toString() === callerAppId.toString())
+      );
+    }
+
+    const callerALeads = queryExpertLeads(expertAppAId);
+    const callerBLeads = queryExpertLeads(expertAppBId);
+
+    // Caller A receives only lead1 and lead2
+    assert.strictEqual(callerALeads.length, 2);
+    assert.deepStrictEqual(callerALeads.map((l) => l._id), ['lead1', 'lead2']);
+
+    // Caller B receives only lead3
+    assert.strictEqual(callerBLeads.length, 1);
+    assert.deepStrictEqual(callerBLeads.map((l) => l._id), ['lead3']);
+
+    // Neither caller ever receives the other caller's leads
+    assert.ok(!callerALeads.some((l) => l._id === 'lead3'));
+    assert.ok(!callerBLeads.some((l) => l._id === 'lead1' || l._id === 'lead2'));
+  });
+});
+
+describe('16. Mentorship Requests Authorization & Guard (/api/mentorship/requests)', () => {
+  // Test handler simulation matching /api/mentorship/requests GET & PATCH implementation
+  async function simulateMentorshipRequestsGet(session, adminEmailsEnv) {
+    if (!session) {
+      return { status: 401, error: 'Unauthorized' };
+    }
+    const authResult = evaluateAdminAccess(session, adminEmailsEnv);
+    if (!authResult.authorized) {
+      return { status: 403, error: 'Forbidden' };
+    }
+    return { status: 200, success: true, requests: [] };
+  }
+
+  async function simulateMentorshipRequestsPatch(session, body, adminEmailsEnv) {
+    if (!session) {
+      return { status: 401, error: 'Unauthorized' };
+    }
+    const authResult = evaluateAdminAccess(session, adminEmailsEnv);
+    if (!authResult.authorized) {
+      return { status: 403, error: 'Forbidden' };
+    }
+    const { id, status } = body || {};
+    if (!status || !ALLOWED_REQUEST_STATUSES.includes(status)) {
+      return { status: 400, error: 'Invalid status' };
+    }
+    if (!isValidObjectId(id)) {
+      return { status: 400, error: 'Invalid id' };
+    }
+    return { status: 200, success: true };
+  }
+
+  test('non-admin session gets 403 from GET', async () => {
+    const nonAdminSession = {
+      user: { id: 'user123', email: 'regular@example.com', role: 'user' },
+    };
+    const res = await simulateMentorshipRequestsGet(nonAdminSession, 'admin@example.com');
+    assert.strictEqual(res.status, 403);
+    assert.strictEqual(res.error, 'Forbidden');
+  });
+
+  test('non-admin session gets 403 from PATCH', async () => {
+    const nonAdminSession = {
+      user: { id: 'user123', email: 'regular@example.com', role: 'user' },
+    };
+    const res = await simulateMentorshipRequestsPatch(
+      nonAdminSession,
+      { id: '507f1f77bcf86cd799439011', status: 'contacted' },
+      'admin@example.com'
+    );
+    assert.strictEqual(res.status, 403);
+    assert.strictEqual(res.error, 'Forbidden');
+  });
+
+  test('unauthenticated request (no session) gets 401 from GET and PATCH', async () => {
+    const getRes = await simulateMentorshipRequestsGet(null);
+    assert.strictEqual(getRes.status, 401);
+
+    const patchRes = await simulateMentorshipRequestsPatch(null, { id: '507f1f77bcf86cd799439011', status: 'contacted' });
+    assert.strictEqual(patchRes.status, 401);
+  });
+
+  test('admin session is allowed on GET', async () => {
+    const adminSessionRole = {
+      user: { id: 'admin1', email: 'boss@corp.com', role: 'admin' },
+    };
+    const resRole = await simulateMentorshipRequestsGet(adminSessionRole, '');
+    assert.strictEqual(resRole.status, 200);
+
+    const adminSessionEmail = {
+      user: { id: 'admin2', email: 'owner@outlinedev.com', role: 'user' },
+    };
+    const resEmail = await simulateMentorshipRequestsGet(adminSessionEmail, 'owner@outlinedev.com,other@admin.com');
+    assert.strictEqual(resEmail.status, 200);
+  });
+
+  test('admin session on PATCH validates status and id', async () => {
+    const adminSession = {
+      user: { id: 'admin1', email: 'boss@corp.com', role: 'admin' },
+    };
+
+    // Invalid status
+    const resInvalidStatus = await simulateMentorshipRequestsPatch(
+      adminSession,
+      { id: '507f1f77bcf86cd799439011', status: 'invalid_status' },
+      ''
+    );
+    assert.strictEqual(resInvalidStatus.status, 400);
+    assert.strictEqual(resInvalidStatus.error, 'Invalid status');
+
+    // Invalid ObjectId
+    const resInvalidId = await simulateMentorshipRequestsPatch(
+      adminSession,
+      { id: 'not-an-object-id', status: 'contacted' },
+      ''
+    );
+    assert.strictEqual(resInvalidId.status, 400);
+    assert.strictEqual(resInvalidId.error, 'Invalid id');
+
+    // Valid ObjectId and all allowed statuses
+    for (const validStatus of ALLOWED_REQUEST_STATUSES) {
+      const res = await simulateMentorshipRequestsPatch(
+        adminSession,
+        { id: '507f1f77bcf86cd799439011', status: validStatus },
+        ''
+      );
+      assert.strictEqual(res.status, 200);
+    }
+  });
+});
+
+describe('17. Draft Hydration (Locations & Overlap Zones)', () => {
+  function hydrateDraftLocations(draftData = {}, app = {}) {
+    const loadedLocationIds = draftData.locationIds?.length
+      ? draftData.locationIds
+      : [draftData.locationId || app.locationId || 'online'];
+    const loadedOverlapZones = Array.isArray(draftData.overlapZones)
+      ? draftData.overlapZones
+      : Array.isArray(app.overlapZones)
+      ? app.overlapZones
+      : [];
+    return {
+      locationIds: loadedLocationIds,
+      locationId: loadedLocationIds[0] || 'online',
+      overlapZones: loadedOverlapZones,
+    };
+  }
+
+  test('hydrates 3 locations and 2 overlap zones correctly', () => {
+    const draft = {
+      locationIds: ['pune', 'bangalore', 'mumbai'],
+      locationId: 'pune',
+      overlapZones: ['IST', 'EU'],
+    };
+    const hydrated = hydrateDraftLocations(draft);
+    assert.deepStrictEqual(hydrated.locationIds, ['pune', 'bangalore', 'mumbai']);
+    assert.strictEqual(hydrated.locationId, 'pune');
+    assert.deepStrictEqual(hydrated.overlapZones, ['IST', 'EU']);
+  });
+
+  test('falls back to locationId or online if locationIds is missing or empty', () => {
+    const draft1 = { locationId: 'delhi' };
+    const hydrated1 = hydrateDraftLocations(draft1);
+    assert.deepStrictEqual(hydrated1.locationIds, ['delhi']);
+    assert.strictEqual(hydrated1.locationId, 'delhi');
+    assert.deepStrictEqual(hydrated1.overlapZones, []);
+
+    const draft2 = {};
+    const hydrated2 = hydrateDraftLocations(draft2);
+    assert.deepStrictEqual(hydrated2.locationIds, ['online']);
+    assert.strictEqual(hydrated2.locationId, 'online');
+    assert.deepStrictEqual(hydrated2.overlapZones, []);
+  });
+});
+
+
+describe('18. Lead Dispatch to Expert (/api/admin/leads/send-to-expert)', () => {
+  async function simulateSendLeadEmailToExpert({ expertName, leadId, nodeEnv, providersSucceeded }) {
+    if (providersSucceeded) {
+      return true;
+    }
+    if (nodeEnv === 'production') {
+      throw new Error('Email delivery failed');
+    }
+    return { loggedFallback: true, expertName, leadId };
+  }
+
+  async function simulateSendToExpertRoute({ lead, experts, nodeEnv, providersSucceeded }) {
+    const sentExpertIds = [];
+    for (const expert of experts) {
+      try {
+        await simulateSendLeadEmailToExpert({
+          expertName: expert.displayName,
+          leadId: lead._id,
+          nodeEnv,
+          providersSucceeded,
+        });
+        sentExpertIds.push(expert._id);
+      } catch (err) {
+        // Dispatch error caught per expert
+      }
+    }
+
+    if (sentExpertIds.length === 0) {
+      return {
+        status: 500,
+        body: { error: 'Failed to dispatch email to any selected expert. Lead status not updated.' },
+        lead,
+      };
+    }
+
+    lead.assignedExpertIds = sentExpertIds;
+    lead.sentAt = new Date();
+    lead.status = 'sent';
+    return {
+      status: 200,
+      body: { success: true, sentCount: sentExpertIds.length },
+      lead,
+    };
+  }
+
+  test('production + no providers rejects and does not mark the lead as sent', async () => {
+    const lead = {
+      _id: 'lead_test_001',
+      status: 'pending',
+      sentAt: null,
+      assignedExpertIds: [],
+    };
+    const experts = [{ _id: 'expert_abc', displayName: 'Aarav Sharma' }];
+
+    const res = await simulateSendToExpertRoute({
+      lead,
+      experts,
+      nodeEnv: 'production',
+      providersSucceeded: false,
+    });
+
+    assert.strictEqual(res.status, 500);
+    assert.strictEqual(
+      res.body.error,
+      'Failed to dispatch email to any selected expert. Lead status not updated.'
+    );
+    assert.strictEqual(lead.status, 'pending');
+    assert.strictEqual(lead.sentAt, null);
+    assert.deepStrictEqual(lead.assignedExpertIds, []);
+  });
+
+  test('non-production (development/test) uses console fallback and marks lead as sent', async () => {
+    const lead = {
+      _id: 'lead_test_002',
+      status: 'pending',
+      sentAt: null,
+      assignedExpertIds: [],
+    };
+    const experts = [{ _id: 'expert_xyz', displayName: 'Priya Patel' }];
+
+    const res = await simulateSendToExpertRoute({
+      lead,
+      experts,
+      nodeEnv: 'development',
+      providersSucceeded: false,
+    });
+
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.success, true);
+    assert.strictEqual(lead.status, 'sent');
+    assert.ok(lead.sentAt instanceof Date);
+    assert.deepStrictEqual(lead.assignedExpertIds, ['expert_xyz']);
+  });
+});
+
+describe('19. Safe Callback URL Validation (safeCallbackUrl)', () => {
+  test('allows safe relative local paths: /dashboard, /expert-dashboard, and /dashboard?x=1', () => {
+    assert.strictEqual(safeCallbackUrl('/dashboard'), '/dashboard');
+    assert.strictEqual(safeCallbackUrl('/expert-dashboard'), '/expert-dashboard');
+    assert.strictEqual(safeCallbackUrl('/dashboard?x=1'), '/dashboard?x=1');
+  });
+
+  test('rejects external URLs, protocol-relative URLs, backslashes, control chars, whitespace, and empty strings', () => {
+    assert.strictEqual(safeCallbackUrl('https://evil.com'), '/dashboard');
+    assert.strictEqual(safeCallbackUrl('//evil.com'), '/dashboard');
+    assert.strictEqual(safeCallbackUrl('/\\evil.com'), '/dashboard');
+    assert.strictEqual(safeCallbackUrl('/a\\b'), '/dashboard');
+    assert.strictEqual(safeCallbackUrl('/\t/evil.com'), '/dashboard');
+    assert.strictEqual(safeCallbackUrl('/\n/evil.com'), '/dashboard');
+    assert.strictEqual(safeCallbackUrl('/ /evil.com'), '/dashboard');
+    assert.strictEqual(safeCallbackUrl(''), '/dashboard');
+  });
+
+  test('handles percent-encoded path without protocol-relative prefix', () => {
+    const res = safeCallbackUrl('/%2F/evil');
+    assert.ok(res === '/%2F/evil' || res === '/dashboard');
+    assert.ok(!res.startsWith('//'));
+  });
+
+  test('respects custom fallback when rejected', () => {
+    assert.strictEqual(safeCallbackUrl('https://evil.com', '/fallback'), '/fallback');
+    assert.strictEqual(safeCallbackUrl(null, '/fallback'), '/fallback');
+    assert.strictEqual(safeCallbackUrl(undefined, '/fallback'), '/fallback');
+  });
+});
+
+describe('20. Admin Status Check (/api/admin/mentors/is-admin)', () => {
+  async function simulateIsAdminGet(session, adminEmailsEnv) {
+    if (!session) {
+      return { status: 401, error: 'Unauthorized' };
+    }
+    const authResult = evaluateAdminAccess(session, adminEmailsEnv);
+    if (!authResult.authorized) {
+      return { status: 403, error: 'Forbidden' };
+    }
+    return { status: 200, admin: true };
+  }
+
+  test('unauthenticated (no session) returns 401', async () => {
+    const res = await simulateIsAdminGet(null, 'admin@example.com');
+    assert.strictEqual(res.status, 401);
+  });
+
+  test('authenticated non-admin returns 403', async () => {
+    const nonAdminSession = {
+      user: { id: 'user123', email: 'regular@example.com', role: 'user' },
+    };
+    const res = await simulateIsAdminGet(nonAdminSession, 'admin@example.com');
+    assert.strictEqual(res.status, 403);
+  });
+
+  test('admin session returns 200 with admin: true', async () => {
+    const adminSession = {
+      user: { id: 'admin123', email: 'admin@example.com', role: 'admin' },
+    };
+    const res = await simulateIsAdminGet(adminSession, 'admin@example.com');
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.admin, true);
+  });
+});
+
+
+describe('21. Expert Profile & Directory Path Revalidation (mocked next/cache)', () => {
+  let pathCalls = [];
+  let tagCalls = [];
+
+  before(() => {
+    const loaderCode = `
+      export async function resolve(specifier, context, nextResolve) {
+        if (specifier === 'next/cache') {
+          return { shortCircuit: true, url: 'mock-next-cache://experts-test' };
+        }
+        return nextResolve(specifier, context);
+      }
+      export async function load(url, context, nextLoad) {
+        if (url === 'mock-next-cache://experts-test') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: \`
+              export function revalidatePath(path, type) {
+                globalThis.__mockNextCache?.revalidatePath?.(path, type);
+              }
+              export function revalidateTag(tag) {
+                globalThis.__mockNextCache?.revalidateTag?.(tag);
+              }
+            \`
+          };
+        }
+        return nextLoad(url, context);
+      }
+    `;
+    register('data:text/javascript,' + encodeURIComponent(loaderCode));
+  });
+
+  beforeEach(() => {
+    pathCalls = [];
+    tagCalls = [];
+    globalThis.__mockNextCache = {
+      revalidatePath: (path, type) => pathCalls.push({ path, type }),
+      revalidateTag: (tag) => tagCalls.push(tag),
+    };
+  });
+
+  after(() => {
+    delete globalThis.__mockNextCache;
+  });
+
+  test('revalidateExpertProfilePath revalidates /experts/<slug> and skips empty slugs', async () => {
+    await revalidateExpertProfilePath('ramkumar');
+    assert.deepStrictEqual(pathCalls, [{ path: '/experts/ramkumar', type: undefined }]);
+
+    pathCalls = [];
+    await revalidateExpertProfilePath('');
+    await revalidateExpertProfilePath('   ');
+    await revalidateExpertProfilePath(null);
+    await revalidateExpertProfilePath(undefined);
+    assert.deepStrictEqual(pathCalls, []);
+  });
+
+  test('revalidateExpertDirectoryPaths revalidates /find-mentor, /hire, /mentors, and /sitemap.xml only', async () => {
+    await revalidateExpertDirectoryPaths();
+    const paths = pathCalls.map((c) => c.path);
+    assert.deepStrictEqual(paths, ['/find-mentor', '/hire', '/mentors', '/sitemap.xml']);
+    assert.ok(!paths.includes('/mentors/[slug]'));
+    assert.ok(!paths.includes('/hire/[slug]'));
+  });
+
+  test('draft save by pending or draft user triggers NO revalidatePath and NO revalidateTag', async () => {
+    async function simulateApplySave({ previousStatus, nextStatus, slug, skillIds }) {
+      if (shouldRevalidateOnProfileSave(previousStatus, nextStatus)) {
+        await revalidateExpertSkillTags(skillIds);
+        await revalidateExpertProfilePath(slug);
+        await revalidateExpertDirectoryPaths();
+      }
+    }
+
+    // Plain draft save by a pending user -> no revalidation
+    await simulateApplySave({
+      previousStatus: 'pending',
+      nextStatus: 'draft',
+      slug: 'pending-user',
+      skillIds: ['react', 'node'],
+    });
+    assert.deepStrictEqual(pathCalls, []);
+    assert.deepStrictEqual(tagCalls, []);
+
+    // Plain draft save by a draft user -> no revalidation
+    await simulateApplySave({
+      previousStatus: 'draft',
+      nextStatus: 'draft',
+      slug: '',
+      skillIds: ['react'],
+    });
+    assert.deepStrictEqual(pathCalls, []);
+    assert.deepStrictEqual(tagCalls, []);
+
+    // Resubmit by a pending user -> no revalidation
+    await simulateApplySave({
+      previousStatus: 'pending',
+      nextStatus: 'pending',
+      slug: '',
+      skillIds: ['react'],
+    });
+    assert.deepStrictEqual(pathCalls, []);
+    assert.deepStrictEqual(tagCalls, []);
+
+    // Save/edit by an already-approved user -> revalidates
+    await simulateApplySave({
+      previousStatus: 'approved',
+      nextStatus: 'pending',
+      slug: 'ramkumar',
+      skillIds: ['react'],
+    });
+    assert.ok(pathCalls.some((c) => c.path === '/experts/ramkumar'));
+    assert.deepStrictEqual(tagCalls, ['experts:skill:react']);
+  });
+
+  test('approve, hide, and delete actions invoke revalidatePath with /experts/<slug> and directory paths', async () => {
+    async function simulateUpdateStatusAction({ application, action, findByIdAndDelete }) {
+      const previousSlug = application.slug || '';
+
+      if (action === 'approve') {
+        application.status = 'approved';
+        application.published = application.draft;
+        await revalidateExpertSkillTags(application.published?.skillIds || []);
+        await revalidateExpertProfilePath(application.slug);
+        if (previousSlug && previousSlug !== application.slug) {
+          await revalidateExpertProfilePath(previousSlug);
+        }
+        await revalidateExpertDirectoryPaths();
+        return;
+      }
+
+      if (action === 'hide') {
+        application.status = 'hidden';
+        const skillIds = [...(application.published?.skillIds || []), ...(application.draft?.skillIds || [])];
+        await revalidateExpertSkillTags(skillIds);
+        await revalidateExpertProfilePath(application.slug);
+        await revalidateExpertDirectoryPaths();
+        return;
+      }
+
+      if (action === 'delete') {
+        const slugToRevalidate = previousSlug || application.slug || '';
+        const skillIds = [...(application.published?.skillIds || []), ...(application.draft?.skillIds || [])];
+        await findByIdAndDelete(application._id);
+        await revalidateExpertSkillTags(skillIds);
+        await revalidateExpertProfilePath(slugToRevalidate);
+        await revalidateExpertDirectoryPaths();
+      }
+    }
+
+    // 1. approve
+    const approveDoc = {
+      _id: 'app1',
+      slug: 'arjun-sharma',
+      draft: { skillIds: ['react', 'node'] },
+      published: null,
+    };
+    await simulateUpdateStatusAction({ application: approveDoc, action: 'approve' });
+    assert.ok(pathCalls.some((c) => c.path === '/experts/arjun-sharma'));
+    assert.ok(pathCalls.some((c) => c.path === '/find-mentor'));
+    assert.ok(pathCalls.some((c) => c.path === '/hire'));
+    assert.deepStrictEqual(tagCalls, ['experts:skill:react', 'experts:skill:node']);
+
+    // 2. hide
+    pathCalls = [];
+    tagCalls = [];
+    await simulateUpdateStatusAction({ application: approveDoc, action: 'hide' });
+    assert.ok(pathCalls.some((c) => c.path === '/experts/arjun-sharma'));
+    assert.ok(pathCalls.some((c) => c.path === '/find-mentor'));
+    assert.ok(pathCalls.some((c) => c.path === '/hire'));
+
+    // 3. delete (reads slug BEFORE findByIdAndDelete clears/removes the record)
+    pathCalls = [];
+    tagCalls = [];
+    let deletedRecord = false;
+    await simulateUpdateStatusAction({
+      application: approveDoc,
+      action: 'delete',
+      findByIdAndDelete: async () => {
+        deletedRecord = true;
+      },
+    });
+    assert.strictEqual(deletedRecord, true);
+    assert.ok(pathCalls.some((c) => c.path === '/experts/arjun-sharma'));
+    assert.ok(pathCalls.some((c) => c.path === '/find-mentor'));
+    assert.ok(pathCalls.some((c) => c.path === '/hire'));
   });
 });

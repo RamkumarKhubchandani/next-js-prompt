@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { Input } from '../components/ui/Input';
 import { Logo } from '../components/Logo';
 import Link from 'next/link';
+import { safeCallbackUrl } from '../lib/safe-redirect';
 import { Loader2, AlertTriangle, Brain, Code, Rocket, Users, Trophy, Zap, Sparkles, CheckCircle } from 'lucide-react';
 
 export default function LoginPage() {
@@ -19,9 +20,28 @@ export default function LoginPage() {
     // Redirect if already logged in
     useEffect(() => {
         if (status === 'authenticated') {
-            router.replace('/dashboard');
+            const urlParams = new URLSearchParams(window.location.search);
+            const explicitCallbackUrl = safeCallbackUrl(urlParams.get('callbackUrl'), '/dashboard');
+
+            const routeUser = async () => {
+                let targetUrl = explicitCallbackUrl;
+                if (!urlParams.get('callbackUrl') || explicitCallbackUrl === '/dashboard') {
+                    try {
+                        const checkRes = await fetch('/api/mentor/apply');
+                        if (checkRes.ok) {
+                            const checkData = await checkRes.json();
+                            if (checkData?.application && checkData.application.status !== 'rejected') {
+                                targetUrl = '/expert-dashboard';
+                            }
+                        }
+                    } catch (_) {}
+                }
+                window.location.href = safeCallbackUrl(targetUrl, '/dashboard');
+            };
+
+            routeUser();
         }
-    }, [status, router]);
+    }, [status]);
 
     // Don't render the form if checking session or already authenticated (avoids flicker)
     if (status === 'loading' || status === 'authenticated') {
@@ -50,8 +70,21 @@ export default function LoginPage() {
             }
 
             const urlParams = new URLSearchParams(window.location.search);
-            const callbackUrl = urlParams.get('callbackUrl') || '/dashboard';
-            router.replace(callbackUrl);
+            const explicitCallbackUrl = safeCallbackUrl(urlParams.get('callbackUrl'), '/dashboard');
+
+            let targetUrl = explicitCallbackUrl;
+            if (!urlParams.get('callbackUrl') || explicitCallbackUrl === '/dashboard') {
+                try {
+                    const checkRes = await fetch('/api/mentor/apply');
+                    if (checkRes.ok) {
+                        const checkData = await checkRes.json();
+                        if (checkData?.application && checkData.application.status !== 'rejected') {
+                            targetUrl = '/expert-dashboard';
+                        }
+                    }
+                } catch (_) {}
+            }
+            window.location.href = safeCallbackUrl(targetUrl, '/dashboard');
         } catch (error) {
             setError('An unexpected error occurred.');
         } finally {
