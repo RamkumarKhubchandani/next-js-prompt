@@ -1,5 +1,6 @@
-import { test, describe } from 'node:test';
+import { test, describe, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { register } from 'node:module';
 
 import {
   toPublicProfile,
@@ -25,6 +26,9 @@ import {
   ALLOWED_REQUEST_STATUSES,
   isValidObjectId,
   evaluateAdminAccess,
+  revalidateExpertSkillTags,
+  revalidateExpertProfilePath,
+  revalidateExpertDirectoryPaths,
 } from '../app/lib/experts.js';
 import { safeCallbackUrl } from '../app/lib/safe-redirect.js';
 import { DEFAULT_EXPERT } from '../app/lib/default-expert.js';
@@ -1391,5 +1395,149 @@ describe('20. Admin Status Check (/api/admin/mentors/is-admin)', () => {
     const res = await simulateIsAdminGet(adminSession, 'admin@example.com');
     assert.strictEqual(res.status, 200);
     assert.strictEqual(res.admin, true);
+  });
+});
+
+
+describe('21. Expert Profile & Directory Path Revalidation (mocked next/cache)', () => {
+  let pathCalls = [];
+  let tagCalls = [];
+
+  before(() => {
+    const loaderCode = `
+      export async function resolve(specifier, context, nextResolve) {
+        if (specifier === 'next/cache') {
+          return { shortCircuit: true, url: 'mock-next-cache://experts-test' };
+        }
+        return nextResolve(specifier, context);
+      }
+      export async function load(url, context, nextLoad) {
+        if (url === 'mock-next-cache://experts-test') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: \`
+              export function revalidatePath(path, type) {
+                globalThis.__mockNextCache?.revalidatePath?.(path, type);
+              }
+              export function revalidateTag(tag) {
+                globalThis.__mockNextCache?.revalidateTag?.(tag);
+              }
+            \`
+          };
+        }
+        return nextLoad(url, context);
+      }
+    `;
+    register('data:text/javascript,' + encodeURIComponent(loaderCode));
+  });
+
+  beforeEach(() => {
+    pathCalls = [];
+    tagCalls = [];
+    globalThis.__mockNextCache = {
+      revalidatePath: (path, type) => pathCalls.push({ path, type }),
+      revalidateTag: (tag) => tagCalls.push(tag),
+    };
+  });
+
+  after(() => {
+    delete globalThis.__mockNextCache;
+  });
+
+  test('revalidateExpertProfilePath revalidates /experts/<slug> and skips empty slugs', async () => {
+    await revalidateExpertProfilePath('ramkumar');
+    assert.deepStrictEqual(pathCalls, [{ path: '/experts/ramkumar', type: undefined }]);
+
+    pathCalls = [];
+    await revalidateExpertProfilePath('');
+    await revalidateExpertProfilePath('   ');
+    await revalidateExpertProfilePath(null);
+    await revalidateExpertProfilePath(undefined);
+    assert.deepStrictEqual(pathCalls, []);
+  });
+
+  test('revalidateExpertDirectoryPaths revalidates /find-mentor, /hire, and dynamic directory routes', async () => {
+    await revalidateExpertDirectoryPaths();
+    const paths = pathCalls.map((c) => c.path);
+    assert.ok(paths.includes('/find-mentor'));
+    assert.ok(paths.includes('/hire'));
+    assert.ok(paths.includes('/mentors'));
+    assert.ok(paths.includes('/mentors/[slug]'));
+    assert.ok(paths.includes('/hire/[slug]'));
+    assert.ok(paths.includes('/sitemap.xml'));
+  });
+
+  test('approve, hide, and delete actions invoke revalidatePath with /experts/<slug> and directory paths', async () => {
+    async function simulateUpdateStatusAction({ application, action, findByIdAndDelete }) {
+      const previousSlug = application.slug || '';
+
+      if (action === 'approve') {
+        application.status = 'approved';
+        application.published = application.draft;
+        await revalidateExpertSkillTags(application.published?.skillIds || []);
+        await revalidateExpertProfilePath(application.slug);
+        if (previousSlug && previousSlug !== application.slug) {
+          await revalidateExpertProfilePath(previousSlug);
+        }
+        await revalidateExpertDirectoryPaths();
+        return;
+      }
+
+      if (action === 'hide') {
+        application.status = 'hidden';
+        const skillIds = [...(application.published?.skillIds || []), ...(application.draft?.skillIds || [])];
+        await revalidateExpertSkillTags(skillIds);
+        await revalidateExpertProfilePath(application.slug);
+        await revalidateExpertDirectoryPaths();
+        return;
+      }
+
+      if (action === 'delete') {
+        const slugToRevalidate = previousSlug || application.slug || '';
+        const skillIds = [...(application.published?.skillIds || []), ...(application.draft?.skillIds || [])];
+        await findByIdAndDelete(application._id);
+        await revalidateExpertSkillTags(skillIds);
+        await revalidateExpertProfilePath(slugToRevalidate);
+        await revalidateExpertDirectoryPaths();
+      }
+    }
+
+    // 1. approve
+    const approveDoc = {
+      _id: 'app1',
+      slug: 'arjun-sharma',
+      draft: { skillIds: ['react', 'node'] },
+      published: null,
+    };
+    await simulateUpdateStatusAction({ application: approveDoc, action: 'approve' });
+    assert.ok(pathCalls.some((c) => c.path === '/experts/arjun-sharma'));
+    assert.ok(pathCalls.some((c) => c.path === '/find-mentor'));
+    assert.ok(pathCalls.some((c) => c.path === '/hire'));
+    assert.deepStrictEqual(tagCalls, ['experts:skill:react', 'experts:skill:node']);
+
+    // 2. hide
+    pathCalls = [];
+    tagCalls = [];
+    await simulateUpdateStatusAction({ application: approveDoc, action: 'hide' });
+    assert.ok(pathCalls.some((c) => c.path === '/experts/arjun-sharma'));
+    assert.ok(pathCalls.some((c) => c.path === '/find-mentor'));
+    assert.ok(pathCalls.some((c) => c.path === '/hire'));
+
+    // 3. delete (reads slug BEFORE findByIdAndDelete clears/removes the record)
+    pathCalls = [];
+    tagCalls = [];
+    let deletedRecord = false;
+    await simulateUpdateStatusAction({
+      application: approveDoc,
+      action: 'delete',
+      findByIdAndDelete: async () => {
+        deletedRecord = true;
+      },
+    });
+    assert.strictEqual(deletedRecord, true);
+    assert.ok(pathCalls.some((c) => c.path === '/experts/arjun-sharma'));
+    assert.ok(pathCalls.some((c) => c.path === '/find-mentor'));
+    assert.ok(pathCalls.some((c) => c.path === '/hire'));
   });
 });

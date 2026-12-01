@@ -620,6 +620,42 @@ export async function revalidateExpertSkillTags(skillIds = []) {
 }
 
 /**
+ * Revalidates the ISR cache for an individual expert profile page (/experts/[slug]).
+ * Does nothing if the slug is empty.
+ */
+export async function revalidateExpertProfilePath(slug) {
+  const cleanSlug = typeof slug === 'string' ? slug.trim() : '';
+  if (!cleanSlug) return;
+  try {
+    const nextCache = await import('next/cache');
+    if (nextCache && typeof nextCache.revalidatePath === 'function') {
+      nextCache.revalidatePath(`/experts/${cleanSlug}`);
+    }
+  } catch (pathErr) {
+    console.warn('revalidateExpertProfilePath warning:', pathErr?.message || pathErr);
+  }
+}
+
+/**
+ * Revalidates directory, listing, and sitemap routes that display approved experts.
+ */
+export async function revalidateExpertDirectoryPaths() {
+  try {
+    const nextCache = await import('next/cache');
+    if (nextCache && typeof nextCache.revalidatePath === 'function') {
+      nextCache.revalidatePath('/find-mentor');
+      nextCache.revalidatePath('/hire');
+      nextCache.revalidatePath('/mentors');
+      nextCache.revalidatePath('/mentors/[slug]', 'page');
+      nextCache.revalidatePath('/hire/[slug]', 'page');
+      nextCache.revalidatePath('/sitemap.xml');
+    }
+  } catch (pathErr) {
+    console.warn('revalidateExpertDirectoryPaths warning:', pathErr?.message || pathErr);
+  }
+}
+
+/**
  * Deterministically ranks candidates:
  * (1) Result = default expert FIRST, then up to 3 community profiles (max 4 cards).
  *     The default must never be dropped by the cap.

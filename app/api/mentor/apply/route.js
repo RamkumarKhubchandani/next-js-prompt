@@ -20,9 +20,20 @@ import {
   hasUrls,
   REQUIRED_CONSENTS,
   revalidateExpertSkillTags,
+  revalidateExpertProfilePath,
+  revalidateExpertDirectoryPaths,
 } from '@/app/lib/experts';
 import { Resend } from 'resend';
 import nodemailer from 'nodemailer';
+
+async function revalidateProfileMutation({ skillIds, slug, previousSlug = '' }) {
+  await revalidateExpertSkillTags(skillIds);
+  await revalidateExpertProfilePath(slug);
+  if (previousSlug && previousSlug !== slug) {
+    await revalidateExpertProfilePath(previousSlug);
+  }
+  await revalidateExpertDirectoryPaths();
+}
 
 async function sendApplicantNotification({ to, subject, html, text }) {
   const fromEmail = process.env.EMAIL_FROM || process.env.EMAIL_USER || 'no-reply@outlinedev.com';
@@ -95,6 +106,7 @@ export async function POST(req) {
     const body = await req.json().catch(() => ({}));
 
     const existingApp = await MentorApplication.findOne({ userId: session.user.id });
+    const previousSlug = existingApp?.slug || '';
 
     // Handle "Hide my profile" action
     if (body.action === 'hide') {
@@ -102,7 +114,7 @@ export async function POST(req) {
       existingApp.status = 'hidden';
       await existingApp.save();
       const hideSkills = [...(existingApp.published?.skillIds || []), ...(existingApp.draft?.skillIds || [])];
-      await revalidateExpertSkillTags(hideSkills);
+      await revalidateProfileMutation({ skillIds: hideSkills, slug: existingApp.slug });
       return NextResponse.json({ success: true, status: 'hidden' });
     }
 
@@ -119,7 +131,7 @@ export async function POST(req) {
         existingApp.status = 'approved';
         await existingApp.save();
         const unhideSkills = [...(existingApp.published?.skillIds || []), ...(existingApp.draft?.skillIds || [])];
-        await revalidateExpertSkillTags(unhideSkills);
+        await revalidateProfileMutation({ skillIds: unhideSkills, slug: existingApp.slug });
         return NextResponse.json({ success: true, status: 'approved' });
       }
       return NextResponse.json({ error: 'Cannot unhide without an approved published profile' }, { status: 400 });
@@ -128,6 +140,8 @@ export async function POST(req) {
     // Handle "Request deletion" action
     if (body.action === 'delete') {
       if (!existingApp) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+      const deletedSlug = existingApp.slug || '';
+      const deletedSkills = [...(existingApp.published?.skillIds || []), ...(existingApp.draft?.skillIds || [])];
 
       // Remove photo from Cloudinary if public ID is known
       if (existingApp.photoPublicId && process.env.CLOUDINARY_CLOUD_NAME) {
@@ -144,6 +158,7 @@ export async function POST(req) {
       }
 
       await MentorApplication.deleteOne({ _id: existingApp._id });
+      await revalidateProfileMutation({ skillIds: deletedSkills, slug: deletedSlug });
       return NextResponse.json({ success: true, message: 'Profile deleted successfully.' });
     }
 
@@ -423,7 +438,11 @@ export async function POST(req) {
     );
 
     const appSkills = [...(application.published?.skillIds || []), ...(cleanDraft.skillIds || [])];
-    await revalidateExpertSkillTags(appSkills);
+    await revalidateProfileMutation({
+      skillIds: appSkills,
+      slug: application.slug || previousSlug,
+      previousSlug,
+    });
 
     // On a new submission (status: pending, not drafts), email the owner
     if (!isDraftSave) {
@@ -464,6 +483,8 @@ export async function DELETE(req) {
     await dbConnect();
     const existingApp = await MentorApplication.findOne({ userId: session.user.id });
     if (!existingApp) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    const deletedSlug = existingApp.slug || '';
+    const deletedSkills = [...(existingApp.published?.skillIds || []), ...(existingApp.draft?.skillIds || [])];
 
     if (existingApp.photoPublicId && process.env.CLOUDINARY_CLOUD_NAME) {
       try {
@@ -479,6 +500,7 @@ export async function DELETE(req) {
     }
 
     await MentorApplication.deleteOne({ _id: existingApp._id });
+    await revalidateProfileMutation({ skillIds: deletedSkills, slug: deletedSlug });
     return NextResponse.json({ success: true, message: 'Profile deleted successfully.' });
   } catch (error) {
     console.error('Delete Application Error:', error);

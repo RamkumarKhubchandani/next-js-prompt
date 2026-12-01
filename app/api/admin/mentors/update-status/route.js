@@ -4,11 +4,27 @@ import { authOptions } from '@/app/lib/auth';
 import { requireAdmin, adminOnly } from '@/app/lib/requireAdmin';
 import dbConnect from '@/app/lib/mongodb';
 import MentorApplication from '@/app/models/MentorApplication';
-import { generateUniqueSlug, validateApprovableApplication, escapeHtml, revalidateExpertSkillTags } from '@/app/lib/experts';
+import {
+  generateUniqueSlug,
+  validateApprovableApplication,
+  escapeHtml,
+  revalidateExpertSkillTags,
+  revalidateExpertProfilePath,
+  revalidateExpertDirectoryPaths,
+} from '@/app/lib/experts';
 import { Resend } from 'resend';
 import nodemailer from 'nodemailer';
 
 const ALLOWED_ACTIONS = ['approve', 'reject', 'hide', 'unhide', 'markInterviewed', 'setInterviewed', 'delete'];
+
+async function revalidateUpdatedExpert({ skillIds, slug, previousSlug = '' }) {
+  await revalidateExpertSkillTags(skillIds);
+  await revalidateExpertProfilePath(slug);
+  if (previousSlug && previousSlug !== slug) {
+    await revalidateExpertProfilePath(previousSlug);
+  }
+  await revalidateExpertDirectoryPaths();
+}
 
 async function sendApplicantNotification({ to, subject, html, text }) {
   const fromEmail = process.env.EMAIL_FROM || process.env.EMAIL_USER || 'no-reply@outlinedev.com';
@@ -84,6 +100,7 @@ export async function POST(req) {
 
     const applicantEmail = application.userId?.email || application.email;
     const applicantName = application.displayName || application.userId?.name || 'Developer';
+    const previousSlug = application.slug || '';
 
     if (action === 'approve') {
       const approvableErr = validateApprovableApplication(application);
@@ -109,9 +126,13 @@ export async function POST(req) {
 
       await application.save();
 
-      // Revalidate cache tag for this person's skills
+      // Revalidate cache tags, profile path (plus previous slug if changed), and directory pages
       const approvedSkillIds = application.published?.skillIds || [];
-      await revalidateExpertSkillTags(approvedSkillIds);
+      await revalidateUpdatedExpert({
+        skillIds: approvedSkillIds,
+        slug: application.slug,
+        previousSlug,
+      });
 
       if (applicantEmail) {
         const safeApplicantName = escapeHtml(applicantName);
@@ -158,7 +179,11 @@ export async function POST(req) {
       await application.save();
 
       const rejectSkillIds = [...(application.published?.skillIds || []), ...(application.draft?.skillIds || [])];
-      await revalidateExpertSkillTags(rejectSkillIds);
+      await revalidateUpdatedExpert({
+        skillIds: rejectSkillIds,
+        slug: application.slug,
+        previousSlug,
+      });
 
       if (applicantEmail) {
         const safeApplicantName = escapeHtml(applicantName);
@@ -200,7 +225,11 @@ export async function POST(req) {
       await application.save();
 
       const hideSkillIds = [...(application.published?.skillIds || []), ...(application.draft?.skillIds || [])];
-      await revalidateExpertSkillTags(hideSkillIds);
+      await revalidateUpdatedExpert({
+        skillIds: hideSkillIds,
+        slug: application.slug,
+        previousSlug,
+      });
 
       if (applicantEmail && note) {
         const safeApplicantName = escapeHtml(applicantName);
@@ -234,7 +263,11 @@ export async function POST(req) {
       application.hiddenByAdmin = false;
       await application.save();
       const unhideSkillIds = [...(application.published?.skillIds || []), ...(application.draft?.skillIds || [])];
-      await revalidateExpertSkillTags(unhideSkillIds);
+      await revalidateUpdatedExpert({
+        skillIds: unhideSkillIds,
+        slug: application.slug,
+        previousSlug,
+      });
       return NextResponse.json({ success: true, application });
     }
 
@@ -242,17 +275,25 @@ export async function POST(req) {
       application.interviewedAt = new Date();
       await application.save();
       const interviewedSkillIds = [...(application.published?.skillIds || []), ...(application.draft?.skillIds || [])];
-      await revalidateExpertSkillTags(interviewedSkillIds);
+      await revalidateUpdatedExpert({
+        skillIds: interviewedSkillIds,
+        slug: application.slug,
+        previousSlug,
+      });
       return NextResponse.json({ success: true, application });
     }
 
     if (action === 'delete') {
+      const slugToRevalidate = previousSlug || application.slug || '';
       const deleteSkillIds = [
         ...(application.published?.skillIds || []),
         ...(application.draft?.skillIds || []),
       ];
       await MentorApplication.findByIdAndDelete(id);
-      await revalidateExpertSkillTags(deleteSkillIds);
+      await revalidateUpdatedExpert({
+        skillIds: deleteSkillIds,
+        slug: slugToRevalidate,
+      });
       return NextResponse.json({ success: true, message: 'Expert profile deleted permanently' });
     }
 
