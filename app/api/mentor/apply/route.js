@@ -22,6 +22,7 @@ import {
   revalidateExpertSkillTags,
   revalidateExpertProfilePath,
   revalidateExpertDirectoryPaths,
+  shouldRevalidateOnProfileSave,
 } from '@/app/lib/experts';
 import { Resend } from 'resend';
 import nodemailer from 'nodemailer';
@@ -107,6 +108,7 @@ export async function POST(req) {
 
     const existingApp = await MentorApplication.findOne({ userId: session.user.id });
     const previousSlug = existingApp?.slug || '';
+    const previousStatus = existingApp?.status || '';
 
     // Handle "Hide my profile" action
     if (body.action === 'hide') {
@@ -437,12 +439,14 @@ export async function POST(req) {
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
 
-    const appSkills = [...(application.published?.skillIds || []), ...(cleanDraft.skillIds || [])];
-    await revalidateProfileMutation({
-      skillIds: appSkills,
-      slug: application.slug || previousSlug,
-      previousSlug,
-    });
+    if (shouldRevalidateOnProfileSave(previousStatus, application.status)) {
+      const appSkills = [...(application.published?.skillIds || []), ...(cleanDraft.skillIds || [])];
+      await revalidateProfileMutation({
+        skillIds: appSkills,
+        slug: application.slug || previousSlug,
+        previousSlug,
+      });
+    }
 
     // On a new submission (status: pending, not drafts), email the owner
     if (!isDraftSave) {

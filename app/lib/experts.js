@@ -646,13 +646,28 @@ export async function revalidateExpertDirectoryPaths() {
       nextCache.revalidatePath('/find-mentor');
       nextCache.revalidatePath('/hire');
       nextCache.revalidatePath('/mentors');
-      nextCache.revalidatePath('/mentors/[slug]', 'page');
-      nextCache.revalidatePath('/hire/[slug]', 'page');
       nextCache.revalidatePath('/sitemap.xml');
     }
   } catch (pathErr) {
     console.warn('revalidateExpertDirectoryPaths warning:', pathErr?.message || pathErr);
   }
+}
+
+const PUBLIC_STATUS_TRANSITIONS = new Set(['approved', 'hidden', 'rejected']);
+
+/**
+ * Returns true only when saving/submitting an application can alter public pages:
+ * when prior status was 'approved', or status changed to/from 'approved', 'hidden', or 'rejected'.
+ */
+export function shouldRevalidateOnProfileSave(previousStatus, nextStatus) {
+  if (previousStatus === 'approved') return true;
+  if (previousStatus !== nextStatus) {
+    return (
+      PUBLIC_STATUS_TRANSITIONS.has(previousStatus) ||
+      PUBLIC_STATUS_TRANSITIONS.has(nextStatus)
+    );
+  }
+  return false;
 }
 
 /**

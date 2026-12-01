@@ -29,6 +29,7 @@ import {
   revalidateExpertSkillTags,
   revalidateExpertProfilePath,
   revalidateExpertDirectoryPaths,
+  shouldRevalidateOnProfileSave,
 } from '../app/lib/experts.js';
 import { safeCallbackUrl } from '../app/lib/safe-redirect.js';
 import { DEFAULT_EXPERT } from '../app/lib/default-expert.js';
@@ -1457,15 +1458,62 @@ describe('21. Expert Profile & Directory Path Revalidation (mocked next/cache)',
     assert.deepStrictEqual(pathCalls, []);
   });
 
-  test('revalidateExpertDirectoryPaths revalidates /find-mentor, /hire, and dynamic directory routes', async () => {
+  test('revalidateExpertDirectoryPaths revalidates /find-mentor, /hire, /mentors, and /sitemap.xml only', async () => {
     await revalidateExpertDirectoryPaths();
     const paths = pathCalls.map((c) => c.path);
-    assert.ok(paths.includes('/find-mentor'));
-    assert.ok(paths.includes('/hire'));
-    assert.ok(paths.includes('/mentors'));
-    assert.ok(paths.includes('/mentors/[slug]'));
-    assert.ok(paths.includes('/hire/[slug]'));
-    assert.ok(paths.includes('/sitemap.xml'));
+    assert.deepStrictEqual(paths, ['/find-mentor', '/hire', '/mentors', '/sitemap.xml']);
+    assert.ok(!paths.includes('/mentors/[slug]'));
+    assert.ok(!paths.includes('/hire/[slug]'));
+  });
+
+  test('draft save by pending or draft user triggers NO revalidatePath and NO revalidateTag', async () => {
+    async function simulateApplySave({ previousStatus, nextStatus, slug, skillIds }) {
+      if (shouldRevalidateOnProfileSave(previousStatus, nextStatus)) {
+        await revalidateExpertSkillTags(skillIds);
+        await revalidateExpertProfilePath(slug);
+        await revalidateExpertDirectoryPaths();
+      }
+    }
+
+    // Plain draft save by a pending user -> no revalidation
+    await simulateApplySave({
+      previousStatus: 'pending',
+      nextStatus: 'draft',
+      slug: 'pending-user',
+      skillIds: ['react', 'node'],
+    });
+    assert.deepStrictEqual(pathCalls, []);
+    assert.deepStrictEqual(tagCalls, []);
+
+    // Plain draft save by a draft user -> no revalidation
+    await simulateApplySave({
+      previousStatus: 'draft',
+      nextStatus: 'draft',
+      slug: '',
+      skillIds: ['react'],
+    });
+    assert.deepStrictEqual(pathCalls, []);
+    assert.deepStrictEqual(tagCalls, []);
+
+    // Resubmit by a pending user -> no revalidation
+    await simulateApplySave({
+      previousStatus: 'pending',
+      nextStatus: 'pending',
+      slug: '',
+      skillIds: ['react'],
+    });
+    assert.deepStrictEqual(pathCalls, []);
+    assert.deepStrictEqual(tagCalls, []);
+
+    // Save/edit by an already-approved user -> revalidates
+    await simulateApplySave({
+      previousStatus: 'approved',
+      nextStatus: 'pending',
+      slug: 'ramkumar',
+      skillIds: ['react'],
+    });
+    assert.ok(pathCalls.some((c) => c.path === '/experts/ramkumar'));
+    assert.deepStrictEqual(tagCalls, ['experts:skill:react']);
   });
 
   test('approve, hide, and delete actions invoke revalidatePath with /experts/<slug> and directory paths', async () => {
