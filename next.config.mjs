@@ -8,6 +8,9 @@ const nextConfig = {
   },
   // Renamed tutorials to blogs to avoid slug conflict - build 8
   async headers() {
+    if (process.env.NODE_ENV !== 'production') {
+      return [];
+    }
     return [
       {
         source: '/(.*).(jpg|jpeg|png|webp|svg|ico|js|css)',

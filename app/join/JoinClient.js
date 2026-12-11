@@ -729,6 +729,7 @@ export default function JoinClient() {
             ? "Your draft has been saved successfully."
             : "Your application has been submitted for review! OutlineDev admins will review your profile."
         );
+        scrollToTop();
       } else {
         if (data.field) {
           const mappedField = mapServerErrorToField(data.field);
@@ -1094,7 +1095,7 @@ export default function JoinClient() {
               <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
                 <h2 className="text-xl font-bold text-slate-900 dark:text-white">Step 1: Authentic Identity & Core Skills</h2>
                 <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                  OutlineDev values authenticity. We require your real name, a clear professional photo, and verified skills.
+                  OutlineDev values authenticity. Add your photo, multi-city locations, and up to 8 skills here — then choose Mentor, Hire Developer, or both in Step 2.
                 </p>
               </div>
 
@@ -1224,7 +1225,7 @@ export default function JoinClient() {
                       Location & Service Availability *
                     </label>
                     <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
-                      {(formData.draft.locationIds || []).length} / 5 places active
+                      {(formData.draft.locationIds || []).length} / 5 active (Home + Online + up to 3 cities)
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -2724,6 +2725,18 @@ export default function JoinClient() {
                   &quot;We may contact you for a short interview before approval. Approval is not guaranteed and listing does not guarantee leads.&quot;
                 </p>
               </div>
+
+              {successMessage && (
+                <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200 text-xs font-medium flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span>{successMessage}</span>
+                  </div>
+                  <Link href="/expert-dashboard" className="font-bold underline shrink-0">
+                    Dashboard
+                  </Link>
+                </div>
+              )}
 
               {/* Controls */}
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-200 dark:border-slate-800">

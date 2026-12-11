@@ -121,9 +121,9 @@ export default async function HireDeveloperPage({ params }) {
             />
             <Header />
 
-            <main className="pt-28 pb-24 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <main className="pt-32 sm:pt-36 pb-24">
                 {/* Hero Section */}
-                <header className="border-b border-slate-200 dark:border-slate-800 pb-12 pt-6">
+                <header className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 border-b border-slate-200 dark:border-slate-800 pb-12 pt-6">
                     <p className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-3">
                         {HIRE_SHARED.name} • {HIRE_SHARED.experience}
                     </p>
@@ -192,15 +192,16 @@ export default async function HireDeveloperPage({ params }) {
                     </div>
                 </header>
 
-                {/* Available Freelance Engineers & Consultants (Top-Level Section) */}
+                {/* Available Freelance Engineers & Consultants (Top-Level Full-Width Section) */}
                 <MatchedExpertsSection
                     skillId={hireSlugToSkillId(slug)}
                     locationId="online"
                     intent="hire"
                 />
 
-                {/* Proof Strip (Social Proof & Reviews) */}
-                <ProofStrip skillId={hireSlugToSkillId(slug)} />
+                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+                    {/* Proof Strip (Social Proof & Reviews) */}
+                    <ProofStrip skillId={hireSlugToSkillId(slug)} />
 
                 {/* What I Build */}
                 <section className="py-12 border-b border-slate-200 dark:border-slate-800">
@@ -431,6 +432,7 @@ export default async function HireDeveloperPage({ params }) {
 
                     <HireInquiryForm skill={page.skill} bookingUrl={bookingUrl} />
                 </section>
+                </div>
             </main>
 
             <Footer />

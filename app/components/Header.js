@@ -165,8 +165,8 @@ export function Header({ showNav = true }) {
             {/* Full-width header so logo can sit further left */}
             <div className="w-full px-3 sm:px-4 lg:px-6">
                 <div className="grid grid-cols-[auto,1fr,auto] items-center h-16 sm:h-20 gap-2 sm:gap-3 relative">
-                    <div className="flex items-center pr-1">
-                        <Link href="/">
+                    <div className="flex items-center pr-1 shrink-0">
+                        <Link href="/" className="shrink-0">
                             <Logo />
                         </Link>
                     </div>
@@ -176,6 +176,11 @@ export function Header({ showNav = true }) {
                         <nav className="hidden xl:flex min-w-0 justify-center items-center gap-x-3 2xl:gap-x-5">
                             {navigation.map((item) => {
                                 if (item.authOnly && !session) return null;
+
+                                // Replace "Become Mentor/Dev" with "Expert Hub" when user already has an application
+                                if (hasMentorApplication && item.href === '/join') {
+                                    return null;
+                                }
 
                                 // On dashboard, ONLY show "Become Mentor/Dev" in the center nav
                                 if (pathname === '/dashboard' && item.href !== '/join') {
@@ -214,20 +219,20 @@ export function Header({ showNav = true }) {
                                 );
                             })}
 
-                            {/* Top-level "My Expert Dashboard" ONLY when user has a MentorApplication */}
+                            {/* Top-level "Expert Hub" ONLY when user has a MentorApplication */}
                             {hasMentorApplication && (
                                 <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.9 }}>
                                     <Link
                                         href="/expert-dashboard"
                                         onClick={() => startNavigate("/expert-dashboard")}
                                         className={cn(
-                                            "cursor-pointer text-xs 2xl:text-sm font-semibold leading-6 whitespace-nowrap flex items-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary rounded-sm",
+                                            "cursor-pointer text-xs 2xl:text-sm font-bold leading-6 whitespace-nowrap flex items-center px-2.5 py-1 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary",
                                             pathname === "/expert-dashboard"
-                                                ? "text-brand-primary underline decoration-2 decoration-brand-primary underline-offset-8"
-                                                : "text-dark-900 dark:text-light-100 hover:text-brand-primary hover:underline hover:decoration-2 hover:decoration-brand-primary hover:underline-offset-8"
+                                                ? "bg-emerald-500/15 text-emerald-600 dark:text-brand-primary"
+                                                : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20"
                                         )}
                                     >
-                                        <span>My Expert Dashboard</span>
+                                        <span>Expert Hub</span>
                                     </Link>
                                 </motion.div>
                             )}
@@ -269,7 +274,7 @@ export function Header({ showNav = true }) {
                     )}
 
                     {/* Right Side - Always shown */}
-                    <div className="flex items-center gap-x-3 justify-end">
+                    <div className="flex items-center gap-x-2.5 2xl:gap-x-3 justify-end shrink-0">
                         {/* 1:1 Connect CTA in the top header (all pages) */}
                         <button
                             type="button"
@@ -287,7 +292,7 @@ export function Header({ showNav = true }) {
                                 });
                                 setConnectOpen(true);
                             }}
-                            className="hidden md:inline-flex items-center justify-center px-4 py-2 rounded-full font-extrabold text-xs tracking-wider text-dark-900 bg-gradient-to-r from-brand-primary via-emerald-300 to-brand-primary shadow-lg shadow-brand-primary/25 border border-brand-primary/30 hover:shadow-brand-primary/40 hover:opacity-95 transition-all active:scale-[0.98]"
+                            className="hidden md:inline-flex items-center justify-center px-3.5 2xl:px-4 py-2 rounded-full font-extrabold text-xs tracking-wider whitespace-nowrap shrink-0 text-dark-900 bg-gradient-to-r from-brand-primary via-emerald-300 to-brand-primary shadow-lg shadow-brand-primary/25 border border-brand-primary/30 hover:shadow-brand-primary/40 hover:opacity-95 transition-all active:scale-[0.98]"
                         >
                             Book Free Session
                         </button>
@@ -296,7 +301,7 @@ export function Header({ showNav = true }) {
                             href="https://wa.me/918237320942?text=Hi%2C%20I%20want%20to%20book%20a%20free%20React%2FAngular%20mentorship%20session."
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="hidden md:inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full font-extrabold text-xs tracking-wider text-white bg-[#25D366] hover:bg-[#1ebe5d] shadow-lg shadow-green-500/25 transition-all active:scale-[0.98]"
+                            className="hidden md:inline-flex items-center justify-center gap-1.5 px-3.5 2xl:px-4 py-2 rounded-full font-extrabold text-xs tracking-wider whitespace-nowrap shrink-0 text-white bg-[#25D366] hover:bg-[#1ebe5d] shadow-lg shadow-green-500/25 transition-all active:scale-[0.98]"
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
                             WhatsApp
@@ -315,12 +320,12 @@ export function Header({ showNav = true }) {
                                 <div className="relative" ref={menuRef}>
                                     <button
                                         onClick={() => setUserMenuOpen(!userMenuOpen)}
-                                        className="flex items-center gap-2 text-sm font-semibold leading-6 text-dark-900 dark:text-light-100 hover:text-brand-primary transition-colors group"
+                                        className="flex items-center gap-2 text-sm font-semibold leading-6 text-dark-900 dark:text-light-100 hover:text-brand-primary transition-colors group whitespace-nowrap"
                                     >
                                         <span className="bg-dark-700 text-brand-primary w-8 h-8 rounded-full flex items-center justify-center font-bold border border-dark-600 group-hover:border-brand-primary transition-colors">
                                             {session.user.name?.charAt(0).toUpperCase()}
                                         </span>
-                                        <span className="hidden lg:inline">{session.user.name}</span>
+                                        <span className="hidden 2xl:inline max-w-[120px] truncate">{session.user.name}</span>
                                         {/* Status Badge */}
                                         {session.user.plan?.includes('pro') || session.user.role === 'admin' || session.user.role === 'pro' ? (
                                             <span className="hidden lg:inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-gradient-to-r from-purple-600 to-pink-600 text-white text-[10px] font-black uppercase tracking-wider shadow-sm">
@@ -391,7 +396,7 @@ export function Header({ showNav = true }) {
                                                         Public Profile
                                                     </Link>
                                                     <button
-                                                        onClick={() => signOut({ callbackUrl: '/' })}
+                                                        onClick={async () => { await signOut({ redirect: false }); window.location.assign('/'); }}
                                                         className="flex w-full items-center px-4 py-3 text-sm text-light-200 hover:bg-dark-700 hover:text-white transition-colors text-left"
                                                     >
                                                         <LogOut size={16} className="mr-3 text-red-400" />
@@ -404,10 +409,10 @@ export function Header({ showNav = true }) {
                                 </div>
                             ) : (
                                 <>
-                                    <Link href="/login" className="text-sm font-semibold leading-6 text-dark-900 dark:text-light-100 hover:text-brand-primary">
+                                    <Link href="/login" className="text-sm font-semibold leading-6 text-dark-900 dark:text-light-100 hover:text-brand-primary whitespace-nowrap shrink-0">
                                         Log in
                                     </Link>
-                                    <Link href="/register" className="rounded-full bg-brand-primary px-4 py-2 text-sm font-semibold text-dark-900 hover:bg-brand-primary/90 transition-colors">
+                                    <Link href="/register" className="rounded-full bg-brand-primary px-4 py-2 text-sm font-semibold text-dark-900 hover:bg-brand-primary/90 transition-colors whitespace-nowrap shrink-0">
                                         Sign up
                                     </Link>
                                 </>
@@ -613,9 +618,9 @@ export function Header({ showNav = true }) {
                                                                 Public Profile
                                                             </Link>
                                                             <button
-                                                                onClick={() => {
+                                                                onClick={async () => {
                                                                     setMobileMenuOpen(false);
-                                                                    signOut({ callbackUrl: '/' });
+                                                                    await signOut({ redirect: false }); window.location.assign('/');
                                                                 }}
                                                                 className="-mx-3 flex w-full items-center rounded-lg px-3 py-2.5 text-base font-semibold leading-7 text-light-100 hover:bg-dark-800 hover:text-white"
                                                             >

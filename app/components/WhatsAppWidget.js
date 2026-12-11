@@ -9,7 +9,15 @@ export default function WhatsAppWidget() {
     const [isVisible, setIsVisible] = useState(false);
     const [showTooltip, setShowTooltip] = useState(false);
 
+    const hiddenOnFormRoute =
+        pathname?.startsWith('/join') ||
+        pathname?.startsWith('/login') ||
+        pathname?.startsWith('/register') ||
+        pathname?.startsWith('/admin') ||
+        pathname?.startsWith('/expert-dashboard');
+
     useEffect(() => {
+        if (hiddenOnFormRoute) return;
         // Show widget after 1.5 seconds
         const timer = setTimeout(() => {
             setIsVisible(true);
@@ -24,7 +32,7 @@ export default function WhatsAppWidget() {
             clearTimeout(timer);
             clearTimeout(tooltipTimer);
         };
-    }, []);
+    }, [hiddenOnFormRoute]);
 
     // Formulate contextual WhatsApp message based on active page
     const getWhatsAppUrl = () => {
@@ -55,7 +63,7 @@ export default function WhatsAppWidget() {
         } catch { }
     };
 
-    if (!isVisible) return null;
+    if (hiddenOnFormRoute || !isVisible) return null;
 
     return (
         <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2 font-sans pointer-events-none">

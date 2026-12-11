@@ -39,8 +39,8 @@ export default async function MatchedExpertsSection({
   const gridLayoutClass =
     experts.length === 1
       ? 'max-w-md mx-auto grid grid-cols-1 gap-6'
-      : experts.length === 2
-      ? 'max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8'
+      : experts.length === 2 || experts.length === 4
+      ? 'max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8'
       : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8';
 
   return (
@@ -72,6 +72,34 @@ export default async function MatchedExpertsSection({
               (intent === 'mentor' ? expert.mentor?.summary : expert.hire?.summary) ||
               '';
             const rate = roleData?.rate || expert.mentor?.rate || expert.hire?.rate || 30;
+            const primaryLoc = expert.location || { id: 'online', name: 'Online', country: 'Global' };
+            const requestedLocation =
+              locationId && locationId !== 'online'
+                ? expert.locations?.find((l) => l.id === locationId)
+                : null;
+            const extraCities = Array.isArray(expert.locations)
+              ? expert.locations.filter(
+                  (l) => l.id !== primaryLoc.id && l.id !== 'online' && l.id !== requestedLocation?.id
+                )
+              : [];
+
+            let locationLabel = primaryLoc.name || 'Online';
+            if (requestedLocation && requestedLocation.id !== primaryLoc.id) {
+              const reqCountry =
+                requestedLocation.country && requestedLocation.country !== 'Global'
+                  ? `, ${requestedLocation.country}`
+                  : '';
+              locationLabel = `${requestedLocation.name}${reqCountry} • Home: ${primaryLoc.name}`;
+            } else {
+              const homeCountry =
+                primaryLoc.country && primaryLoc.country !== 'Global'
+                  ? `, ${primaryLoc.country}`
+                  : '';
+              locationLabel = `${primaryLoc.name || 'Online'}${homeCountry}`;
+              if (extraCities.length > 0) {
+                locationLabel += ` • +${extraCities.length} ${extraCities.length === 1 ? 'city' : 'cities'}`;
+              }
+            }
 
             return (
               <div
@@ -84,7 +112,7 @@ export default async function MatchedExpertsSection({
                 <div className="relative z-10">
                   {/* Header: Photo, Name, Interviewed, Location, Rate Badge */}
                   <div className="flex items-start justify-between gap-3 mb-4">
-                    <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="flex items-start gap-3.5 min-w-0 flex-1">
                       <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden shrink-0 border-2 border-slate-100 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 shadow-xs">
                         {expert.photoUrl ? (
                           <img
@@ -99,15 +127,15 @@ export default async function MatchedExpertsSection({
                         )}
                       </div>
 
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <h3 className="font-extrabold text-base sm:text-lg text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                          <h3 className="font-extrabold text-base sm:text-lg text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors leading-snug break-words">
                             {expert.displayName}
                           </h3>
                           {expert.interviewedByOutlineDev && (
                             <span
                               title="Interviewed by OutlineDev"
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shadow-2xs"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shadow-2xs shrink-0"
                             >
                               <ShieldCheck size={11} className="text-emerald-600 dark:text-emerald-400" />
                               <span>Interviewed</span>
@@ -115,14 +143,9 @@ export default async function MatchedExpertsSection({
                           )}
                         </div>
 
-                        <div className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 mt-1">
-                          <MapPin size={12} className="shrink-0 text-slate-400 dark:text-slate-500" />
-                          <span className="truncate">
-                            {expert.location?.name || 'Online'}
-                            {expert.location?.country && expert.location.country !== 'Global'
-                              ? `, ${expert.location.country}`
-                              : ''}
-                          </span>
+                        <div className="flex items-start gap-1.5 text-xs text-slate-600 dark:text-slate-400 mt-1.5">
+                          <MapPin size={13} className="shrink-0 text-slate-400 dark:text-slate-500 mt-0.5" />
+                          <span className="leading-snug break-words">{locationLabel}</span>
                         </div>
                       </div>
                     </div>
