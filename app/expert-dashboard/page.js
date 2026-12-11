@@ -88,7 +88,7 @@ export default function ExpertDashboardPage() {
 
   const appStatus = application?.status || "draft";
   const publicSlug = application?.slug;
-  const publicUrl = publicSlug ? `https://www.outlinedev.com/experts/${publicSlug}` : null;
+  const publicUrl = publicSlug ? `/experts/${publicSlug}` : null;
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col justify-between font-sans">
@@ -415,6 +415,11 @@ export default function ExpertDashboardPage() {
                               {lead.skill && (
                                 <span className="text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-medium">
                                   {lead.skill}
+                                </span>
+                              )}
+                              {lead.budget && (
+                                <span className="text-xs px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-medium">
+                                  Budget: {lead.budget}
                                 </span>
                               )}
                               {lead.company && (

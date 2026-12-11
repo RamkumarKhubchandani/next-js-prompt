@@ -39,6 +39,7 @@ export async function GET(req) {
       clientEmail: lead.email,
       message: lead.description || lead.goal || '',
       phone: lead.phone || '',
+      budget: lead.budget || '',
       status: lead.status || 'sent',
     }));
 
