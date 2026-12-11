@@ -11,6 +11,7 @@ export default function WhatsAppWidget() {
 
     const hiddenOnFormRoute =
         pathname?.startsWith('/join') ||
+        pathname?.startsWith('/mentorship') ||
         pathname?.startsWith('/login') ||
         pathname?.startsWith('/register') ||
         pathname?.startsWith('/admin') ||

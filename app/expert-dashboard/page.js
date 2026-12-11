@@ -74,7 +74,7 @@ export default function ExpertDashboardPage() {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white flex flex-col justify-between">
         <Header />
-        <div className="flex-1 flex items-center justify-center py-24">
+        <div className="flex-1 flex items-center justify-center pt-36 pb-20">
           <Loader2 className="w-8 h-8 text-emerald-400 animate-spin" />
         </div>
         <Footer />
