@@ -87,8 +87,10 @@ import { vue3ClientProjectTutorialForFreelancers } from './vue-3-client-project-
 import { nextjs15ClientWebsiteTutorialForFreelancers } from './nextjs-15-client-website-tutorial-for-freelancers';
 import { angularClientDashboardTutorialForFreelancers } from './angular-client-dashboard-tutorial-for-freelancers';
 import { webpackInterviewQuestions } from './webpack-interview-questions';
+import { viteInterviewQuestions } from './vite-interview-questions';
 
 const STATIC_TUTORIALS = [
+  viteInterviewQuestions,
   webpackInterviewQuestions,
   privateJavaScriptTutorGuide,
   vue3ClientProjectTutorialForFreelancers,
