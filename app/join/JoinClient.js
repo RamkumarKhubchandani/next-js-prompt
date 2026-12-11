@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useSession, signIn } from "next-auth/react";
+import { useSession } from "next-auth/react";
+import JoinAuthCard from "./JoinAuthCard";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   CheckCircle2,
@@ -226,6 +227,7 @@ export default function JoinClient() {
       setLoading(false);
       return;
     }
+    setLoading(true);
 
     async function fetchApp() {
       try {
@@ -819,21 +821,7 @@ export default function JoinClient() {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white flex flex-col justify-between font-sans">
         <Header />
-        <main className="max-w-xl mx-auto px-4 py-20 text-center">
-          <div className="w-16 h-16 bg-emerald-500/10 text-emerald-400 rounded-2xl flex items-center justify-center mx-auto mb-6">
-            <GraduationCap className="w-8 h-8" />
-          </div>
-          <h1 className="text-3xl font-bold mb-3 text-slate-900 dark:text-white">Join as a Mentor or Developer</h1>
-          <p className="text-slate-600 dark:text-slate-400 mb-8">
-            Create ONE verified expert profile to offer 1-on-1 mentorship, take on high-paying contract work, or both.
-          </p>
-          <button
-            onClick={() => signIn("google")}
-            className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl transition shadow-md shadow-emerald-600/20"
-          >
-            Sign in with Google to Apply
-          </button>
-        </main>
+        <JoinAuthCard />
         <Footer />
       </div>
     );
