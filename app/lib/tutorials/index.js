@@ -88,8 +88,10 @@ import { nextjs15ClientWebsiteTutorialForFreelancers } from './nextjs-15-client-
 import { angularClientDashboardTutorialForFreelancers } from './angular-client-dashboard-tutorial-for-freelancers';
 import { webpackInterviewQuestions } from './webpack-interview-questions';
 import { viteInterviewQuestions } from './vite-interview-questions';
+import { svelte5BestPractices } from './svelte-5-best-practices';
 
 const STATIC_TUTORIALS = [
+  svelte5BestPractices,
   viteInterviewQuestions,
   webpackInterviewQuestions,
   privateJavaScriptTutorGuide,
