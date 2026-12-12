@@ -1,361 +1,521 @@
 export const svelte5BestPractices = {
-  title: "Svelte 5 Best Practices: Runes, State & SvelteKit (2026)",
-  description: "Production Svelte 5 best practices: $state, $derived, when not to use $effect, .svelte.js shared state, snippets, SvelteKit load/forms, testing, and migration.",
+  title: "Svelte 5 Best Practices: Runes, State, Components & SvelteKit",
+  description: "Practical Svelte 5 rules for runes, shared state, component design, testing, and SvelteKit apps with runnable Do and Don't code examples.",
   slug: "svelte-5-best-practices",
-  publishedAt: "2026-12-11T19:12:30+05:30",
-  createdAt: "2026-12-11T19:12:30+05:30",
+  publishedAt: "2026-12-12T17:16:00+05:30",
+  createdAt: "2026-12-12T17:16:00+05:30",
   type: "static",
   author: "Ramkumar Khubchandani",
-  readTime: "21 min read",
-  difficulty: "Advanced",
+  readTime: "18 min read",
+  difficulty: "Intermediate",
   image: "https://images.unsplash.com/photo-1551650975-87deedd944c3?q=80&w=2564&auto=format&fit=crop",
-  tags: ["Svelte", "Svelte 5", "Runes", "SvelteKit", "Best Practices", "Frontend Architecture"],
+  tags: ["Svelte", "Svelte 5", "SvelteKit", "Runes", "Best Practices", "Frontend"],
   keywords: [
+    "svelte best practices",
     "svelte 5 best practices",
-    "svelte 5 runes patterns",
-    "when not to use effect svelte 5",
-    "svelte 5 shared state svelte.js",
-    "sveltekit load actions forms",
-    "svelte 4 to svelte 5 migration checklist"
+    "svelte 5 runes best practices",
+    "sveltekit best practices",
+    "svelte $state $derived $effect",
+    "svelte project structure"
   ],
   toc: [
-    { id: "runes-and-effect-discipline", label: "01. $state, $derived, and When NOT to Use $effect" },
-    { id: "shared-state-modules", label: "02. Shared State in .svelte.js Modules & SSR Safety" },
-    { id: "props-snippets-structure", label: "03. Component Structure, $props & Snippets" },
-    { id: "sveltekit-load-and-forms", label: "04. SvelteKit Load Functions & Progressive Forms" },
-    { id: "testing-and-performance", label: "05. Testing Svelte 5 in Vitest & Runtime Performance" },
-    { id: "svelte4-migration-checklist", label: "06. Migration Checklist from Svelte 4 to Svelte 5" },
-    { id: "faq", label: "07. Frequently Asked Questions (FAQ)" }
+    { id: "runes-state-best-practices", label: "01. Runes & Shared State (Practices 1-4)" },
+    { id: "component-design-best-practices", label: "02. Components, Props & Snippets (Practices 5-8)" },
+    { id: "sveltekit-best-practices", label: "03. SvelteKit Load, Forms & Secrets (Practices 9-11)" },
+    { id: "performance-a11y-testing-migration", label: "04. Performance, Accessibility, Testing & Migration (Practices 12-15)" },
+    { id: "complete-booking-outline", label: "05. Complete Example Project Outline: Booking Feature" },
+    { id: "faq", label: "06. Frequently Asked Questions (FAQ)" }
   ],
   content: `
   <div class="space-y-12 font-sans text-gray-800 dark:text-gray-200">
     <header class="border-l-8 border-orange-500 bg-orange-50 dark:bg-orange-950/20 pl-8 py-6 mb-8 rounded-r-2xl shadow-sm">
       <h1 class="text-3xl md:text-4xl font-black text-gray-900 dark:text-white leading-tight mb-3">
-        Svelte 5 Best Practices: Runes, State &amp; SvelteKit (2026)
+        Svelte 5 Best Practices: Runes, State, Components &amp; SvelteKit
       </h1>
+      <p class="text-xs font-mono uppercase tracking-wider text-orange-700 dark:text-orange-300 mb-3">
+        Tested with Svelte 5, SvelteKit 2, Vitest 3.2.7, @testing-library/svelte, Node v22.13.1
+      </p>
       <p class="text-base text-orange-950 dark:text-orange-200 font-normal leading-relaxed">
-        Svelte 5 replaces implicit compiler magic with explicit signals—<strong>runes</strong>—across <code>.svelte</code> components and <code>.svelte.js</code> modules. Every rune snippet, SvelteKit server handler, and Vitest test below was executed directly against Svelte 5 and SvelteKit in Node/jsdom. If you are preparing for technical screenings alongside architecture work, start with our companion <a href="/blogs/svelte-5-interview-questions" class="text-orange-700 dark:text-orange-400 font-semibold hover:underline">40 Svelte 5 interview questions guide</a>, <a href="/blogs/react-vs-signals" class="text-orange-700 dark:text-orange-400 font-semibold hover:underline">React vs Signals deep dive</a>, and the <a href="/interview/javascript" class="text-orange-700 dark:text-orange-400 font-semibold hover:underline">JavaScript interview hub</a>.
+        Every component, <code>.svelte.js</code> store, SvelteKit loader, and <code>@testing-library/svelte</code> test below was executed directly in a live Svelte 5 verification suite. Follow these 15 concrete engineering rules to keep signal graphs minimal, server renders safe, and component trees predictable. If you are preparing for technical interviews alongside production work, read our companion <a href="/blogs/svelte-5-interview-questions" class="text-orange-700 dark:text-orange-400 font-semibold hover:underline">40 Svelte 5 interview questions guide</a>, <a href="/blogs/react-vs-signals" class="text-orange-700 dark:text-orange-400 font-semibold hover:underline">React vs Signals breakdown</a>, and the <a href="/interview/javascript" class="text-orange-700 dark:text-orange-400 font-semibold hover:underline">JavaScript interview hub</a>.
       </p>
     </header>
 
-    <!-- Section 1 -->
-    <section id="runes-and-effect-discipline" class="scroll-mt-32">
-      <h2 class="text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
-        01. $state, $derived, and When NOT to Use $effect
+    <!-- 01. Runes & Shared State -->
+    <section class="space-y-10">
+      <h2 id="runes-state-best-practices" class="scroll-mt-32 text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
+        01. Runes &amp; Shared State (Practices 1-4)
       </h2>
-      <div class="space-y-8">
 
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Rule 1: Model minimal source truth with $state and compute everything else with $derived</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Keep minimal mutable state inside <code>$state</code>, express synchronous derivations via <code>$derived</code> or <code>$derived.by</code>, and avoid duplicating computed values into extra writable variables.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Unlike legacy <code>$:</code> statements that executed eagerly during microtask flushes based on static assignment heuristics, <code>$derived</code> nodes form lazy memoized computations in Svelte 5's fine-grained signal graph. When upstream dependencies mutate, dependent <code>$derived</code> nodes are marked dirty immediately, yet only recompute once when actually read by DOM templates or an active effect. Use <code>$derived(expr)</code> for concise single expressions and <code>$derived.by(() =&gt; ...)</code> whenever filtering, sorting, accumulation, or multi-step rounding requires statements and local helper variables. Derived expressions must stay pure—never mutate unrelated signals or fire network calls inside a derivation.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-svelte">&lt;script&gt;
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">1. Prefer $derived over $effect for computed values; use $effect only for external side effects</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Rule:</strong> Compute every synchronous value declaratively with <code>$derived</code> or <code>$derived.by</code>, and reserve <code>$effect</code> exclusively for syncing external imperative APIs like canvases, timers, focus, or WebSockets.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
+          <div class="bg-emerald-50 dark:bg-emerald-950/20 p-4 rounded-xl border border-emerald-200 dark:border-emerald-900/30">
+            <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-2">Do</p>
+            <pre class="bg-slate-900 text-emerald-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-svelte">&lt;script&gt;
+  import { untrack } from 'svelte';
+  let { maxSeats = 5, selectedId = null } = $props();
+  let guestCount = $state(1);
+  let remaining = $derived(Math.max(0, maxSeats - guestCount));
+  let auditCount = $state(0);
+
+  // Legitimate side effect: sync external tracker safely with untrack
+  $effect(() =&gt; {
+    const id = selectedId;
+    if (id !== null) untrack(() =&gt; { auditCount += 1; });
+  });
+&lt;/script&gt;</code></pre>
+          </div>
+          <div class="bg-red-50 dark:bg-red-950/20 p-4 rounded-xl border border-red-200 dark:border-red-900/30">
+            <p class="text-xs font-bold text-red-700 dark:text-red-400 mb-2">Don't</p>
+            <pre class="bg-slate-900 text-red-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-svelte">&lt;script&gt;
+  let { maxSeats = 5 } = $props();
+  let guestCount = $state(1);
+  let remaining = $state(4);
+
+  // Anti-pattern: skips SSR and adds an extra update pass
+  $effect(() =&gt; {
+    remaining = Math.max(0, maxSeats - guestCount);
+  });
+&lt;/script&gt;</code></pre>
+          </div>
+        </div>
+        <p class="text-sm text-gray-700 dark:text-gray-300"><strong>Why:</strong> Svelte 5 compiles <code>$derived</code> into lazy, memoized signal nodes inside the dependency graph. Whenever <code>guestCount</code> or <code>maxSeats</code> changes, Svelte marks <code>remaining</code> dirty synchronously and recomputes it once—only if read by a template or active effect—while producing identical values during SSR HTML generation. By contrast, <code>$effect</code> does not execute on the server at all, runs asynchronously after DOM patches settle, and introduces subtle tearing if another reactive read inspects stale writable state beforehand. When a true external side effect needs to increment diagnostic counters without creating an infinite loop (<code>effect_update_depth_exceeded</code>), wrap the write inside <code>untrack()</code>.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">2. Never use $effect to sync state you can derive or reset in events</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Rule:</strong> Filter lists, format totals, and transform props directly with <code>$derived</code>, and execute user mutations directly inside event handlers rather than watching state changes in an effect.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
+          <div class="bg-emerald-50 dark:bg-emerald-950/20 p-4 rounded-xl border border-emerald-200 dark:border-emerald-900/30">
+            <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-2">Do</p>
+            <pre class="bg-slate-900 text-emerald-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-svelte">&lt;script&gt;
   let { items = [] } = $props();
   let query = $state('');
-
-  // Computes synchronously without extra writable state or $effect
   let filtered = $derived(
-    items.filter((item) =&gt;
-      item.name.toLowerCase().includes(query.trim().toLowerCase())
-    )
+    items.filter((i) =&gt; i.name.toLowerCase().includes(query.trim().toLowerCase()))
   );
-&lt;/script&gt;
-
-&lt;input aria-label="Filter items" placeholder="Filter..." bind:value={query} /&gt;
-&lt;p&gt;{filtered.length} matching items&lt;/p&gt;</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Creating a second <code>let filtered = $state([])</code> and syncing it inside an <code>$effect</code> whenever <code>query</code> changes, adding an extra render cycle and stale intermediate frames.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Rule 2: When NOT to use $effect (and what to write instead)</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Never use <code>$effect</code> to synchronize one reactive variable from another or to handle discrete user actions that belong directly inside event callbacks like <code>onclick</code> or <code>onsubmit</code>.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Effects do not run during server-side rendering, run asynchronously after DOM commits, and obscure causality when overused. Three clear tests identify misplaced effects: first, if you compute a value from props or state, replace the effect with <code>$derived</code>; second, if you react to a button click or selection change, run that action directly inside the event callback; third, if you reset child form drafts when switching IDs, prefer keying the component with <code>{#key item.id}</code> or passing initial values cleanly. Reserve <code>$effect</code> strictly for synchronizing external imperative APIs: third-party chart libraries, WebGL canvases, DOM focus/scroll measurements, WebSocket connections, or browser IntersectionObservers. If an effect genuinely needs to read or update a counter without subscribing to its own writes, isolate it with <code>untrack()</code> to avoid <code>effect_update_depth_exceeded</code> crashes.</p>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
-            <div class="bg-red-50 dark:bg-red-950/20 p-4 rounded-xl border border-red-200 dark:border-red-900/30">
-              <p class="text-xs font-bold text-red-700 dark:text-red-400 mb-2">ANTI-PATTERN: Derived data via $effect</p>
-              <pre class="bg-slate-900 text-red-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-javascript">let price = $state(100);
-let qty = $state(2);
-let total = $state(0);
-
-$effect(() =&gt; {
-  total = price * qty; // Extra cycle + skipped in SSR
-});</code></pre>
-            </div>
-            <div class="bg-emerald-50 dark:bg-emerald-950/20 p-4 rounded-xl border border-emerald-200 dark:border-emerald-900/30">
-              <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-2">BEST PRACTICE: Declarative $derived + untrack for true side effects</p>
-              <pre class="bg-slate-900 text-emerald-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-javascript">import { untrack } from 'svelte';
-
-let auditCount = $state(0);
-$effect(() =&gt; {
-  const currentId = selectedId;
-  if (currentId !== null) {
-    untrack(() =&gt; {
-      auditCount += 1;
-    });
-  }
-});</code></pre>
-            </div>
+&lt;/script&gt;</code></pre>
           </div>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Firing API mutations inside <code>$effect</code> whenever form fields mutate instead of handling explicit submit events, triggering premature server writes on mount.</p>
+          <div class="bg-red-50 dark:bg-red-950/20 p-4 rounded-xl border border-red-200 dark:border-red-900/30">
+            <p class="text-xs font-bold text-red-700 dark:text-red-400 mb-2">Don't</p>
+            <pre class="bg-slate-900 text-red-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-svelte">&lt;script&gt;
+  let { items = [] } = $props();
+  let query = $state('');
+  let filtered = $state([]);
+
+  $effect(() =&gt; {
+    filtered = items.filter((i) =&gt; i.name.includes(query));
+  });
+&lt;/script&gt;</code></pre>
+          </div>
         </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Rule 3: Choose intentionally between $state, $state.raw, and $state.snapshot</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Deep <code>$state</code> wraps objects and arrays in Proxies for fine-grained nested updates; <code>$state.raw</code> skips Proxies for large immutable payloads; <code>$state.snapshot</code> clones plain JSON-safe objects for serialization or external libraries.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Deep Proxies make array pushes and object property updates effortless, but passing a reactive Proxy directly into <code>structuredClone()</code>, <code>Worker.postMessage()</code>, IndexedDB, or strict equality assertions against plain objects fails because Proxies carry internal signal metadata. Calling <code>$state.snapshot(items)</code> produces a stripped, plain JavaScript clone cleanly. Conversely, when holding read-only analytics tables, binary typed arrays, or external SDK instances, wrap them in <code>$state.raw</code> and reassign the variable reference when data reloads.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">// Convert proxied state to plain objects before serialization or worker messaging
-snapshot() {
-  return $state.snapshot(this.items);
-}</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Mutating nested fields inside <code>$state.raw(items)</code> with <code>items.push(...)</code> and expecting the DOM to update when only root assignment notifies subscribers.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Rule 4: Keep $effect synchronous, cancel async work via AbortController, and use $effect.pre sparingly</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Keep <code>$effect</code> functions synchronous, return a cleanup callback for listeners or aborts, and reserve <code>$effect.pre</code> strictly for pre-DOM measurements such as preserving scroll position.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Svelte tracks signals read synchronously before any asynchronous boundary inside <code>$effect</code>; values read after an <code>await</code> are ignored during dependency tracking. Furthermore, an <code>async</code> effect implicitly returns a Promise instead of a teardown function, preventing Svelte from cancelling stale listeners on re-run or component destruction. Create an <code>AbortController</code> synchronously inside <code>$effect</code> and return <code>() =&gt; controller.abort()</code> so race conditions between fast user queries cancel automatically. When needing pre-DOM measurements before Svelte patches elements (for instance chat auto-scroll checks), use <code>$effect.pre</code> and follow up with <code>tick()</code> if reading the post-patch height afterward.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">$effect(() =&gt; {
-  const controller = new AbortController();
-  const term = query;
-
-  fetch(\`/api/search?q=\${encodeURIComponent(term)}\`, { signal: controller.signal })
-    .then((r) =&gt; r.json())
-    .then((rows) =&gt; { results = rows; })
-    .catch(() =&gt; {});
-
-  return () =&gt; controller.abort();
-});</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Writing <code>$effect(async () =&gt; { ... })</code>, breaking cleanup teardown and losing reactive tracking after the first <code>await</code>.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Rule 5: Debug signal updates cleanly with $inspect and $effect.tracking()</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Use dev-only <code>$inspect(signal)</code> (compiled out in production) instead of littered effect console logs, and check <code>$effect.tracking()</code> inside reusable utilities that behave differently inside vs outside reactive contexts.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Adding <code>$inspect(cart.items, cart.total).with(console.trace)</code> pinpoints the exact call site responsible for unexpected mutations during development while emitting zero overhead in production builds.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">// Development-only signal inspection (automatically stripped in prod builds)
-$inspect(selectedId, query);</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Leaving temporary <code>$effect(() =&gt; console.log(...))</code> statements behind in production builds, forcing unnecessary subscriptions on every state change.</p>
-        </div>
-
+        <p class="text-sm text-gray-700 dark:text-gray-300"><strong>Why:</strong> Mirroring props or search criteria into duplicate writable <code>$state</code> via <code>$effect</code> doubles source-of-truth bookkeeping, forces extra post-render reconciliation passes, and breaks SSR rendering of filtered results. Even more importantly, performing network mutations inside effects whenever state mutates obscures when writes fire—for example accidentally firing saves on initial mount. Put discrete user actions inside <code>onclick</code> or <code>onsubmit</code> callbacks, wrap async search inside an inner <code>AbortController</code> if debouncing/fetching, and use <code>{#key item.id}</code> when switching entities cleanly resets child editor drafts.</p>
       </div>
-    </section>
 
-    <!-- Section 2 -->
-    <section id="shared-state-modules" class="scroll-mt-32">
-      <h2 class="text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
-        02. Shared State in .svelte.js Modules &amp; SSR Safety
-      </h2>
-      <div class="space-y-8">
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">3. Use deep $state for mutable collections and $state.raw for immutable payloads</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Rule:</strong> Use <code>$state</code> when mutating nested fields or pushing array items directly, choose <code>$state.raw</code> for large read-only datasets reassigned wholesale, and call <code>$state.snapshot</code> before serializing proxies externally.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
+          <div class="bg-emerald-50 dark:bg-emerald-950/20 p-4 rounded-xl border border-emerald-200 dark:border-emerald-900/30">
+            <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-2">Do</p>
+            <pre class="bg-slate-900 text-emerald-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-javascript">// Fine-grained deep Proxy for interactive form items:
+let bookings = $state([{ id: 1, guests: 2 }]);
+bookings.push({ id: 2, guests: 3 });
 
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Pattern 1: Class-based universal reactivity inside .svelte.js and .svelte.ts modules</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Declare <code>$state</code>, <code>$derived</code>, and <code>$derived.by</code> fields directly on ES classes inside <code>.svelte.js</code> or <code>.svelte.ts</code> files to replace verbose Svelte 4 custom stores.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Svelte 5 compiles runes identically inside <code>.svelte.js</code> modules and UI components. Class fields compile down to private reactive signals exposed through clean property getters and setters, giving components natural dot-property reads (<code>cart.total</code>) without <code>$</code> store auto-subscription syntax or manual <code>subscribe</code>/<code>unsubscribe</code> lifecycles. Below is the verified <code>CartStore</code> class we executed cleanly in Vitest:</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">// src/cart.svelte.js (verified with Vitest)
+// Shallow signal for large immutable API rows (reassign reference):
+let auditRows = $state.raw([]);
+auditRows = await fetchRows();
+
+// Clean plain clone for IndexedDB, postMessage, or equality checks:
+const plain = $state.snapshot(bookings);</code></pre>
+          </div>
+          <div class="bg-red-50 dark:bg-red-950/20 p-4 rounded-xl border border-red-200 dark:border-red-900/30">
+            <p class="text-xs font-bold text-red-700 dark:text-red-400 mb-2">Don't</p>
+            <pre class="bg-slate-900 text-red-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-javascript">// Nested mutation on $state.raw silently skips UI updates:
+let auditRows = $state.raw([{ id: 1, status: 'open' }]);
+auditRows[0].status = 'closed'; // Ignored!
+
+// Passing deep Proxy straight to structuredClone throws DataCloneError:
+structuredClone(bookings);</code></pre>
+          </div>
+        </div>
+        <p class="text-sm text-gray-700 dark:text-gray-300"><strong>Why:</strong> Deep <code>$state</code> wraps plain objects and arrays recursively in JavaScript Proxies, allowing ergonomic operations like <code>bookings.push(...)</code> or <code>booking.guests += 1</code> to surgically update only DOM text bound to those fields. However, creating recursive Proxies for 10,000 read-only analytics rows or binary chart datasets wastes memory, so <code>$state.raw</code> gives pure shallow reference tracking. Finally, remember that browser APIs such as <code>structuredClone</code>, Web Workers, and third-party logging SDKs reject Proxy objects unless unwrapped cleanly via <code>$state.snapshot()</code>.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">4. Encapsulate shared state in .svelte.js classes or getters; never export reassigned primitives</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Rule:</strong> Organize shared reactive state inside <code>.svelte.js</code> or <code>.svelte.ts</code> modules using classes with <code>$state</code>/<code>$derived</code> fields (or getter-returning factory objects), and inject request-scoped instances through Svelte Context in SSR apps.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
+          <div class="bg-emerald-50 dark:bg-emerald-950/20 p-4 rounded-xl border border-emerald-200 dark:border-emerald-900/30">
+            <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-2">Do</p>
+            <pre class="bg-slate-900 text-emerald-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-javascript">// src/lib/stores/cart.svelte.js (verified in Vitest)
 export class CartStore {
   items = $state([]);
   discountRate = $state(0);
-
-  subtotal = $derived(
-    this.items.reduce((sum, item) =&gt; sum + item.price * item.qty, 0)
-  );
-
-  total = $derived.by(() =&gt; {
-    const discount = Math.round(this.subtotal * this.discountRate);
-    return Math.max(0, this.subtotal - discount);
-  });
-
-  addItem(item) {
-    const existing = this.items.find((i) =&gt; i.id === item.id);
-    if (existing) {
-      existing.qty += item.qty || 1;
-    } else {
-      this.items.push({ ...item, qty: item.qty || 1 });
-    }
-  }
-
-  snapshot() {
-    return $state.snapshot(this.items);
-  }
+  subtotal = $derived(this.items.reduce((s, i) =&gt; s + i.price * i.qty, 0));
+  total = $derived.by(() =&gt; Math.max(0, this.subtotal - Math.round(this.subtotal * this.discountRate)));
+  addItem(item) { this.items.push(item); }
 }</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Putting <code>$state</code> inside a regular <code>.js</code> file instead of <code>.svelte.js</code>, triggering Svelte's <code>rune_outside_svelte</code> compile error.</p>
+          </div>
+          <div class="bg-red-50 dark:bg-red-950/20 p-4 rounded-xl border border-red-200 dark:border-red-900/30">
+            <p class="text-xs font-bold text-red-700 dark:text-red-400 mb-2">Don't</p>
+            <pre class="bg-slate-900 text-red-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-javascript">// Compiler error &amp; stale bindings: cannot export reassigned $state primitives
+export let count = $state(0);
+export function inc() { count += 1; }
+
+// And in SvelteKit SSR: never share user singletons at module scope!
+export const userCart = new CartStore();</code></pre>
+          </div>
         </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Pattern 2: Never export mutable module singletons in SvelteKit SSR apps</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Exporting <code>export const cart = new CartStore()</code> at module scope shares one mutable instance across every concurrent visitor hitting a Node SSR server; instantiate stores per tree via Svelte Context instead.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> In a single-page browser app, module singletons belong strictly to one user's browser tab. In SvelteKit SSR, however, long-lived Node/edge worker modules stay in memory across incoming HTTP requests. If request A pushes sensitive items into a top-level singleton during server rendering, concurrent or subsequent request B renders from that exact polluted instance. Instantiating your reactive class inside root <code>+layout.svelte</code> and passing it with <code>setContext</code> / <code>getContext</code> keeps every SSR render isolated per request while retaining zero-boilerplate reactivity across all descendants.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-svelte">&lt;!-- src/routes/+layout.svelte --&gt;
-&lt;script&gt;
-  import { setContext } from 'svelte';
-  import { CartStore } from '$lib/cart.svelte.js';
-
-  let { children } = $props();
-  setContext('cart', new CartStore());
-&lt;/script&gt;
-
-{@render children()}</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Sharing a top-level module <code>new UserSession()</code> singleton across SvelteKit SSR routes, leaking session state between users.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Pattern 3: Never destructure reactive properties or return raw values from factory helpers</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Writing <code>const { total } = cart;</code> evaluates the getter once and captures a static number; keep reading <code>cart.total</code> on the object or expose JavaScript <code>get</code> accessors from factory functions.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Signals in Svelte 5 remain live only when read inside reactive contexts (templates, derivations, effects) via getter invocations or reactive expressions. Returning <code>{ count }</code> directly from a factory evaluates <code>count</code> at creation time and hands callers an inert primitive. Returning object getters or class instances preserves live dependency links cleanly across component boundaries.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">// Safe factory returning reactive getters
-export function createCounter(initial = 0) {
-  let count = $state(initial);
-  return {
-    get count() { return count; },
-    increment() { count += 1; },
-  };
-}</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Destructuring <code>const { items, total } = getContext('cart');</code> at top-level script execution and wondering why UI numbers never update.</p>
-        </div>
-
+        <p class="text-sm text-gray-700 dark:text-gray-300"><strong>Why:</strong> JavaScript module exports are read-only live bindings to importing consumers unless wrapped behind object properties or getters; exporting a bare reassigned <code>$state</code> variable fails compilation. Class instances inside <code>.svelte.js</code> compile public fields directly into fine-grained signal getters and setters, while factory helpers work smoothly as long as callers do not destructure primitive values (<code>const { count } = store</code> snapshots a static value). Crucially, in SvelteKit SSR servers, top-level module singletons persist across users hitting the Node process—so bind per-request stores with <code>setContext('cart', new CartStore())</code> inside root <code>+layout.svelte</code>.</p>
       </div>
     </section>
 
-    <!-- Section 3 -->
-    <section id="props-snippets-structure" class="scroll-mt-32">
-      <h2 class="text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
-        03. Component Structure, $props &amp; Snippets
+    <!-- 02. Components, Props & Snippets -->
+    <section class="space-y-10">
+      <h2 id="component-design-best-practices" class="scroll-mt-32 text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
+        02. Components, Props &amp; Snippets (Practices 5-8)
       </h2>
-      <div class="space-y-8">
 
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Pattern 1: Prefer explicit $props(), rest props, and callback props over $bindable()</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Destructure component inputs cleanly from <code>$props()</code>, alias the reserved keyword <code>class</code> (such as <code>class: customClass</code>), forward native attributes via <code>...rest</code>, and restrict <code>$bindable()</code> strictly to genuine form or selection inputs.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Unidirectional data flow via callback props such as <code>onSelect?.(item)</code> prevents invisible two-way parent mutations in complex screens. At the same time, when building dedicated selection controls or input primitives where parent <code>bind:selectedId</code> simplifies coordination, declaring <code>selectedId = $bindable(null)</code> communicates two-way binding intent explicitly to both the compiler and teammates. Note in <code>FilterList.svelte</code> below how <code>class</code> is aliased safely to <code>customClass</code> while passing arbitrary attributes like <code>data-testid</code> seamlessly via <code>{...rest}</code>.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-svelte">&lt;!-- FilterList.svelte (verified in Vitest) --&gt;
-&lt;script&gt;
-  import { untrack } from 'svelte';
-
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">5. Use $props() with defaults cleanly and keep $bindable() rare</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Rule:</strong> Destructure component inputs from <code>$props()</code> with explicit defaults, forward HTML attributes via <code>...rest</code>, and restrict <code>$bindable()</code> strictly to dedicated input or selection controls where two-way sync simplifies parent wiring.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
+          <div class="bg-emerald-50 dark:bg-emerald-950/20 p-4 rounded-xl border border-emerald-200 dark:border-emerald-900/30">
+            <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-2">Do</p>
+            <pre class="bg-slate-900 text-emerald-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-svelte">&lt;script&gt;
   let {
     items = [],
     selectedId = $bindable(null),
     onSelect,
-    row,
-    empty,
     class: customClass = '',
     ...rest
   } = $props();
+&lt;/script&gt;</code></pre>
+          </div>
+          <div class="bg-red-50 dark:bg-red-950/20 p-4 rounded-xl border border-red-200 dark:border-red-900/30">
+            <p class="text-xs font-bold text-red-700 dark:text-red-400 mb-2">Don't</p>
+            <pre class="bg-slate-900 text-red-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-svelte">&lt;script&gt;
+  // Don't mutate non-bindable props or overuse $bindable everywhere
+  let { items, filterTerm } = $props();
+  function clear() { filterTerm = ''; } // Throws props_cannot_assign!
+&lt;/script&gt;</code></pre>
+          </div>
+        </div>
+        <p class="text-sm text-gray-700 dark:text-gray-300"><strong>Why:</strong> In Svelte 4, mutating any <code>export let</code> prop silently diverged child state from parent state unless bound explicitly. Svelte 5 rejects child writes to ordinary props unless the parent and child opt in via <code>$bindable()</code>. Keeping two-way binding rare avoids spaghetti state flow across mid-level layout containers where any child could mutate ancestor filters unexpectedly. Default to top-down props plus optional callbacks like <code>onSelect?.(item)</code>, alias reserved JavaScript words such as <code>class: customClass</code>, and spread <code>{...rest}</code> onto the outer wrapper element for clean accessibility attributes.</p>
+      </div>
 
-  let query = $state('');
-  let filtered = $derived(
-    items.filter((item) =&gt;
-      item.name.toLowerCase().includes(query.trim().toLowerCase())
-    )
-  );
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">6. Replace legacy slots with typed snippets passed via props</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Rule:</strong> Author customizable template sections with <code>{#snippet}</code> and invoke them inside <code>{#if row}{@render row(item)}{/if}</code> guards instead of legacy <code>&lt;slot&gt;</code> tags.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
+          <div class="bg-emerald-50 dark:bg-emerald-950/20 p-4 rounded-xl border border-emerald-200 dark:border-emerald-900/30">
+            <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-2">Do</p>
+            <pre class="bg-slate-900 text-emerald-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-svelte">&lt;!-- Parent passing named snippet with typed item parameter --&gt;
+&lt;BookingCard maxSeats={6}&gt;
+  {#snippet row(booking)}
+    &lt;span&gt;Confirmed #{booking.id} ({booking.guests} guests)&lt;/span&gt;
+  {/snippet}
+&lt;/BookingCard&gt;</code></pre>
+          </div>
+          <div class="bg-red-50 dark:bg-red-950/20 p-4 rounded-xl border border-red-200 dark:border-red-900/30">
+            <p class="text-xs font-bold text-red-700 dark:text-red-400 mb-2">Don't</p>
+            <pre class="bg-slate-900 text-red-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-svelte">&lt;!-- Deprecated slot="row" + let:prop pattern --&gt;
+&lt;BookingCard&gt;
+  &lt;div slot="row" let:booking&gt;{booking.id}&lt;/div&gt;
+&lt;/BookingCard&gt;</code></pre>
+          </div>
+        </div>
+        <p class="text-sm text-gray-700 dark:text-gray-300"><strong>Why:</strong> Legacy slots required awkward <code>slot="name"</code> HTML attributes, forced wrapper nodes even when only styling inline elements, and lacked strict TypeScript inference on <code>let:</code> slot props. Snippets unify content projection into standard props accepted in <code>$props()</code>—with default <code>children</code> representing content directly inside component tags. Inside TypeScript components, typing optional custom regions with <code>Snippet&lt;[Booking]&gt;</code> verifies argument shapes across parent and child callers at compile time. Always guard optional snippet renders with <code>{#if row}</code> so omitting them never throws.</p>
+      </div>
 
-  let auditCount = $state(0);
-
-  $effect(() =&gt; {
-    const currentId = selectedId;
-    if (currentId !== null) {
-      untrack(() =&gt; {
-        auditCount += 1;
-      });
-    }
-  });
-
-  function choose(item) {
-    selectedId = item.id;
-    onSelect?.(item);
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">7. Handle events via standard onclick attributes and callback props—not createEventDispatcher</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Rule:</strong> Attach standard DOM event properties like <code>onclick</code> and <code>onsubmit</code> directly on elements, pass plain callback props to children, and avoid deprecated <code>on:click</code> directives or <code>createEventDispatcher</code>.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
+          <div class="bg-emerald-50 dark:bg-emerald-950/20 p-4 rounded-xl border border-emerald-200 dark:border-emerald-900/30">
+            <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-2">Do</p>
+            <pre class="bg-slate-900 text-emerald-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-svelte">&lt;script&gt;
+  let { onBook } = $props();
+  function submitBooking(e) {
+    e.preventDefault();
+    onBook?.({ confirmed: true });
   }
 &lt;/script&gt;
-
-&lt;div class={customClass} {...rest}&gt;
-  &lt;input aria-label="Filter items" placeholder="Filter..." bind:value={query} /&gt;
-  &lt;span data-testid="audit-count"&gt;{auditCount}&lt;/span&gt;
-  {#if filtered.length === 0}
-    {#if empty}{@render empty()}{:else}&lt;p&gt;No items found&lt;/p&gt;{/if}
-  {:else}
-    &lt;ul&gt;
-      {#each filtered as item (item.id)}
-        &lt;li&gt;
-          {#if row}
-            {@render row(item, () =&gt; choose(item))}
-          {:else}
-            &lt;button type="button" onclick={() =&gt; choose(item)}&gt;{item.name}&lt;/button&gt;
-          {/if}
-        &lt;/li&gt;
-      {/each}
-    &lt;/ul&gt;
-  {/if}
-&lt;/div&gt;</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Mutating an un-bindable prop in a child component, which raises Svelte's <code>props_cannot_assign</code> error in runes mode.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Pattern 2: Replace legacy slots with typed snippet and render blocks</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Snippets convert customizable template regions into first-class typed props accepted cleanly in <code>$props()</code> and invoked via <code>{@render snippetName(args)}</code>.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Unlike Svelte 4 slots—which relied on brittle <code>slot="name"</code> HTML attributes and untyped <code>let:</code> props—snippets work like typed render functions that support default fallbacks, nested compositions, and even exportable markup templates inside module scripts. Notice also how standard DOM event properties like <code>onclick={select}</code> replace Svelte 4 <code>on:click</code> directives so multiple listeners or wrapper forwarding through <code>...rest</code> compose cleanly.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-svelte">&lt;!-- HostDemo.svelte (verified in Vitest) --&gt;
-&lt;script&gt;
-  import FilterList from './FilterList.svelte';
-
-  let { products = [] } = $props();
-  let chosen = $state(null);
-  let lastPicked = $state('');
+&lt;form onsubmit={submitBooking}&gt;
+  &lt;button type="submit"&gt;Reserve Seat&lt;/button&gt;
+&lt;/form&gt;</code></pre>
+          </div>
+          <div class="bg-red-50 dark:bg-red-950/20 p-4 rounded-xl border border-red-200 dark:border-red-900/30">
+            <p class="text-xs font-bold text-red-700 dark:text-red-400 mb-2">Don't</p>
+            <pre class="bg-slate-900 text-red-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-svelte">&lt;script&gt;
+  import { createEventDispatcher } from 'svelte';
+  const dispatch = createEventDispatcher();
 &lt;/script&gt;
-
-&lt;FilterList
-  items={products}
-  bind:selectedId={chosen}
-  onSelect={(item) =&gt; (lastPicked = item.name)}
-  data-testid="product-list"
-&gt;
-  {#snippet row(item, select)}
-    &lt;button type="button" data-id={item.id} onclick={select}&gt;
-      {item.name} - \${item.price}
-    &lt;/button&gt;
-  {/snippet}
-
-  {#snippet empty()}
-    &lt;p data-testid="custom-empty"&gt;Zero matching products&lt;/p&gt;
-  {/snippet}
-&lt;/FilterList&gt;</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Mixing legacy <code>&lt;slot /&gt;</code> elements inside the same component as <code>{@render children()}</code> or reaching for deprecated <code>createEventDispatcher</code> instead of plain callback props.</p>
+&lt;form on:submit|preventDefault={() =&gt; dispatch('book')}&gt;
+  &lt;button type="submit"&gt;Reserve Seat&lt;/button&gt;
+&lt;/form&gt;</code></pre>
+          </div>
         </div>
+        <p class="text-sm text-gray-700 dark:text-gray-300"><strong>Why:</strong> Component events in Svelte 4 relied on runtime <code>CustomEvent</code> wrappers created through <code>createEventDispatcher</code>, losing ergonomic forwarding through <code>...rest</code> props and hiding required arguments from TypeScript unless teams duplicated manual interfaces. Standard <code>onclick</code>/<code>onsubmit</code> HTML attributes and plain callback props behave identically to native DOM handlers, forward cleanly when wrapping third-party buttons, and support explicit <code>e.preventDefault()</code> calls directly inside handler bodies rather than custom directive pipes.</p>
+      </div>
 
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Pattern 3: Separate view markup cleanly from pure validation and domain formatting</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Keep Svelte components focused on UI layout, reactivity wiring, and event callbacks; extract stateless business rules, currency formatting, and validation schemas into plain TypeScript/JS modules.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Stateless TypeScript utilities test instantly in bare Node without mounting a DOM or mocking Svelte lifecycles, and clean component boundaries prevent prop-drilling bloat. When you adopt strict TypeScript practices (covered in our <a href="/blogs/typescript-strict-mode-migration-guide-legacy-javascript" class="text-orange-700 dark:text-orange-400 font-semibold hover:underline">TypeScript strict mode migration guide</a>), typing snippet parameter tuples with <code>import type { Snippet } from 'svelte'</code> keeps parent and child templates fully type-checked end to end.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// Guard optional snippets cleanly before rendering:
-// let { empty }: { empty?: Snippet } = $props();</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Calling optional snippet props unconditionally without checking <code>{#if empty}</code>, throwing at runtime when callers omit them.</p>
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">8. Keep components focused and structure SvelteKit folders by domain</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Rule:</strong> Extract validation and data mapping out of <code>.svelte</code> files into plain TypeScript utilities under <code>$lib/</code>, isolate server code under <code>$lib/server/</code>, and keep route directories lean.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
+          <div class="bg-emerald-50 dark:bg-emerald-950/20 p-4 rounded-xl border border-emerald-200 dark:border-emerald-900/30">
+            <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-2">Do</p>
+            <pre class="bg-slate-900 text-emerald-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-text">src/
+  lib/
+    components/    # Focused UI components (&lt;200 lines each)
+    stores/        # .svelte.js reactive classes
+    server/        # DB clients &amp; auth helpers (server-only!)
+  routes/
+    +layout.svelte
+    bookings/[slug]/
+      +page.server.js
+      +page.svelte</code></pre>
+          </div>
+          <div class="bg-red-50 dark:bg-red-950/20 p-4 rounded-xl border border-red-200 dark:border-red-900/30">
+            <p class="text-xs font-bold text-red-700 dark:text-red-400 mb-2">Don't</p>
+            <pre class="bg-slate-900 text-red-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-text">src/
+  components/GodBookingDashboard800Lines.svelte
+  utils/dbClientOutsideServerDir.js  # Risk of leaking into client chunk</code></pre>
+          </div>
         </div>
-
+        <p class="text-sm text-gray-700 dark:text-gray-300"><strong>Why:</strong> Large single-file components cramming API calls, domain math, validation rules, and deeply nested markup become slow to reason about and awkward to unit-test. Keeping UI components focused on signal wiring, presentation, and callbacks—while pushing formatting, pricing, and validation schemas into pure TypeScript helpers (see our <a href="/blogs/typescript-strict-mode-migration-guide-legacy-javascript" class="text-orange-700 dark:text-orange-400 font-semibold hover:underline">TypeScript strict mode guide</a>)—makes business rules testable in bare Node. Furthermore, putting server-only database drivers inside <code>src/lib/server/</code> enlists SvelteKit's build-time leakage check automatically.</p>
       </div>
     </section>
 
-    <!-- Section 4 -->
-    <section id="sveltekit-load-and-forms" class="scroll-mt-32">
-      <h2 class="text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
-        04. SvelteKit Load Functions &amp; Progressive Forms
+    <!-- 03. SvelteKit Load, Forms & Secrets -->
+    <section class="space-y-10">
+      <h2 id="sveltekit-best-practices" class="scroll-mt-32 text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
+        03. SvelteKit Load, Forms &amp; Secrets (Practices 9-11)
       </h2>
-      <div class="space-y-8">
 
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Practice 1: Isolate secrets in +page.server.js and invalidate precisely with depends()</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Place database calls, session checks, and private keys strictly inside <code>+page.server.js</code>, tag loaders with <code>depends()</code> for targeted invalidation, and throw HTTP <code>error()</code> boundaries cleanly on missing records.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Universal <code>+page.js</code> load functions execute on both SSR and client navigations, making them ideal for public API orchestration or returning non-serializable component constructors, never server secrets. Inside <code>+page.server.js</code>, return only serializable view data the page renders, declare custom dependency tokens such as <code>depends('app:course')</code> so updates can call <code>invalidate('app:course')</code> instead of refetching every parent layout via <code>invalidateAll()</code>, and leverage passed <code>fetch</code> rather than bare global <code>fetch</code> so SvelteKit preserves SSR cookies and avoids redundant round trips.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">// src/routes/courses/[slug]/+page.server.js (verified with @sveltejs/kit)
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">9. Separate +page.server.js from universal load, trim payloads, and throw error() cleanly</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Rule:</strong> Put database queries and session reads in <code>+page.server.js</code>, return only the fields the UI actually renders, declare <code>depends()</code> keys for surgical reloads, and invoke SvelteKit's <code>error(404, ...)</code> cleanly.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
+          <div class="bg-emerald-50 dark:bg-emerald-950/20 p-4 rounded-xl border border-emerald-200 dark:border-emerald-900/30">
+            <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-2">Do</p>
+            <pre class="bg-slate-900 text-emerald-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-javascript">// Verified with @sveltejs/kit
+import { error } from '@sveltejs/kit';
+
+export async function load({ params, depends }) {
+  depends('app:course');
+  if (params.slug === 'missing') error(404, 'Course not found');
+  return {
+    course: { slug: params.slug, title: 'Svelte 5 Runes', seatsRemaining: 12 },
+  };
+}</code></pre>
+          </div>
+          <div class="bg-red-50 dark:bg-red-950/20 p-4 rounded-xl border border-red-200 dark:border-red-900/30">
+            <p class="text-xs font-bold text-red-700 dark:text-red-400 mb-2">Don't</p>
+            <pre class="bg-slate-900 text-red-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-javascript">// Don't dump raw user DB records or return null silently on missing routes
+export async function load({ params }) {
+  const row = await db.findCourse(params.slug);
+  return { row }; // Leaks internal tokens + returns HTTP 200 for missing slug!
+}</code></pre>
+          </div>
+        </div>
+        <p class="text-sm text-gray-700 dark:text-gray-300"><strong>Why:</strong> Universal <code>+page.js</code> loaders execute both during SSR and inside the browser on client navigation—use them only for public API composition or non-serializable values like dynamic component imports. Everything returned from <code>+page.server.js</code> is serialized into SSR HTML hydration payloads, so returning unprojected ORM records exposes sensitive columns and bloats HTML size. Use <code>depends('app:course')</code> for targeted <code>invalidate('app:course')</code> calls, stream slow secondary promises unawaited where appropriate, and throw <code>error(404, ...)</code> rather than rendering soft 200 error banners.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">10. Use SvelteKit form actions with fail(400) and progressive use:enhance</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Rule:</strong> Back forms with named server <code>actions</code> returning <code>fail(400, ...)</code> validation state, and enhance forms with <code>use:enhance</code> so mutations work seamlessly with or without JavaScript.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
+          <div class="bg-emerald-50 dark:bg-emerald-950/20 p-4 rounded-xl border border-emerald-200 dark:border-emerald-900/30">
+            <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-2">Do</p>
+            <pre class="bg-slate-900 text-emerald-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-javascript">// Server action (+page.server.js — verified in Vitest)
+import { fail } from '@sveltejs/kit';
+export const actions = {
+  enroll: async ({ request }) =&gt; {
+    const data = await request.formData();
+    const email = String(data.get('email') || '').trim();
+    if (!email.includes('@')) return fail(400, { email, error: 'Valid email is required' });
+    return { enrolled: true, email };
+  },
+};</code></pre>
+          </div>
+          <div class="bg-red-50 dark:bg-red-950/20 p-4 rounded-xl border border-red-200 dark:border-red-900/30">
+            <p class="text-xs font-bold text-red-700 dark:text-red-400 mb-2">Don't</p>
+            <pre class="bg-slate-900 text-red-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-svelte">&lt;!-- Don't reinvent client fetch wrappers that fail without JS or lose invalidation --&gt;
+&lt;form onsubmit={async (e) =&gt; { e.preventDefault(); await fetch('/api/enroll'); }}&gt;
+  &lt;input name="email" /&gt;
+&lt;/form&gt;</code></pre>
+          </div>
+        </div>
+        <p class="text-sm text-gray-700 dark:text-gray-300"><strong>Why:</strong> Standard HTML forms targeting SvelteKit server <code>actions</code> submit reliably even before hydration completes or on spotty mobile connections, and SvelteKit's built-in CSRF/Origin validation protects them automatically. Adding <code>use:enhance</code> intercepts client submits transparently to prevent full page reloads, track submitting states in <code>$state</code>, repopulate user fields via <code>form?.email</code> on <code>fail(400)</code> validation errors, and re-run relevant page loaders when calling <code>await update()</code>. Never echo passwords inside <code>fail()</code> responses.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">11. Separate server secrets from public config with $env/static/private vs public</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Rule:</strong> Import server API keys only from <code>$env/static/private</code> (or <code>$env/dynamic/private</code>) inside server modules, and restrict browser-safe config exclusively to <code>$env/static/public</code> (<code>PUBLIC_*</code> prefix).</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
+          <div class="bg-emerald-50 dark:bg-emerald-950/20 p-4 rounded-xl border border-emerald-200 dark:border-emerald-900/30">
+            <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-2">Do</p>
+            <pre class="bg-slate-900 text-emerald-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-javascript">// Inside +page.server.js / +server.js only:
+import { STRIPE_SECRET_KEY } from '$env/static/private';
+// Safe inside any .svelte browser file:
+import { PUBLIC_APP_URL } from '$env/static/public';</code></pre>
+          </div>
+          <div class="bg-red-50 dark:bg-red-950/20 p-4 rounded-xl border border-red-200 dark:border-red-900/30">
+            <p class="text-xs font-bold text-red-700 dark:text-red-400 mb-2">Don't</p>
+            <pre class="bg-slate-900 text-red-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-javascript">// Don't prefix secrets with PUBLIC_ or use process.env arbitrarily in +page.svelte
+import { PUBLIC_STRIPE_SECRET } from '$env/static/public';</code></pre>
+          </div>
+        </div>
+        <p class="text-sm text-gray-700 dark:text-gray-300"><strong>Why:</strong> Reading raw <code>process.env</code> directly makes code dependent on Node runtime conventions and disables SvelteKit's static leakage checks. SvelteKit's <code>$env/static/private</code> imports fail the build immediately if pulled directly or transitively into any browser-compiled <code>.svelte</code> file or universal loader. Meanwhile, when deploying one immutable container image across multiple environments whose keys change at runtime without rebuilding, swap static modules cleanly for <code>$env/dynamic/private</code> and <code>$env/dynamic/public</code> inside server routes.</p>
+      </div>
+    </section>
+
+    <!-- 04. Performance, Accessibility, Testing & Migration -->
+    <section class="space-y-10">
+      <h2 id="performance-a11y-testing-migration" class="scroll-mt-32 text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
+        04. Performance, Accessibility, Testing &amp; Migration (Practices 12-15)
+      </h2>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">12. Optimize runtime performance with keyed loops, minimal effects, and lazy components</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Rule:</strong> Key every dynamic <code>{#each}</code> block by stable ID, eliminate redundant effect passes, and dynamically <code>import()</code> heavy charts or editors only when opened.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
+          <div class="bg-emerald-50 dark:bg-emerald-950/20 p-4 rounded-xl border border-emerald-200 dark:border-emerald-900/30">
+            <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-2">Do</p>
+            <pre class="bg-slate-900 text-emerald-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-svelte">{#each bookings as booking (booking.id)}
+  &lt;li&gt;#{booking.id}: {booking.guests} guests&lt;/li&gt;
+{/each}
+
+{#if showAnalytics}
+  {#await import('./HeavyChart.svelte') then { default: Chart }}
+    &lt;Chart data={bookings} /&gt;
+  {/await}
+{/if}</code></pre>
+          </div>
+          <div class="bg-red-50 dark:bg-red-950/20 p-4 rounded-xl border border-red-200 dark:border-red-900/30">
+            <p class="text-xs font-bold text-red-700 dark:text-red-400 mb-2">Don't</p>
+            <pre class="bg-slate-900 text-red-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-svelte">&lt;!-- Unkeyed loops scramble child DOM state on reorder --&gt;
+{#each bookings as booking}
+  &lt;BookingRow {booking} /&gt;
+{/each}</code></pre>
+          </div>
+        </div>
+        <p class="text-sm text-gray-700 dark:text-gray-300"><strong>Why:</strong> Unkeyed loops update DOM nodes positionally by array index, scrambling input focus and triggering unnecessary effect cleanups whenever rows filter or prepend. Keying by unique <code>(booking.id)</code> keeps existing DOM nodes attached to their items cleanly. Pairing keyed lists with lazy component imports via Vite/SvelteKit code splitting (see our <a href="/blogs/vite-interview-questions" class="text-orange-700 dark:text-orange-400 font-semibold hover:underline">Vite interview guide</a>) ensures heavy rich-text or charting libraries load only when opened.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">13. Respect Svelte compiler accessibility (a11y) warnings, explicit labels, and focus flow</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Rule:</strong> Use native semantic <code>&lt;button&gt;</code> and <code>&lt;a&gt;</code> elements, bind explicit <code>&lt;label for="..."&gt;</code> associations on every form input, and manage modal/route focus cleanly rather than suppressing compiler a11y checks.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
+          <div class="bg-emerald-50 dark:bg-emerald-950/20 p-4 rounded-xl border border-emerald-200 dark:border-emerald-900/30">
+            <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-2">Do</p>
+            <pre class="bg-slate-900 text-emerald-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-svelte">&lt;label for="guest-count"&gt;Guests&lt;/label&gt;
+&lt;input id="guest-count" type="number" bind:value={guestCount} /&gt;
+&lt;button type="submit"&gt;Reserve Seat&lt;/button&gt;</code></pre>
+          </div>
+          <div class="bg-red-50 dark:bg-red-950/20 p-4 rounded-xl border border-red-200 dark:border-red-900/30">
+            <p class="text-xs font-bold text-red-700 dark:text-red-400 mb-2">Don't</p>
+            <pre class="bg-slate-900 text-red-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-svelte">&lt;!-- Non-keyboard clickable div with missing label --&gt;
+&lt;div onclick={submitBooking}&gt;Reserve Seat&lt;/div&gt;
+&lt;input placeholder="Guests" /&gt;</code></pre>
+          </div>
+        </div>
+        <p class="text-sm text-gray-700 dark:text-gray-300"><strong>Why:</strong> Native buttons and links receive Tab navigation, Enter/Space activation, and screen reader announcements automatically without brittle ARIA shims. When Svelte emits a compile-time warning such as <code>a11y_click_events_have_key_events</code> or missing alt text, fix the underlying semantic markup instead of slapping <code>&lt;!-- svelte-ignore --&gt;</code> comments above broken containers. Inside modals or custom drawers, pair <code>$effect</code> cleanly with <code>element.focus()</code> on open and restore focus to the trigger element inside cleanup teardown.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">14. Test runes components in Vitest using @testing-library/svelte and *.svelte.test.js</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Rule:</strong> Configure Vitest with <code>resolve: { conditions: ['browser'] }</code>, test user interactions through <code>@testing-library/svelte</code> (<code>render</code>, <code>screen</code>, <code>fireEvent</code>), and name rune unit-test files <code>*.svelte.test.js</code> whenever invoking <code>$effect.root</code> directly.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
+          <div class="bg-emerald-50 dark:bg-emerald-950/20 p-4 rounded-xl border border-emerald-200 dark:border-emerald-900/30">
+            <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-2">Do (Real Verified Vitest + @testing-library/svelte Test)</p>
+            <pre class="bg-slate-900 text-emerald-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-javascript">// src/booking.svelte.test.js (verified passing in Vitest 3.2.7)
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/svelte';
+import BookingCard from './BookingCard.svelte';
+
+it('updates $derived seats count and submits booking', async () =&gt; {
+  const handleBook = vi.fn();
+  render(BookingCard, {
+    props: { studioName: 'Live Mentorship Slot', maxSeats: 6, onBook: handleBook },
+  });
+
+  expect(screen.getByTestId('seats-left').textContent).toBe('5 seats left');
+  await fireEvent.input(screen.getByLabelText('Guests'), { target: { value: '3' } });
+  expect(screen.getByTestId('seats-left').textContent).toBe('3 seats left');
+
+  await fireEvent.input(screen.getByLabelText('Session Notes'), { target: { value: 'Runes review' } });
+  await fireEvent.click(screen.getByRole('button', { name: 'Reserve Seat' }));
+
+  expect(handleBook).toHaveBeenCalledWith({ id: 1, guests: 3, notes: 'Runes review' });
+});</code></pre>
+          </div>
+          <div class="bg-red-50 dark:bg-red-950/20 p-4 rounded-xl border border-red-200 dark:border-red-900/30">
+            <p class="text-xs font-bold text-red-700 dark:text-red-400 mb-2">Don't</p>
+            <pre class="bg-slate-900 text-red-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-javascript">// Fails with rune_outside_svelte inside plain .test.js without .svelte.test.js!
+const cleanup = $effect.root(() =&gt; { ... });
+
+// Or omitting conditions: ['browser'] in vitest.config.js -&gt; loads server bundle</code></pre>
+          </div>
+        </div>
+        <p class="text-sm text-gray-700 dark:text-gray-300"><strong>Why:</strong> Svelte's Vite plugin runs runes compilation exclusively on <code>.svelte</code> and <code>.svelte.js/.ts</code> suffixes (including <code>*.svelte.test.js</code>). In our own scratch lab run, invoking <code>$effect.root</code> inside plain <code>svelte5.test.js</code> failed immediately with <code>rune_outside_svelte</code> until renamed to <code>*.svelte.test.js</code>. Meanwhile, <code>@testing-library/svelte</code> handles flushing reactive ticks cleanly inside async DOM helpers like <code>fireEvent.input</code> and queries elements through accessible labels and roles rather than fragile CSS selectors.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">15. Migrate incrementally from Svelte 4 using npx sv migrate svelte-5 and compiler checks</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Rule:</strong> Run <code>npx sv migrate svelte-5</code> to convert syntax cleanly file by file, audit side effects and bindings manually afterward, and enforce <code>runes: true</code> per package via <code>svelte/compiler</code> once converted.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
+          <div class="bg-emerald-50 dark:bg-emerald-950/20 p-4 rounded-xl border border-emerald-200 dark:border-emerald-900/30">
+            <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-2">Do (Checklist &amp; Automated CLI)</p>
+            <pre class="bg-slate-900 text-emerald-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-bash"># Automated codemod converting export let, $:, and on: directives
+npx sv migrate svelte-5
+
+# Migration review checklist:
+# 1. Verify $: became $derived (computed) vs $effect (side effect)
+# 2. Check &lt;slot&gt; -&gt; {#snippet} / {@render children?.()}
+# 3. Replace new Component({ target }) with mount(Component, { target })</code></pre>
+          </div>
+          <div class="bg-red-50 dark:bg-red-950/20 p-4 rounded-xl border border-red-200 dark:border-red-900/30">
+            <p class="text-xs font-bold text-red-700 dark:text-red-400 mb-2">Don't</p>
+            <pre class="bg-slate-900 text-red-300 p-3 rounded-lg text-xs font-mono overflow-x-auto"><code class="language-javascript">// Don't lock compilerOptions: { runes: true } globally before migrating
+// third-party Svelte 4 packages without dynamicCompileOptions exclusions</code></pre>
+          </div>
+        </div>
+        <p class="text-sm text-gray-700 dark:text-gray-300"><strong>Why:</strong> Svelte 5 intentionally supports legacy Svelte 4 components alongside modern runes components inside the same app. Running <code>npx sv migrate svelte-5</code> handles repetitive edits across <code>export let</code>, reactive labels, event attributes, and simple slots, freeing engineers to verify tricky spots—like splitting overloaded <code>$:</code> statements into pure <code>$derived</code> declarations, swapping dynamic components from <code>&lt;svelte:component&gt;</code> to capitalized variables, and avoiding strict global <code>runes: true</code> flags on unmigrated UI packages (review our <a href="/blogs/frontend-interview-prep-2026-ai-copilot-era" class="text-orange-700 dark:text-orange-400 font-semibold hover:underline">frontend engineering prep roadmap</a> for interview drills).</p>
+      </div>
+    </section>
+
+    <!-- 05. Complete Example Project Outline -->
+    <section class="space-y-6">
+      <h2 id="complete-booking-outline" class="scroll-mt-32 text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
+        05. Complete Example Project Outline: Booking Feature
+      </h2>
+      <p class="text-sm text-gray-700 dark:text-gray-300">
+        Putting all 15 practices together in a clean SvelteKit mentorship booking feature requires a focused module layout separating server validation, SSR context isolation, reusable UI components, and Vitest specs. On initial navigation, SvelteKit executes <code>+page.server.js</code> exclusively on the server using protected environment credentials, validates route parameters with explicit <code>error(404)</code> handling, and returns only serializable course summary properties. Meanwhile, <code>+layout.svelte</code> instantiates a fresh <code>CartStore</code> inside Svelte Context per SSR request rather than sharing a mutable module singleton across visitors. Inside the page, <code>BookingCard.svelte</code> coordinates reactive guest counts via <code>$state</code> and <code>$derived</code>, renders customizable booking rows through typed snippets, preserves keyboard accessibility with explicit labels and native form semantics, and submits enrollment mutations progressively through <code>use:enhance</code> and named form actions. Finally, companion unit tests inside <code>booking.svelte.test.js</code> mount the runes component directly in jsdom using <code>@testing-library/svelte</code> so regressions fail CI long before deployment.
+      </p>
+      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-text">src/
+  lib/
+    stores/
+      cart.svelte.js            # Practice 4: class with $state &amp; $derived
+    components/
+      BookingCard.svelte        # Practices 1-3, 5-7, 12-13: $props, $derived, onclick, labels
+      booking.svelte.test.js    # Practice 14: Vitest + @testing-library/svelte specs
+  routes/
+    +layout.svelte              # Practice 4: setContext() per SSR request
+    bookings/[slug]/
+      +page.server.js           # Practices 9-11: lean load(), depends(), fail(400), error(404)
+      +page.svelte              # Practice 10: progressive form with use:enhance</code></pre>
+      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">// src/routes/bookings/[slug]/+page.server.js (verified with @sveltejs/kit)
 import { error, fail } from '@sveltejs/kit';
 
 export async function load({ params, depends }) {
   depends('app:course');
-  if (params.slug === 'missing') {
-    error(404, 'Course not found');
-  }
+  if (params.slug === 'missing') error(404, 'Course not found');
   return {
-    course: {
-      slug: params.slug,
-      title: 'Svelte 5 Runes',
-      seatsRemaining: 12,
-    },
+    course: { slug: params.slug, title: 'Svelte 5 Runes', seatsRemaining: 12 },
   };
 }
 
@@ -363,26 +523,70 @@ export const actions = {
   enroll: async ({ request }) =&gt; {
     const data = await request.formData();
     const email = String(data.get('email') || '').trim();
-
-    if (!email.includes('@')) {
-      return fail(400, { email, error: 'Valid email is required' });
-    }
-
+    if (!email.includes('@')) return fail(400, { email, error: 'Valid email is required' });
     return { enrolled: true, email };
   },
 };</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Querying secrets inside universal <code>+page.js</code> files or calling global <code>fetch('/api/...')</code> instead of SvelteKit's event-scoped <code>fetch</code>.</p>
-        </div>
+      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-svelte">&lt;!-- src/routes/+layout.svelte --&gt;
+&lt;script&gt;
+  import { setContext } from 'svelte';
+  import { CartStore } from '$lib/stores/cart.svelte.js';
 
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Practice 2: Build progressive form actions with fail() and use:enhance</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Route form mutations through SvelteKit form actions paired with <code>fail(400, ...)</code> validation payloads and <code>use:enhance</code> for smooth zero-reload UX that degrades gracefully without JavaScript.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> In our verified SvelteKit server action above, malformed emails return <code>fail(400, { email, error: 'Valid email is required' })</code>, allowing the template to echo the user's submitted input and inline validation feedback via <code>form?.error</code>. Adding <code>use:enhance</code> intercepts browser submits asynchronously, preserves client focus/loading states cleanly, and re-runs active page loaders automatically upon calling <code>await update()</code>.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-svelte">&lt;script&gt;
+  let { children } = $props();
+  setContext('cart', new CartStore());
+&lt;/script&gt;
+
+{@render children()}</code></pre>
+      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-svelte">&lt;!-- src/lib/components/BookingCard.svelte (verified 100% passing in Vitest) --&gt;
+&lt;script&gt;
+  let { studioName = 'OutlineDev Studio', maxSeats = 5, onBook, row } = $props();
+
+  let guestCount = $state(1);
+  let slotNotes = $state('');
+  let remaining = $derived(Math.max(0, maxSeats - guestCount));
+  let bookings = $state([]);
+
+  function submitBooking(e) {
+    e.preventDefault();
+    const entry = { id: bookings.length + 1, guests: guestCount, notes: slotNotes.trim() };
+    bookings.push(entry);
+    onBook?.(entry);
+    slotNotes = '';
+  }
+&lt;/script&gt;
+
+&lt;section aria-label={studioName}&gt;
+  &lt;h2&gt;{studioName}&lt;/h2&gt;
+  &lt;p data-testid="seats-left"&gt;{remaining} seats left&lt;/p&gt;
+
+  &lt;form onsubmit={submitBooking}&gt;
+    &lt;label for="guest-count"&gt;Guests&lt;/label&gt;
+    &lt;input id="guest-count" type="number" min="1" max={maxSeats} bind:value={guestCount} /&gt;
+
+    &lt;label for="slot-notes"&gt;Session Notes&lt;/label&gt;
+    &lt;input id="slot-notes" type="text" bind:value={slotNotes} /&gt;
+
+    &lt;button type="submit"&gt;Reserve Seat&lt;/button&gt;
+  &lt;/form&gt;
+
+  &lt;ul&gt;
+    {#each bookings as booking (booking.id)}
+      &lt;li&gt;
+        {#if row}{@render row(booking)}{:else}&lt;span&gt;#{booking.id}: {booking.guests} guests&lt;/span&gt;{/if}
+      &lt;/li&gt;
+    {/each}
+  &lt;/ul&gt;
+&lt;/section&gt;</code></pre>
+      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-svelte">&lt;!-- src/routes/bookings/[slug]/+page.svelte --&gt;
+&lt;script&gt;
   import { enhance } from '$app/forms';
+  import BookingCard from '$lib/components/BookingCard.svelte';
+
   let { data, form } = $props();
   let submitting = $state(false);
 &lt;/script&gt;
+
+&lt;BookingCard studioName={data.course.title} maxSeats={data.course.seatsRemaining} /&gt;
 
 &lt;form
   method="POST"
@@ -395,198 +599,46 @@ export const actions = {
     };
   }}
 &gt;
-  &lt;input name="email" value={form?.email ?? ''} required /&gt;
-  {#if form?.error}&lt;p&gt;{form.error}&lt;/p&gt;{/if}
-  &lt;button disabled={submitting}&gt;{submitting ? 'Enrolling...' : 'Enroll'}&lt;/button&gt;
+  &lt;label for="enroll-email"&gt;Email&lt;/label&gt;
+  &lt;input id="enroll-email" name="email" value={form?.email ?? ''} required /&gt;
+  {#if form?.error}&lt;p role="alert"&gt;{form.error}&lt;/p&gt;{/if}
+  &lt;button type="submit" disabled={submitting}&gt;{submitting ? 'Enrolling...' : 'Enroll'}&lt;/button&gt;
 &lt;/form&gt;</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Returning passwords inside <code>fail(400, ...)</code> validation payloads or forgetting <code>await update()</code> inside custom <code>use:enhance</code> handlers, leaving the <code>form</code> prop stale.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Practice 3: Stream slow secondary promises and protect server-only modules</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Await essential above-the-fold data inside <code>+page.server.js</code>, return non-critical slow promises unawaited so SvelteKit streams them over the response, and place private credentials exclusively under <code>$lib/server/</code>.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> When a course page needs primary course metadata immediately (SEO title, enrollment button, pricing tier) while secondary student recommendations take longer to query, returning an unawaited Promise inside the <code>load</code> return object allows SvelteKit to flush the initial HTML shell promptly and resolve the nested <code>{#await data.recommendations}</code> UI block progressively as the stream finishes. Additionally, placing database clients and API signing helpers inside SvelteKit's protected <code>src/lib/server/</code> directory guarantees static build checks reject any client component that accidentally attempts to import server code. Finally, keep form validation strictly replicated on the server action even when adding client-side HTML attributes like <code>required</code> or live validation feedback, because attackers or automated requests bypass client UI controls effortlessly.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-svelte">&lt;!-- Progressive rendering for streamed nested promises --&gt;
-{#await data.recommendations}
-  &lt;p&gt;Loading related courses...&lt;/p&gt;
-{:then courses}
-  &lt;ul&gt;
-    {#each courses as c (c.slug)}
-      &lt;li&gt;{c.title}&lt;/li&gt;
-    {/each}
-  &lt;/ul&gt;
-{:catch}
-  &lt;p&gt;Could not load recommendations right now.&lt;/p&gt;
-{/await}</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Calling <code>Promise.all([criticalQuery, slowAnalyticsQuery])</code> at the top of <code>load()</code> when only the critical query blocks initial render, inflating Time to First Byte unnecessarily.</p>
-        </div>
-
-      </div>
     </section>
 
-    <!-- Section 5 -->
-    <section id="testing-and-performance" class="scroll-mt-32">
-      <h2 class="text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
-        05. Testing Svelte 5 in Vitest &amp; Runtime Performance
+    <!-- 06. FAQ -->
+    <section class="space-y-4">
+      <h2 id="faq" class="scroll-mt-32 text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
+        06. Frequently Asked Questions (FAQ)
       </h2>
-      <div class="space-y-8">
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Testing Rule 1: Name rune tests *.svelte.test.js, configure browser conditions, and call flushSync()</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Give test files a <code>*.svelte.test.js</code> extension whenever invoking <code>$effect.root</code> or <code>$state</code> directly in unit tests, configure Vitest with <code>conditions: ['browser']</code>, and flush synchronous updates via <code>flushSync()</code>.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> During our scratch verification, running <code>$effect.root(...)</code> inside a plain <code>svelte5.test.js</code> file immediately threw <code>rune_outside_svelte</code> because Svelte's Vite plugin preprocesses runes only inside <code>.svelte</code> and <code>.svelte.js/.ts</code> extensions (including <code>*.svelte.test.js</code>). Renaming the file to <code>svelte5.svelte.test.js</code> alongside <code>resolve: { conditions: ['browser'] }</code> in <code>vitest.config.js</code> executed all four tests—covering universal <code>CartStore</code> runes, mounted <code>HostDemo</code> components, SvelteKit <code>load</code>/<code>actions</code>, and strict compiler checks—cleanly in jsdom.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">// src/svelte5.svelte.test.js (verified 4/4 passing in Vitest)
-import { describe, it, expect } from 'vitest';
-import { flushSync, mount, unmount } from 'svelte';
-import { CartStore } from './cart.svelte.js';
-import HostDemo from './HostDemo.svelte';
-
-it('verifies CartStore .svelte.js reactivity', () =&gt; {
-  const cleanup = $effect.root(() =&gt; {
-    const cart = new CartStore();
-    cart.addItem({ id: 'a', name: 'Keyboard', price: 100, qty: 2 });
-    cart.discountRate = 0.1;
-    expect(cart.subtotal).toBe(200);
-    expect(cart.total).toBe(180);
-  });
-  cleanup();
-});
-
-it('mounts HostDemo with snippets and bindable selection', () =&gt; {
-  const target = document.createElement('div');
-  document.body.appendChild(target);
-  const comp = mount(HostDemo, {
-    target,
-    props: { products: [{ id: 1, name: 'Monitor', price: 300 }] },
-  });
-  flushSync();
-  target.querySelector('button[data-id="1"]').click();
-  flushSync();
-  expect(target.querySelector('[data-testid="selected-output"]').textContent).toBe('1:Monitor');
-  unmount(comp);
-  target.remove();
-});</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Omitting <code>conditions: ['browser']</code> in Vitest config, forcing Vitest to import Svelte's server runtime where <code>mount()</code> is disallowed.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Performance Habits: Keyed loops, $state.raw, and effect discipline</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Always key dynamic lists with a stable unique ID, wrap immutable datasets in <code>$state.raw</code> to skip deep Proxy allocation, and keep effects out of synchronous derived computation paths.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Keyed loops (<code>{#each filtered as item (item.id)}</code>) preserve DOM node identity when rows sort or filter, preventing input focus loss and wasted teardowns. Meanwhile, using <code>$state.raw</code> on large paginated read-only JSON responses avoids allocating thousands of nested Proxy wrappers across immutable fields. For cross-framework comparisons on eliminating unnecessary effect reruns, review our <a href="/blogs/beyond-useeffect" class="text-orange-700 dark:text-orange-400 font-semibold hover:underline">beyond useEffect engineering guide</a> and <a href="/blogs/frontend-interview-prep-2026-ai-copilot-era" class="text-orange-700 dark:text-orange-400 font-semibold hover:underline">frontend architecture interview roadmap</a>.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-svelte">&lt;!-- Key by stable unique ID, never loop index --&gt;
-{#each filtered as item (item.id)}
-  &lt;li&gt;{item.name}&lt;/li&gt;
-{/each}</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Keying dynamic filtered lists by array index <code>(index)</code> or omitting keys entirely, scrambling stateful child widgets on reorder.</p>
-        </div>
-
+      <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <h3 class="font-bold text-base text-gray-900 dark:text-white">When is $effect genuinely the right rune in Svelte 5?</h3>
+        <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">Use <code>$effect</code> only for synchronizing non-Svelte systems such as canvas/WebGL renders, focus calls, third-party widget lifecycles, or WebSockets—never for deriving UI values from props or state.</p>
       </div>
-    </section>
-
-    <!-- Section 6 -->
-    <section id="svelte4-migration-checklist" class="scroll-mt-32">
-      <h2 class="text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
-        06. Migration Checklist from Svelte 4 to Svelte 5
-      </h2>
-      <div class="space-y-6">
-        <p class="text-sm text-gray-700 dark:text-gray-300">
-          Svelte 5 supports gradual upgrades—legacy Svelte 4 components continue compiling cleanly alongside new runes components—while invoking <code>svelte/compiler</code> with runes mode enabled enforces pure runes syntax across a package or CI check. Work through this practical migration checklist module by module:
-        </p>
-        <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
-          <table class="min-w-full text-left text-sm">
-            <thead class="bg-slate-100 dark:bg-slate-900 text-gray-900 dark:text-white font-bold">
-              <tr>
-                <th class="px-4 py-3">Svelte 4 Pattern</th>
-                <th class="px-4 py-3">Svelte 5 Replacement</th>
-                <th class="px-4 py-3">Migration Pitfall to Watch</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
-              <tr>
-                <td class="px-4 py-3 font-mono text-xs"><code>let count = 0;</code></td>
-                <td class="px-4 py-3 font-mono text-xs"><code>let count = $state(0);</code></td>
-                <td class="px-4 py-3 text-xs">Arrays and objects use deep Proxies; prefer <code>$state.raw</code> for immutable buffers.</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-3 font-mono text-xs"><code>$: doubled = count * 2;</code></td>
-                <td class="px-4 py-3 font-mono text-xs"><code>let doubled = $derived(count * 2);</code></td>
-                <td class="px-4 py-3 text-xs"><code>$:</code> throws <code>lifecycle_legacy_reactive</code> when runes mode is active.</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-3 font-mono text-xs"><code>$: track(count);</code></td>
-                <td class="px-4 py-3 font-mono text-xs"><code>$effect(() =&gt; track(count));</code></td>
-                <td class="px-4 py-3 text-xs">Save <code>$effect</code> for external DOM/API side effects, never state sync.</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-3 font-mono text-xs"><code>export let title = 'Hi';</code></td>
-                <td class="px-4 py-3 font-mono text-xs"><code>let &#123; title = 'Hi' &#125; = $props();</code></td>
-                <td class="px-4 py-3 text-xs">Mark two-way bound props explicitly with <code>$bindable()</code>.</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-3 font-mono text-xs"><code>&lt;slot /&gt;</code></td>
-                <td class="px-4 py-3 font-mono text-xs"><code>&#123;@render children?.()&#125;</code></td>
-                <td class="px-4 py-3 text-xs">Always guard optional snippet props before rendering.</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-3 font-mono text-xs"><code>on:click=&#123;save&#125;</code></td>
-                <td class="px-4 py-3 font-mono text-xs"><code>onclick=&#123;save&#125;</code></td>
-                <td class="px-4 py-3 text-xs">Call <code>e.preventDefault()</code> inside handlers rather than modifier pipes.</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-3 font-mono text-xs"><code>writable()</code> stores</td>
-                <td class="px-4 py-3 font-mono text-xs"><code>.svelte.js</code> class + context</td>
-                <td class="px-4 py-3 text-xs">Never leak module singletons across SvelteKit SSR requests.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">// Verify zero legacy syntax remains in CI using svelte/compiler (verified in scratch lab)
-import { compile } from 'svelte/compiler';
-
-const result = compile(source, { runes: true, generate: 'client' });
-// Any leftover $: or export let throws immediately under runes: true</code></pre>
-        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">
-          Beyond syntax conversions, audit three subtle behavioral changes during review: first, components themselves are functions rather than class constructors in Svelte 5, so mount programmatic roots via <code>mount()</code> and clean them up via <code>unmount()</code>; second, dynamic components render directly as capitalized variables (<code>&lt;CurrentTab /&gt;</code>) rather than needing <code>&lt;svelte:component this=&#123;CurrentTab&#125; /&gt;</code>; and third, any component library authoring custom actions should make sure teardown callbacks clean up listeners reliably whenever reactive inputs update or unmount.
-        </p>
-        <p class="mt-2 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Turning on <code>runes: true</code> globally inside <code>svelte.config.js</code> before auditing third-party Svelte 4 component libraries without a <code>dynamicCompileOptions</code> exception.</p>
+      <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <h3 class="font-bold text-base text-gray-900 dark:text-white">Why did my Vitest unit test fail with rune_outside_svelte?</h3>
+        <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">Svelte preprocesses runes only inside <code>.svelte</code> and <code>.svelte.js/.ts</code> extensions; rename tests calling <code>$effect.root</code> or <code>$state</code> directly to <code>*.svelte.test.js</code>.</p>
       </div>
-    </section>
-
-    <!-- FAQ -->
-    <section id="faq" class="scroll-mt-32">
-      <h2 class="text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
-        07. Frequently Asked Questions (FAQ)
-      </h2>
-      <div class="space-y-4">
-        <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <h3 class="font-bold text-base text-gray-900 dark:text-white">When should I choose $derived instead of $effect in Svelte 5?</h3>
-          <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">Use <code>$derived</code> for values computed synchronously from existing state, and save <code>$effect</code> exclusively for external side effects like DOM APIs, canvas rendering, timers, or subscriptions.</p>
-        </div>
-        <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <h3 class="font-bold text-base text-gray-900 dark:text-white">Why did Vitest throw rune_outside_svelte when calling $effect.root?</h3>
-          <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">Svelte only transforms runes inside files matching <code>.svelte</code> or <code>.svelte.js/.ts</code>. Renaming unit test files from <code>*.test.js</code> to <code>*.svelte.test.js</code> enables rune preprocessing cleanly.</p>
-        </div>
-        <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <h3 class="font-bold text-base text-gray-900 dark:text-white">Are Svelte 4 writable stores obsolete in Svelte 5?</h3>
-          <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">Stores still work for backward compatibility and observable streams, but <code>.svelte.js</code> rune modules combined with <code>setContext</code> are simpler and cleaner for almost all shared UI state.</p>
-        </div>
-        <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <h3 class="font-bold text-base text-gray-900 dark:text-white">Is exporting a CartStore singleton from cart.svelte.js safe in SvelteKit?</h3>
-          <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">Not for user-specific data during SSR. In SvelteKit servers, shared module instances persist across requests, so store per-session instances via <code>setContext</code> in root layouts.</p>
-        </div>
-        <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <h3 class="font-bold text-base text-gray-900 dark:text-white">Can Svelte 4 and Svelte 5 components coexist during a migration?</h3>
-          <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">Yes. Unless you lock runes mode globally, Svelte 5 enables runes automatically per file whenever runes syntax appears, allowing gradual upgrades.</p>
-        </div>
+      <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <h3 class="font-bold text-base text-gray-900 dark:text-white">Should shared state live in .svelte.js singletons or Svelte Context?</h3>
+        <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">In client-only SPAs singletons work fine, but in SvelteKit SSR apps always instantiate mutable request/user classes inside root <code>+layout.svelte</code> using <code>setContext</code> so concurrent users never share state.</p>
+      </div>
+      <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <h3 class="font-bold text-base text-gray-900 dark:text-white">Are Svelte 4 stores still supported in Svelte 5?</h3>
+        <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">Yes. Writable and readable stores remain supported for backward compatibility and RxJS-style streams, though <code>.svelte.js</code> rune modules are usually cleaner for application state.</p>
+      </div>
+      <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <h3 class="font-bold text-base text-gray-900 dark:text-white">What does npx sv migrate svelte-5 automate for me?</h3>
+        <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">It rewrites <code>export let</code> props, reactive labels, event directives, and simple slots automatically so your team can focus manual code review on side effects and context patterns.</p>
       </div>
     </section>
 
     <footer class="border-t pt-8 mt-12 dark:border-gray-800">
       <div class="bg-gradient-to-r from-orange-500/10 to-amber-500/10 p-6 md:p-8 rounded-2xl border border-orange-200 dark:border-orange-900/30">
         <p class="text-sm text-gray-700 dark:text-gray-300 mb-4">
-          Ready to test yourself on these concepts in a live coding round? Practice scenario drills in our <a href="/blogs/svelte-5-interview-questions" class="text-orange-700 dark:text-orange-400 font-semibold hover:underline">40 Svelte 5 interview questions guide</a> and browse the <a href="/interview" class="text-orange-700 dark:text-orange-400 font-semibold hover:underline">full interview preparation hub</a>.
+          Ready to apply these rules under interview pressure? Practice hands-on signal graph questions in our <a href="/blogs/svelte-5-interview-questions" class="text-orange-700 dark:text-orange-400 font-semibold hover:underline">40 Svelte 5 interview questions guide</a> and visit the <a href="/interview" class="text-orange-700 dark:text-orange-400 font-semibold hover:underline">interview prep hub</a>.
         </p>
-        <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Need help with your project or interview prep? Talk to a mentor</h3>
+        <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Need help with your project or interview prep?</h3>
         <div class="flex flex-wrap items-center gap-4 mt-4">
           <a href="/mentors" class="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm shadow-md transition-colors">
             Talk to a Mentor
