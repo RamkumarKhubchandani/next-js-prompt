@@ -89,8 +89,10 @@ import { angularClientDashboardTutorialForFreelancers } from './angular-client-d
 import { webpackInterviewQuestions } from './webpack-interview-questions';
 import { viteInterviewQuestions } from './vite-interview-questions';
 import { svelte5BestPractices } from './svelte-5-best-practices';
+import { nodejsTypescriptMongodbRestApiTutorial } from './nodejs-typescript-mongodb-rest-api-tutorial';
 
 const STATIC_TUTORIALS = [
+  nodejsTypescriptMongodbRestApiTutorial,
   svelte5BestPractices,
   viteInterviewQuestions,
   webpackInterviewQuestions,
