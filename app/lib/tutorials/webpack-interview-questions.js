@@ -1,31 +1,33 @@
 export const webpackInterviewQuestions = {
   title: "40 Webpack Interview Questions with Config Examples (2026)",
-  description: "Master 40 Webpack 5 interview questions covering loaders, plugins, code splitting, tree shaking, Module Federation, HMR, caching, and Vite migration.",
+  description: "Answer-first Webpack 5 interview guide covering loaders, plugins, code splitting, long-term caching, Module Federation, and senior debugging scenarios.",
   slug: "webpack-interview-questions",
-  publishedAt: "2026-12-11T19:10:00+05:30",
-  createdAt: "2026-12-11T19:10:00+05:30",
+  publishedAt: "2026-12-12T17:12:00+05:30",
+  createdAt: "2026-12-12T17:12:00+05:30",
   type: "static",
   author: "Ramkumar Khubchandani",
-  readTime: "22 min read",
-  difficulty: "Advanced",
+  readTime: "23 min read",
+  difficulty: "Intermediate to Advanced",
   image: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?q=80&w=2564&auto=format&fit=crop",
-  tags: ["Webpack", "Webpack 5", "Build Tools", "Interview Prep", "Frontend Architecture", "Performance"],
+  tags: ["Webpack", "Build Tools", "Bundlers", "Interview Prep", "JavaScript", "Performance"],
   keywords: [
     "webpack interview questions",
-    "webpack 5 config examples",
-    "webpack loaders vs plugins",
-    "webpack tree shaking code splitting",
-    "webpack module federation",
-    "webpack contenthash caching"
+    "webpack interview questions and answers",
+    "webpack config interview",
+    "webpack vs vite",
+    "webpack code splitting",
+    "webpack module federation"
   ],
   toc: [
-    { id: "architecture-loaders-plugins", label: "01. Core Architecture, Entry, Output & Loaders vs Plugins (Q1-Q7)" },
-    { id: "dev-prod-assets-sourcemaps", label: "02. Dev vs Prod Config, Assets & Source Maps (Q8-Q14)" },
-    { id: "splitting-treeshaking-caching", label: "03. Code Splitting, Tree Shaking & Caching (Q15-Q21)" },
-    { id: "federation-hmr-analysis", label: "04. Module Federation, HMR & Bundle Analysis (Q22-Q28)" },
-    { id: "performance-and-migration", label: "05. Build Performance & Migrating to Vite/Rspack (Q29-Q35)" },
-    { id: "senior-scenarios", label: "06. Five Senior Production Scenarios (Q36-Q40)" },
-    { id: "faq", label: "07. Frequently Asked Questions (FAQ)" }
+    { id: "core-concepts", label: "01. Core Concepts (Q1-Q8)" },
+    { id: "configuration-in-practice", label: "02. Configuration in Practice (Q9-Q16)" },
+    { id: "optimization-caching", label: "03. Optimization & Long-Term Caching (Q17-Q26)" },
+    { id: "advanced-webpack", label: "04. Advanced: HMR, Module Federation & Custom Extensions (Q27-Q33)" },
+    { id: "migration-and-comparison", label: "05. Migration & Comparison: Webpack vs Vite vs Rspack (Q34-Q35)" },
+    { id: "senior-scenario-questions", label: "06. Senior Scenario Questions (Q36-Q40)" },
+    { id: "complete-webpack-config", label: "07. Complete Working webpack.config.js (Dev & Prod)" },
+    { id: "cheat-sheet", label: "08. 30-Second Answer Cheat Sheet" },
+    { id: "faq", label: "09. Frequently Asked Questions (FAQ)" }
   ],
   content: `
   <div class="space-y-12 font-sans text-gray-800 dark:text-gray-200">
@@ -33,106 +35,402 @@ export const webpackInterviewQuestions = {
       <h1 class="text-3xl md:text-4xl font-black text-gray-900 dark:text-white leading-tight mb-3">
         40 Webpack Interview Questions with Config Examples (2026)
       </h1>
+      <p class="text-xs font-mono uppercase tracking-wider text-blue-700 dark:text-blue-300 mb-3">
+        Tested with webpack 5.113.0, Node v22.13.1
+      </p>
       <p class="text-base text-blue-950 dark:text-blue-200 font-normal leading-relaxed">
-        Webpack remains central to enterprise React codebases, legacy monorepos, and Module Federation architectures. Every configuration and snippet below was verified directly against Webpack 5.113.0 on Node 22. Before interviewing, also explore our <a href="/blogs/frontend-interview-prep-2026-ai-copilot-era" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">frontend interview prep guide</a>, <a href="/blogs/react-performance" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">React performance playbook</a>, and the <a href="/interview/javascript" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">JavaScript interview hub</a>.
+        Every configuration, custom loader, custom plugin, and Module Federation example in this guide was compiled directly on Webpack 5.113.0 and Node v22.13.1. Read the short answer first for quick recall, then review the runnable config and common pitfall. Pair this preparation with our <a href="/blogs/frontend-interview-prep-2026-ai-copilot-era" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">frontend interview preparation roadmap</a>, <a href="/blogs/react-performance" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">React performance guide</a>, and the <a href="/interview/javascript" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">JavaScript interview hub</a>.
       </p>
     </header>
 
-    <!-- Section 1 -->
-    <section id="architecture-loaders-plugins" class="scroll-mt-32">
-      <h2 class="text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
-        01. Core Architecture, Entry, Output &amp; Loaders vs Plugins (Q1-Q7)
+    <!-- 01. Core Concepts -->
+    <section class="space-y-8">
+      <h2 id="core-concepts" class="scroll-mt-32 text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
+        01. Core Concepts (Q1-Q8)
       </h2>
-      <div class="space-y-8">
 
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q1: How does Webpack build a dependency graph starting from entry?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Webpack resolves each <code>entry</code> module, parses its static <code>import</code> and <code>require</code> edges recursively into a directed module graph, groups modules into chunks, and emits optimized assets to <code>output.path</code>.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> During compilation, Webpack reads the entry file, transforms non-JavaScript imports via configured loaders, builds an AST with Acorn to extract static dependencies, assigns module and chunk IDs, applies optimization passes such as tree shaking and chunk splitting, and writes bundle files along with any runtime bootstrap code.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">import path from 'node:path';
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q1: What is Webpack and what problem does it solve?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Webpack is a static module bundler for JavaScript applications. Starting from one or more entry files, it resolves every static <code>import</code> and <code>require</code> edge, transforms non-JS assets through loaders, and emits optimized browser bundles. Without bundling, legacy CommonJS packages, uncompiled TypeScript/JSX, and deep ESM request waterfalls degrade page startup performance.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-bash">npx webpack --config webpack.config.cjs --mode production</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Calling Webpack a task runner like Gulp rather than a dependency-graph bundler that transforms and packages connected modules.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q2: How does the entry configuration work for single and multi-page apps?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">The <code>entry</code> option tells Webpack where to begin building its internal dependency graph. A single string works cleanly for single-page apps, while an object map builds isolated bundles per entry point such as a marketing app and an admin dashboard. Webpack traverses all reachable modules from each key independently before applying shared chunk splits.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">export default {
+  entry: {
+    main: './src/index.js',
+    admin: './src/admin.js',
+  },
+};</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Specifying an object with multiple keys while leaving <code>output.filename</code> hardcoded to a static string instead of <code>[name].js</code>, causing filename collisions.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q3: What do output.path, output.filename, clean, and publicPath control?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><code>output</code> tells Webpack where on disk to emit bundles and what URLs browsers use to request them. <code>output.path</code> must be an absolute filesystem path, <code>clean: true</code> wipes stale files before each build, and <code>publicPath</code> prefixes async chunk and asset URLs at runtime. Setting <code>publicPath: 'auto'</code> lets federated remotes derive URLs from their executing script origin.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">import path from 'node:path';
 
 export default {
-  mode: 'production',
-  entry: {
-    main: path.resolve('src/index.js'),
-  },
   output: {
-    path: path.resolve('dist-prod'),
+    path: path.resolve(process.cwd(), 'dist'),
     filename: '[name].[contenthash:8].js',
+    chunkFilename: '[name].[contenthash:8].chunk.js',
+    publicPath: 'auto',
     clean: true,
   },
 };</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Passing a relative string like <code>'./dist'</code> to <code>output.path</code> instead of an absolute path via <code>path.resolve</code>, which triggers a configuration validation error.</p>
-        </div>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Passing a relative string like <code>'./dist'</code> to <code>output.path</code>, which fails Webpack schema validation immediately.</p>
+      </div>
 
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q2: What is the difference between a Loader and a Plugin in Webpack?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Loaders transform individual source files before or as they enter the module graph; plugins tap into Compiler and Compilation Tapable hooks across the full build lifecycle.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> A loader is simply a JavaScript function taking source text (and optional source maps) and returning transformed JavaScript or assets. Loaders run per-file when matched by <code>module.rules</code>. Plugins are classes exposing an <code>apply(compiler)</code> method that inspect chunks, inject environment constants, extract CSS, or emit extra files like manifests and HTML pages.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">module: {
-  rules: [
-    { test: /\.css$/, use: [MiniCssExtractPlugin.loader, 'css-loader'] },
-  ],
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q4: What is the difference between Loaders and Plugins?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Loaders run per module file when matched by <code>module.rules</code>, turning CSS, TypeScript, or SVG text into JavaScript or assets that Webpack can place in the graph. Plugins expose an <code>apply(compiler)</code> method that taps Tapable hooks across compilation, chunking, optimization, and asset emission. Chained loaders execute right-to-left (bottom-to-top) during the normal evaluation pass.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">module: {
+  rules: [{ test: /\.css$/, use: [MiniCssExtractPlugin.loader, 'css-loader'] }],
 },
 plugins: [
   new MiniCssExtractPlugin({ filename: '[name].[contenthash:8].css' }),
-  new HtmlWebpackPlugin({ template: './index.html' }),
 ]</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Trying to emit cross-chunk manifests or HTML files inside a loader instead of tapping <code>compilation.hooks.processAssets</code> in a plugin.</p>
-        </div>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Putting <code>css-loader</code> before <code>style-loader</code> in left-to-right array order (<code>['css-loader', 'style-loader']</code>), feeding injected JavaScript back into CSS parsing.</p>
+      </div>
 
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q3: In what order do chained Webpack loaders execute?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> During the normal phase, loaders run right-to-left (bottom-to-top); their optional <code>pitch</code> functions run left-to-right beforehand.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> In <code>use: [MiniCssExtractPlugin.loader, 'css-loader']</code>, <code>css-loader</code> first resolves <code>@import</code> and asset URLs inside CSS, passing the intermediate module output upward to <code>MiniCssExtractPlugin.loader</code>, which extracts CSS into the compilation. Forcing execution earlier or later uses <code>enforce: 'pre'</code> or <code>enforce: 'post'</code>.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">module: {
-  rules: [
-    {
-      test: /\.css$/,
-      use: ['style-loader', 'css-loader'], // css-loader runs first, then style-loader
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q5: How do Webpack's development, production, and none modes behave?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Setting <code>mode</code> activates curated built-in optimization presets and sets <code>process.env.NODE_ENV</code> automatically via DefinePlugin. <code>development</code> enables fast incremental rebuilds and readable module names, whereas <code>production</code> turns on Terser minification, tree shaking, scope hoisting, and <code>deterministic</code> IDs. Passing <code>none</code> disables all default optimizations for custom debugging.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">module.exports = (env = {}, argv = {}) =&gt; {
+  const mode = argv.mode || (env.production ? 'production' : 'development');
+  return { mode };
+};</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Leaving <code>mode</code> unset, causing Webpack to print warnings and silently fall back to production minification during dev.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q6: How does module resolution work in Webpack 5?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Webpack uses <code>enhanced-resolve</code> to turn import specifiers into exact disk files, handling relative paths, bare <code>node_modules</code> lookups, and <code>package.json</code> <code>exports</code> conditions. You can customize lookups through <code>resolve.extensions</code>, <code>resolve.alias</code>, and <code>resolve.modules</code>. In packages where <code>package.json</code> sets <code>"type": "commonjs"</code>, Webpack enforces strict script rules unless rules specify <code>type: 'javascript/auto'</code>.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">resolve: {
+  extensions: ['.ts', '.tsx', '.js', '.json'],
+  alias: { '@features': path.resolve(__dirname, 'src/features') },
+}</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Packing ten seldom-used extensions into <code>resolve.extensions</code>, forcing excessive filesystem stat calls per extensionless import.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q7: How does Webpack construct its internal dependency graph?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Starting at each entry module, Webpack transforms source text via matching loaders and parses the JavaScript AST using Acorn to discover every dependency statement. It recursively creates <code>Module</code> objects and connects dependency edges until no unresolved imports remain. Circular dependencies stay linked in the graph cleanly without infinite recursion.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-bash"># Inspect graph modules, chunks, and timings from compilation stats
+npx webpack --mode production --stats-reasons</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Using dynamic non-analyzable strings inside <code>require(variable)</code>, preventing Acorn from statically mapping only the needed files and bloating context chunks.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q8: What is a Chunk and how is it different from a Module and an Asset?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">A module is a single source file or dependency, a chunk is Webpack's internal grouping of related modules before emission, and an asset is the final file written to disk. One initial entry chunk can produce both a <code>.js</code> asset and an extracted <code>.css</code> asset, plus async split chunks from dynamic <code>import()</code> calls.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-text">Modules (index.js, styles.css) -&gt; Chunks (main, runtime, chart-feature) -&gt; Assets (main.17426e47.js, main.94a292e1.css)</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Treating chunk count and emitted file count as one-to-one, then using <code>[chunkhash]</code> when <code>[contenthash]</code> is needed per file type.</p>
+      </div>
+    </section>
+
+    <!-- 02. Configuration in Practice -->
+    <section class="space-y-8">
+      <h2 id="configuration-in-practice" class="scroll-mt-32 text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
+        02. Configuration in Practice (Q9-Q16)
+      </h2>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q9: How should development and production Webpack configs share common rules cleanly?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Export a factory function receiving <code>(env, argv)</code> or merge a shared base object with environment overrides using <code>webpack-merge</code>. Branching via <code>isProd</code> inside a single factory avoids duplicating entry, alias, and loader declarations while keeping dev source maps, <code>style-loader</code>, and prod extraction clean.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">module.exports = (env = {}, argv = {}) =&gt; {
+  const isProd = argv.mode === 'production';
+  return {
+    mode: isProd ? 'production' : 'development',
+    devtool: isProd ? 'hidden-source-map' : 'eval-cheap-module-source-map',
+  };
+};</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Maintaining separate dev and prod config files by copy-paste until aliases or loaders drift out of sync.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q10: How does webpack-dev-server work and why is historyApiFallback needed?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><code>webpack-dev-server</code> compiles bundles in memory without writing to disk and pushes incremental updates over WebSockets. Setting <code>historyApiFallback: true</code> returns <code>index.html</code> for unknown path requests instead of HTTP 404, allowing React Router and SPA client routes to survive browser refreshes locally.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">devServer: {
+  port: 3000,
+  hot: true,
+  historyApiFallback: true,
+}</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Assuming <code>historyApiFallback</code> configures your production CDN, leaving live deep links throwing 404s after deploy.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q11: Which devtool source map options belong in dev vs production?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Development builds favor <code>eval-cheap-module-source-map</code> for fast incremental rebuilds paired with original loader line mappings. Production builds should use <code>hidden-source-map</code> so CI uploads private <code>.map</code> files to error trackers without appending public <code>sourceMappingURL</code> comments for end-user browsers.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">devtool: isProd ? 'hidden-source-map' : 'eval-cheap-module-source-map'</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Shipping <code>inline-source-map</code> in production, massively bloating downloaded JavaScript with embedded source strings.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q12: How does webpack.DefinePlugin inject compile-time environment constants?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><code>DefinePlugin</code> performs direct AST token substitution during compilation before dead-code elimination runs. Always serialize string values using <code>JSON.stringify(...)</code> so Webpack replaces symbols with valid JS string literals rather than bare variable identifiers.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">new webpack.DefinePlugin({
+  __IS_PROD__: JSON.stringify(isProd),
+  __BUILD_TAG__: JSON.stringify(process.env.BUILD_TAG || 'local'),
+})</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Writing <code>__BUILD_TAG__: 'local'</code> without <code>JSON.stringify</code>, compiling into an unquoted ReferenceError at runtime.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q13: How do you configure path aliases consistently between Webpack and editors?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Map clean prefixes like <code>'@features'</code> inside <code>resolve.alias</code> using <code>path.resolve</code> so nested imports stay readable regardless of folder depth. Pair identical paths in <code>jsconfig.json</code> or <code>tsconfig.json</code> so TypeScript and IDE navigation resolve the same targets.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">resolve: {
+  alias: {
+    '@features': path.resolve(__dirname, 'src/features'),
+  },
+}</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Using relative strings in <code>resolve.alias</code> rather than absolute paths, breaking resolution inconsistently.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q14: How do you configure CSS extraction and Webpack 5 Asset Modules?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Use <code>style-loader</code> with <code>css-loader</code> during dev for fast CSS HMR, and swap in <code>MiniCssExtractPlugin.loader</code> in production to emit parallel <code>.css</code> stylesheets. For images and fonts, Webpack 5 built-in Asset Modules replace legacy loaders via <code>type: 'asset'</code> and <code>parser.dataUrlCondition.maxSize</code>.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">{
+  test: /\.(png|svg|jpg|webp)$/i,
+  type: 'asset',
+  parser: { dataUrlCondition: { maxSize: 8 * 1024 } },
+}</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Keeping old <code>url-loader</code> or <code>file-loader</code> packages alongside Asset Modules, emitting duplicate assets unless marked <code>type: 'javascript/auto'</code>.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q15: Why must Babel preserve ES modules (modules: false) when targeting Webpack?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Setting <code>modules: false</code> on <code>@babel/preset-env</code> stops Babel from rewriting static <code>import</code> and <code>export</code> syntax down to CommonJS <code>require()</code> before Webpack inspects the file. Preserving ESM lets Webpack run full tree shaking and scope hoisting across transpiled source files.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">{
+  test: /\.js$/,
+  include: path.resolve(__dirname, 'src'),
+  type: 'javascript/auto',
+  use: {
+    loader: 'babel-loader',
+    options: { presets: [['@babel/preset-env', { modules: false }]] },
+  },
+}</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Sharing a Jest <code>babel.config.js</code> that compiles ESM to CommonJS unconditionally during production Webpack builds.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q16: How should you configure TypeScript in Webpack without tanking HMR speed?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Run transpilation-only inside Webpack (via <code>ts-loader</code> with <code>transpileOnly: true</code>, <code>swc-loader</code>, or <code>babel-loader</code>) so edits skip blocking full-program type checking. Execute <code>tsc --noEmit</code> in parallel via <code>fork-ts-checker-webpack-plugin</code> or as a dedicated CI check.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">{
+  test: /\.tsx?$/,
+  include: path.resolve(__dirname, 'src'),
+  use: { loader: 'ts-loader', options: { transpileOnly: true } },
+}</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Running synchronous <code>ts-loader</code> without <code>transpileOnly</code> across a large TypeScript workspace on every single HMR save.</p>
+      </div>
+    </section>
+
+    <!-- 03. Optimization & Long-Term Caching -->
+    <section class="space-y-8">
+      <h2 id="optimization-caching" class="scroll-mt-32 text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
+        03. Optimization &amp; Long-Term Caching (Q17-Q26)
+      </h2>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q17: What are the three main approaches to code splitting in Webpack?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Code splitting breaks monolithic JavaScript into smaller chunks loaded in parallel or on demand. Teams split via multiple entry points, deduplicated shared dependencies using <code>SplitChunksPlugin</code>, and on-demand dynamic <code>import()</code> boundaries at routes or heavy widgets.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-text">1. Entry points (manual separation)
+2. SplitChunksPlugin (shared vendor/feature deduplication)
+3. Dynamic import() (route &amp; feature lazy loading)</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Splitting hundreds of tiny sub-kilobyte chunks aggressively, trading JS parse cost for connection queueing overhead.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q18: How does dynamic import() work with Webpack magic comments?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Every standard <code>import()</code> expression tells Webpack to split the target subtree into a separate asynchronous chunk loaded when executed. Adding inline magic comments like <code>webpackChunkName</code> names output chunks predictably, while <code>webpackPrefetch: true</code> emits browser prefetch links during idle time.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">export async function loadChartFeature() {
+  const mod = await import(
+    /* webpackChunkName: "chart-feature" */
+    /* webpackPrefetch: true */
+    './features/chart.js'
+  );
+  return mod.renderChart([10, 20, 30]);
+}</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Stripping source comments in an earlier Babel loader step before Webpack parses magic comment directives.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q19: How do SplitChunksPlugin and cacheGroups deduplicate vendor code?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><code>optimization.splitChunks</code> automatically extracts shared packages into reusable chunks based on size thresholds and request counts. Setting <code>chunks: 'all'</code> allows sharing dependencies across both initial and async chunks, and custom <code>cacheGroups</code> let you isolate <code>node_modules</code> vendors separately from rapidly changing app code.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">optimization: {
+  splitChunks: {
+    chunks: 'all',
+    cacheGroups: {
+      vendor: {
+        test: /[\\/]node_modules[\\/]/,
+        name: 'vendors',
+        chunks: 'all',
+        priority: 10,
+      },
     },
+  },
+}</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Leaving default <code>chunks: 'async'</code> untouched while trying to split vendors out of two entry points.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q20: How does Tree Shaking work and what role does sideEffects play?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Tree shaking removes unused ES module exports via Webpack's <code>usedExports</code> static analysis followed by Terser dead-code elimination. Marking <code>"sideEffects": ["*.css"]</code> in <code>package.json</code> tells Webpack it can drop untouched re-exported JS modules completely without executing top-level code, while still keeping side-effect CSS imports intact. In our scratch build, Webpack completely stripped an unused <code>unusedHeavyCalc</code> helper out of <code>dist-esm/bundle.js</code>.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-json">{
+  "name": "webpack-app",
+  "sideEffects": ["*.css"]
+}</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Putting <code>"sideEffects": false</code> when global CSS files like <code>import './styles.css'</code> exist, dropping stylesheets in production.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q21: How does Webpack 5 handle JS and CSS minification?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Webpack 5 ships <code>terser-webpack-plugin</code> built in and enables JavaScript minification automatically under <code>mode: 'production'</code>. However, extracted CSS emitted by <code>MiniCssExtractPlugin</code> is not minified automatically; you must add <code>css-minimizer-webpack-plugin</code> inside <code>optimization.minimizer</code> alongside <code>'...'</code> so JS Terser keeps running too.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">optimization: {
+  minimize: true,
+  minimizer: [
+    '...', // Keeps built-in TerserPlugin active alongside CSS minimizer
+    // new CssMinimizerPlugin(),
   ],
 }</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Writing <code>['css-loader', 'style-loader']</code>, which causes <code>style-loader</code> to feed JS DOM-injection code into <code>css-loader</code> and fail parsing.</p>
-        </div>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Overriding <code>optimization.minimizer: [new CssMinimizerPlugin()]</code> without spreading <code>'...'</code>, disabling JS minification silently.</p>
+      </div>
 
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q4: How do you write a custom Webpack loader with options?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Export a function accepting <code>source</code>, read rule options with <code>this.getOptions()</code> in Webpack 5, and return valid JavaScript (or pass code cleanly to the next loader).</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> In Webpack 5, <code>this.getOptions()</code> is built directly into the loader context without requiring external option-parsing packages. When transforming <code>.js</code> files in a package whose <code>package.json</code> sets <code>"type": "commonjs"</code> (as <code>npm init -y</code> does in modern npm), set <code>type: 'javascript/auto'</code> on the rule if your source uses ES modules.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">// loaders/strip-internal-loader.cjs
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q22: Why use [contenthash] instead of [fullhash] or [chunkhash] for long-term caching?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><code>[fullhash]</code> changes across every asset whenever any file in the compilation changes, and <code>[chunkhash]</code> links JS and extracted CSS hashes together. <code>[contenthash]</code> hashes strictly the emitted bytes of each individual file, so editing app CSS keeps the JavaScript bundle hash immutable in browser and CDN caches.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">output: {
+  filename: '[name].[contenthash:8].js',
+  chunkFilename: '[name].[contenthash:8].chunk.js',
+}</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Adding <code>[contenthash]</code> in local development watch builds, slowing incremental compilation unnecessarily.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q23: How do runtimeChunk: 'single' and moduleIds: 'deterministic' stabilize vendor hashes?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Moving the Webpack chunk lookup manifest out of entry code into <code>runtime.js</code> stops async chunk hash updates from rewriting <code>main.js</code>. Pairing that with <code>moduleIds: 'deterministic'</code> ensures inserting new application imports does not renumber vendor module IDs and bust unchanged vendor hashes. In our verified build, Webpack emitted <code>runtime.cab9f97a.js</code> (2.76 KiB) separately from <code>main.17426e47.js</code> (161 bytes).</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">optimization: {
+  moduleIds: 'deterministic',
+  chunkIds: 'deterministic',
+  runtimeChunk: 'single',
+}</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Enabling <code>runtimeChunk: 'single'</code> on an app with a manual HTML template rather than <code>HtmlWebpackPlugin</code> and forgetting to add the new runtime script tag.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q24: How do you inspect bundle composition with webpack-bundle-analyzer?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Add <code>BundleAnalyzerPlugin</code> in static report mode during CI or local analysis runs to generate an interactive treemap of parsed and gzipped module sizes. Writing a static HTML report (with <code>openAnalyzer: false</code>) lets CI pipelines store bundle visual diffs without hanging headless shells. In our scratch run, <code>webpack.config.cjs --env analyze=true</code> generated <code>bundle-report.html</code> cleanly in 8.9s.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">new BundleAnalyzerPlugin({
+  analyzerMode: 'static',
+  openAnalyzer: false,
+  reportFilename: 'bundle-report.html',
+})</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Leaving <code>analyzerMode: 'server'</code> enabled unconditionally in CI scripts, blocking builds indefinitely waiting for a local HTTP server to close.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q25: How do lazy loading and webpackPreload vs webpackPrefetch improve UX?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Lazy loading defers non-critical code behind user interactions such as opening a modal, dashboard tab, or chart view. Marking an import with <code>webpackPrefetch: true</code> tells browsers to download it passively on low priority after the parent page finishes loading, whereas <code>webpackPreload: true</code> fetches it in parallel with the parent chunk for immediate dependencies.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">const openAnalytics = () =&gt; import(
+  /* webpackChunkName: "analytics-modal" */
+  /* webpackPrefetch: true */
+  './features/chart.js'
+);</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Using <code>webpackPreload</code> across dozens of future routes, starving critical above-the-fold scripts and fonts of bandwidth.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q26: How does Scope Hoisting (concatenateModules) reduce runtime overhead?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Enabled by default in production, scope hoisting merges static ES modules directly into a shared JavaScript closure rather than wrapping each module inside its own runtime factory function. That trims boilerplate wrapper code and unlocks tighter function inlining by Terser. In our verified production build, Webpack merged <code>index.js</code> and <code>math-esm.js</code> into one concatenated module.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-bash"># Print why specific modules bailed out of concatenation/tree-shaking
+npx webpack --mode production --stats-optimization-bailout</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Ignoring bailout diagnostics on internal packages compiled to CommonJS or using <code>eval</code>.</p>
+      </div>
+    </section>
+
+    <!-- 04. Advanced Webpack -->
+    <section class="space-y-8">
+      <h2 id="advanced-webpack" class="scroll-mt-32 text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
+        04. Advanced: HMR, Module Federation &amp; Custom Extensions (Q27-Q33)
+      </h2>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q27: How does Hot Module Replacement (HMR) work under the hood?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">When a file changes, Webpack emits a JSON hot-update manifest and updated JS patch chunks, then notifies the browser runtime over WebSockets. The client HMR runtime downloads the patch, disposes old module handlers, and bubbles the replacement upward until a parent calls <code>module.hot.accept(...)</code>. If nothing accepts the module, DevServer triggers a full page refresh.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">if (module.hot) {
+  module.hot.accept('./math-esm.js', () =&gt; {
+    boot();
+  });
+}</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Calling <code>module.hot</code> inside strict native ESM modules instead of <code>import.meta.webpackHot</code>.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q28: How does Module Federation work between a host shell and a remote build?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><code>ModuleFederationPlugin</code> lets independently built and deployed applications expose modules over HTTP via a generated <code>remoteEntry.js</code> manifest while negotiating shared libraries at runtime. Hosts load remote code cleanly through dynamic <code>import('remoteName/Module')</code> calls without rebuilding the host shell whenever remotes deploy. Review architectural trade-offs in our <a href="/blogs/react-micro-frontends" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">React micro-frontends guide</a> and <a href="/blogs/micro-frontends-2" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">micro-frontends architecture overview</a>.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">const { ModuleFederationPlugin } = require('webpack').container;
+
+// Verified remote build (emitted remoteEntry.js + exposed chunk)
+new ModuleFederationPlugin({
+  name: 'checkoutRemote',
+  filename: 'remoteEntry.js',
+  exposes: { './CheckoutButton': './src/remote-button.js' },
+  shared: { react: { singleton: true, requiredVersion: '^19.0.0' } },
+});
+
+// Verified host build consuming checkoutRemote
+new ModuleFederationPlugin({
+  name: 'shellHost',
+  remotes: {
+    checkoutRemote: 'checkoutRemote@http://localhost:3001/remoteEntry.js',
+  },
+});</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Importing federated shared packages synchronously at entry level without an async <code>import('./bootstrap')</code> gap, triggering eager consumption errors.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q29: How do you configure persistent filesystem caching safely in Webpack 5?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Enabling <code>cache: { type: 'filesystem' }</code> serializes compiled modules and module resolution snapshots to disk between builds. Always wire <code>buildDependencies.config: [__filename]</code> so editing Webpack configuration invalidates the disk cache automatically rather than serving stale transforms.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">cache: {
+  type: 'filesystem',
+  cacheDirectory: path.resolve(__dirname, '.webpack-config-cache'),
+  buildDependencies: {
+    config: [__filename],
+  },
+}</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Persisting the cache folder in CI without keying on lockfile hashes or config files, producing non-reproducible builds.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q30: How do you write a simple custom Webpack loader?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Export a regular Node function accepting source text, inspect rule options with <code>this.getOptions()</code>, and return transformed code synchronously (or invoke <code>const cb = this.async()</code> for async work). Loaders must remain deterministic and cleanly handle any options schema.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">// loaders/strip-internal-loader.cjs (verified in scratch build)
 module.exports = function stripInternalLoader(source) {
   const options = this.getOptions ? this.getOptions() : {};
   const banner = options.banner ? \`/* \${options.banner} */\\n\` : '';
   return banner + source.replace(/\\/\\*\\s*@internal[\\s\\S]*?\\*\\//g, '');
-};
+};</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Using an arrow function for a loader, overriding <code>this</code> and breaking <code>this.getOptions()</code> and <code>this.cacheable()</code>.</p>
+      </div>
 
-// webpack rule
-{
-  test: /\.js$/,
-  include: path.resolve('src'),
-  type: 'javascript/auto',
-  use: [{ loader: path.resolve('loaders/strip-internal-loader.cjs'), options: { banner: 'OutlineDev Verified Build' } }],
-}</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Writing an arrow function as a loader, which binds lexical <code>this</code> and breaks <code>this.getOptions()</code> and <code>this.async()</code>.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q5: How do you author a custom Webpack 5 plugin that emits an asset?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Implement an <code>apply(compiler)</code> method that taps <code>compiler.hooks.thisCompilation</code> and <code>compilation.hooks.processAssets</code> using <code>webpack.sources.RawSource</code>.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Older Webpack 4 plugins tapped <code>compiler.hooks.emit</code> and mutated <code>compilation.assets</code> directly, which triggers deprecation warnings in Webpack 5. Using <code>processAssets</code> with <code>Compilation.PROCESS_ASSETS_STAGE_REPORT</code> guarantees all minimized JS/CSS chunks already exist with final byte sizes when generating <code>build-manifest.json</code>.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">// plugins/manifest-plugin.cjs
-class BuildManifestPlugin {
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q31: How do you write a simple custom Webpack 5 plugin?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Define a class implementing <code>apply(compiler)</code> that hooks into compilation phases, such as <code>compilation.hooks.processAssets</code> in Webpack 5. Emitting additional files via <code>webpack.sources.RawSource</code> avoids deprecated asset mutation APIs from Webpack 4. Our verified plugin emitted <code>build-manifest.json</code> (398 bytes) cleanly with asset sizes.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">class BuildManifestPlugin {
   constructor(options = {}) {
     this.filename = options.filename || 'build-manifest.json';
   }
   apply(compiler) {
     const { webpack } = compiler;
     const { RawSource } = webpack.sources;
-    compiler.hooks.thisCompilation.tap('BuildManifestPlugin', (compilation) => {
+    compiler.hooks.thisCompilation.tap('BuildManifestPlugin', (compilation) =&gt; {
       compilation.hooks.processAssets.tap(
         { name: 'BuildManifestPlugin', stage: webpack.Compilation.PROCESS_ASSETS_STAGE_REPORT },
-        (assets) => {
+        (assets) =&gt; {
           const manifest = {};
           for (const [name, asset] of Object.entries(assets)) {
             manifest[name] = { size: asset.size() };
@@ -142,564 +440,309 @@ class BuildManifestPlugin {
       );
     });
   }
-}
-module.exports = BuildManifestPlugin;</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Reading assets inside an early stage before Terser or CSS minimizers run, producing inaccurate asset names or pre-minification sizes.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q6: How do multiple entries work in Webpack?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Pass an object map to <code>entry</code> and use the <code>[name]</code> placeholder in <code>output.filename</code> so each entry emits its own named bundle.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Multi-entry builds let marketing pages, admin consoles, or web workers share common vendor chunks through <code>optimization.splitChunks</code> while keeping initial JavaScript separated. Pairing object entries with <code>runtimeChunk: 'single'</code> on multi-entry HTML pages ensures shared module registries are not duplicated across entries on the same page.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">export default {
-  entry: {
-    app: './src/index.js',
-    admin: './src/admin.js',
-  },
-  output: {
-    path: path.resolve('dist'),
-    filename: '[name].[contenthash:8].js',
-    clean: true,
-  },
-};</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Setting a static <code>filename: 'bundle.js'</code> with multiple entries, which causes Webpack to throw an asset collision error.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q7: What happens in Webpack 5 when package.json sets "type": "commonjs" on ESM files?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Webpack classifies <code>.js</code> files under <code>javascript/dynamic</code> and rejects <code>import</code>/<code>export</code> syntax with <code>sourceType: module</code> errors unless overridden.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Modern Node tooling (including <code>npm init -y</code> in npm 11) often writes <code>"type": "commonjs"</code> to <code>package.json</code>. Webpack follows Node module resolution rules strictly: <code>"type": "commonjs"</code> locks <code>.js</code> to dynamic script parsing. You can resolve this cleanly by renaming ESM files to <code>.mjs</code>, switching <code>package.json</code> to <code>"type": "module"</code>, or adding <code>type: 'javascript/auto'</code> in the <code>module.rules</code> entry.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">{
-  test: /\.js$/,
-  include: path.resolve('src'),
-  type: 'javascript/auto', // Permits ESM import/export even when package.json declares type: "commonjs"
 }</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Assuming Babel or a custom JS loader automatically switches Webpack's parser mode back to ESM without checking <code>type</code>.</p>
-        </div>
-
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Generating asset manifests at an early compilation stage before optimization changes final chunk hashes.</p>
       </div>
-    </section>
 
-    <!-- Section 2 -->
-    <section id="dev-prod-assets-sourcemaps" class="scroll-mt-32">
-      <h2 class="text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
-        02. Dev vs Prod Config, Assets &amp; Source Maps (Q8-Q14)
-      </h2>
-      <div class="space-y-8">
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q8: What changes automatically between mode: 'development' and mode: 'production'?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> <code>development</code> prioritizes fast rebuilds and readable names, while <code>production</code> enables Terser minification, tree shaking, scope hoisting, and <code>deterministic</code> IDs.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Webpack defines <code>process.env.NODE_ENV</code> via DefinePlugin to match <code>mode</code>. In our verified scratch build, development emitted an unminified 57,375-byte <code>main.bundle.js</code> using <code>eval-cheap-module-source-map</code>, while production split and minified the same entry down to a 161-byte <code>main</code> chunk, 2,719-byte runtime, and 57-byte extracted CSS file.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">// Development focus
-export const devConfig = {
-  mode: 'development',
-  devtool: 'eval-cheap-module-source-map',
-  module: {
-    rules: [{ test: /\.css$/, use: ['style-loader', 'css-loader'] }],
-  },
-};
-
-// Production focus
-export const prodConfig = {
-  mode: 'production',
-  devtool: 'hidden-source-map',
-  module: {
-    rules: [{ test: /\.css$/, use: [MiniCssExtractPlugin.loader, 'css-loader'] }],
-  },
-};</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Omitting <code>mode</code> entirely, which leaves Webpack defaulting to <code>production</code> while logging warnings during local development.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q9: Why use MiniCssExtractPlugin in production instead of style-loader?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> <code>style-loader</code> injects <code>&lt;style&gt;</code> tags at runtime via JavaScript, whereas <code>MiniCssExtractPlugin</code> emits separate <code>.css</code> files loaded in parallel by the browser.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Keeping styles in JS delays styling until script parsing completes and invalidates JS caches on CSS-only tweaks. Extracting CSS lets browsers parse stylesheets before JS execution finishes and cache CSS independently under <code>[name].[contenthash:8].css</code>, while keeping <code>style-loader</code> in development preserves instant CSS HMR.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">plugins: [
-  new MiniCssExtractPlugin({
-    filename: '[name].[contenthash:8].css',
-    chunkFilename: '[name].[contenthash:8].chunk.css',
-  }),
-]</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Combining both <code>style-loader</code> and <code>MiniCssExtractPlugin.loader</code> in the same rule chain, which breaks CSS extraction.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q10: How do Asset Modules in Webpack 5 replace file-loader and url-loader?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Webpack 5 provides four native module types—<code>asset/resource</code>, <code>asset/inline</code>, <code>asset/source</code>, and <code>asset</code>—without extra packages.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Setting <code>type: 'asset'</code> automatically switches between emitting a file to <code>assetModuleFilename</code> or inlining as a Base64 data URI depending on <code>parser.dataUrlCondition.maxSize</code>. In our verified build, a 108-byte SVG icon under a 4 KB threshold inlined directly into the bundle without emitting a separate network request.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">output: {
-  assetModuleFilename: 'assets/[name].[hash:8][ext]',
-},
-module: {
-  rules: [
-    {
-      test: /\.svg$/,
-      type: 'asset',
-      parser: { dataUrlCondition: { maxSize: 4 * 1024 } },
-    },
-  ],
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q32: What special Webpack adjustments do Yarn/pnpm monorepos require?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">When workspace packages resolve across symlinks outside local <code>node_modules</code>, regex rules using only <code>exclude: /node_modules/</code> can behave inconsistently or skip uncompiled TS workspace packages. Use explicit <code>include</code> arrays listing both app sources and shared package folders, and keep <code>resolve.symlinks</code> intentional depending on how pnpm hoists dependencies.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">{
+  test: /\.(ts|tsx|js)$/,
+  include: [path.resolve(__dirname, 'src'), path.resolve(__dirname, '../../packages/ui/src')],
+  use: ['babel-loader'],
 }</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Leaving legacy <code>file-loader</code> rules alongside Asset Modules without <code>type: 'javascript/auto'</code>, resulting in duplicate double-encoded image files.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q11: What are the differences between source-map, hidden-source-map, and eval-cheap-module-source-map?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> <code>eval-cheap-module-source-map</code> gives fast dev line mapping, <code>source-map</code> exposes full maps publicly, and <code>hidden-source-map</code> builds <code>.map</code> files without linking them in JS bundles.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Error-tracking services like Sentry consume <code>hidden-source-map</code> artifacts uploaded during CI and delete or withhold those <code>.map</code> files from the CDN so users cannot inspect original proprietary TypeScript code in browser DevTools.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">const isProd = process.env.NODE_ENV === 'production';
-export default {
-  devtool: isProd ? 'hidden-source-map' : 'eval-cheap-module-source-map',
-};</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Shipping <code>inline-source-map</code> to production, inflating JavaScript bundle sizes dramatically with embedded Base64 source code.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q12: How does webpack.DefinePlugin inject compile-time constants?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> <code>DefinePlugin</code> performs direct AST token replacement during bundling rather than defining global runtime variables.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Because replacement happens before dead-code elimination, checks like <code>if (__FEATURE_FLAG__ === false)</code> allow Terser to strip disabled feature branches completely from production output. String values must be serialized with <code>JSON.stringify(...)</code> so Webpack substitutes string literals instead of bare identifiers.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">plugins: [
-  new webpack.DefinePlugin({
-    __APP_VERSION__: JSON.stringify('2026.1'),
-    __ENABLE_DEBUG_PANEL__: JSON.stringify(false),
-  }),
-]</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Passing <code>__APP_VERSION__: '2026.1'</code> without <code>JSON.stringify</code>, which injects an invalid bare token instead of a quoted string.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q13: How does webpack.EnvironmentPlugin differ from DefinePlugin?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> <code>EnvironmentPlugin</code> is a shorthand over <code>DefinePlugin</code> that reads values directly from <code>process.env</code> and validates required keys with defaults.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Passing an object like <code>new webpack.EnvironmentPlugin({ API_URL: 'http://localhost:3000' })</code> applies a default if the variable is undefined, while passing <code>undefined</code> marks it required so builds fail fast in CI if missing.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">plugins: [
-  new webpack.EnvironmentPlugin({
-    NODE_ENV: 'development',
-    PUBLIC_API_URL: 'https://api.example.com',
-  }),
-]</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Passing server secrets like database passwords into <code>EnvironmentPlugin</code>, baking confidential strings straight into public client bundles.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q14: What is output.publicPath and when must you set it to 'auto'?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> <code>output.publicPath</code> prefixes every dynamically loaded chunk and asset URL; <code>'auto'</code> infers it at runtime from the executing script's origin.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> If a SPA lives at <code>/orders/123</code> and uses relative <code>publicPath: ''</code>, lazy chunks resolve to <code>/orders/chunk.js</code> instead of <code>/chunk.js</code> and 404. Meanwhile, Module Federation remotes served from separate CDN hosts require <code>publicPath: 'auto'</code> or an explicit CDN URL so host shells fetch chunks from the remote's origin rather than their own.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">output: {
-  path: path.resolve('dist-mf-remote'),
-  publicPath: 'auto', // Resolves chunk URLs relative to remoteEntry.js location
-  clean: true,
-}</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Hardcoding <code>publicPath: '/'</code> in a federated micro-frontend remote, causing the host domain to request missing chunks from itself.</p>
-        </div>
-
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Disabling <code>resolve.symlinks: false</code> blindly in pnpm monorepos and causing duplicate package instances across hoisted paths.</p>
       </div>
-    </section>
 
-    <!-- Section 3 -->
-    <section id="splitting-treeshaking-caching" class="scroll-mt-32">
-      <h2 class="text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
-        03. Code Splitting, Tree Shaking &amp; Caching (Q15-Q21)
-      </h2>
-      <div class="space-y-8">
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q15: How do dynamic import() calls and magic comments split chunks?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Webpack treats every <code>import()</code> boundary as an async split point, emitting a separate chunk file named via <code>/* webpackChunkName */</code>.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> In our verified production build, calling <code>import(/* webpackChunkName: "chart-feature" */ './features/chart.js')</code> deferred chart code out of the 161-byte <code>main</code> bundle into an async chunk fetched only when <code>loadChartFeature()</code> executes. You can also hint browser preloading with <code>/* webpackPrefetch: true */</code>.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">export async function loadChartFeature() {
-  const mod = await import(
-    /* webpackChunkName: "chart-feature" */
-    './features/chart.js'
-  );
-  return mod.renderChart([10, 20, 30]);
-}</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Setting <code>optimization.chunkIds: 'named'</code> or removing comments via Babel (<code>comments: false</code>) before Webpack parses magic comments, stripping custom chunk names.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q16: How does optimization.splitChunks extract shared vendors and feature groups?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> <code>splitChunks</code> deduplicates shared dependencies across entry and async chunks into separate cacheable chunks controlled by <code>chunks</code>, <code>minSize</code>, and <code>cacheGroups</code>.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Setting <code>chunks: 'all'</code> optimizes both initial and async chunks together. In our verified build, a targeted cache group matched modules under <code>src/features/</code> and isolated them into <code>features.34314409.chunk.js</code> (233 bytes). Always set explicit <code>priority</code> values so custom groups beat Webpack's default vendor rules.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">optimization: {
-  splitChunks: {
-    chunks: 'all',
-    minSize: 20000,
-    cacheGroups: {
-      features: {
-        test: /[\\/]src[\\/]features[\\/]/,
-        name: 'features',
-        chunks: 'async',
-        priority: 10,
-      },
-    },
-  },
-}</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Leaving <code>chunks: 'async'</code> (Webpack's default) at the top level and wondering why duplicated npm packages in multi-entry initial bundles never split.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q17: How does Tree Shaking work in Webpack 5 and what blocks it?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Tree shaking marks unused ES module exports via <code>usedExports</code> and removes unreachable code during Terser minification, provided modules are ESM and marked free of side effects.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Webpack first analyzes static <code>import</code>/<code>export</code> graphs in <code>mode: 'production'</code>. In our scratch build, importing only <code>add</code> from <code>math-esm.js</code> caused Webpack and Terser to drop <code>unusedHeavyCalc</code> cleanly so its sentinel string vanished from output. However, Babel transpiling ESM down to CommonJS (<code>modules: 'commonjs'</code>), dynamic property lookups, or missing <code>sideEffects: false</code> blocks elimination.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-json">// package.json
-{
-  "name": "my-app",
-  "sideEffects": ["*.css"]
-}</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Setting <code>"sideEffects": false</code> without listing <code>"*.css"</code>, which lets Webpack drop side-effect-only CSS imports like <code>import './styles.css'</code> in production.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q18: Why does Webpack 5 recommend contenthash over hash or chunkhash?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> <code>[contenthash]</code> hashes only the final emitted bytes of each individual file, so editing JavaScript does not bust extracted CSS caches (or vice versa).</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> <code>[fullhash]</code> changes on every build across all assets, and <code>[chunkhash]</code> shares the same hash across both JS and CSS belonging to one chunk. With <code>[contenthash]</code>, our verified build produced distinct fingerprints for <code>main.87f2159b.js</code> and <code>main.94a292e1.css</code>, maximizing immutable CDN hit rates.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">output: {
-  filename: '[name].[contenthash:8].js',
-  chunkFilename: '[name].[contenthash:8].chunk.js',
-}</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Using <code>[contenthash]</code> in local dev server output, which increases incremental memory usage and breaks HMR assumptions.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q19: Why pair runtimeChunk: 'single' with moduleIds: 'deterministic'?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Separating the Webpack chunk manifest into a dedicated runtime file and locking deterministic module IDs keeps vendor chunk hashes stable when app files are added or removed.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Without <code>runtimeChunk: 'single'</code>, Webpack embeds the hash lookup table for async chunks inside <code>main.js</code>; changing any lazy route alters its hash and therefore alters <code>main</code> too. Similarly, numeric sequential module IDs shift whenever a new module is imported. In Webpack 5, <code>moduleIds: 'deterministic'</code> and <code>chunkIds: 'deterministic'</code> assign short hash-derived IDs immune to unrelated insertions.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">optimization: {
-  moduleIds: 'deterministic',
-  chunkIds: 'deterministic',
-  runtimeChunk: 'single',
-}</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Forgetting to inline or serve the small generated <code>runtime.*.js</code> (2,719 bytes in our verified build) on HTML entry pages.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q20: What is Scope Hoisting (ModuleConcatenationPlugin)?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Scope hoisting merges statically analyzable ESM modules into a single closure function instead of wrapping every module in its own boilerplate wrapper.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Enabled automatically in <code>mode: 'production'</code> via <code>optimization.concatenateModules</code>, scope hoisting shrinks runtime overhead and helps Terser inline small helper functions like <code>add(2, 3)</code>. You can inspect bailout reasons using <code>stats --optimization-bailout</code> when a package falls back to CJS or exports dynamic <code>eval</code>.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-bash">npx webpack --mode production --stats-optimization-bailout</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Wrapping all imports inside <code>require()</code> calls, silently opting out of scope hoisting across the graph.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q21: How do package.json "exports" conditions affect Webpack 5 resolution?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Webpack 5 honors standard Node <code>exports</code> maps and matches conditions like <code>import</code>, <code>browser</code>, and <code>default</code> based on target and rule type.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Deep imports into unexported library subpaths (for example <code>pkg/internal/helper</code>) fail unless exposed in <code>exports</code>. You can customize resolution conditions using <code>resolve.conditionNames</code> or map replacements cleanly via <code>resolve.alias</code>.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">resolve: {
-  alias: {
-    '@features': path.resolve('src/features'),
-  },
-  extensions: ['.ts', '.tsx', '.js', '.json'],
-}</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Adding dozens of unnecessary extensions to <code>resolve.extensions</code>, forcing Webpack to stat extra paths for every extensionless import.</p>
-        </div>
-
-      </div>
-    </section>
-
-    <!-- Section 4 -->
-    <section id="federation-hmr-analysis" class="scroll-mt-32">
-      <h2 class="text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
-        04. Module Federation, HMR &amp; Bundle Analysis (Q22-Q28)
-      </h2>
-      <div class="space-y-8">
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q22: How does Module Federation share code at runtime in Webpack 5?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> A remote build compiles a manifest (<code>remoteEntry.js</code>) exposing chosen modules, and host apps dynamically load those chunks over HTTP while negotiating shared dependencies.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Unlike npm libraries bundled at compile time, Module Federation lets separate teams deploy independent builds—such as checkout or analytics micro-apps—that load dynamically inside a shell host. Read more on architectural trade-offs in our <a href="/blogs/react-micro-frontends" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">React micro-frontends guide</a> and <a href="/blogs/micro-frontends-2" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">modern micro-frontends overview</a>.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">const { ModuleFederationPlugin } = webpack.container;
-
-// Remote config (verified output: remoteEntry.js, main.js, exposed chunk)
-new ModuleFederationPlugin({
-  name: 'checkoutRemote',
-  filename: 'remoteEntry.js',
-  exposes: { './CheckoutButton': './src/remote-button.js' },
-  shared: { react: { singleton: true, requiredVersion: '^19.0.0' } },
-});</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Forgetting to configure <code>shared</code> with <code>singleton: true</code> for stateful libraries like React, leading to hook dispatcher mismatch errors.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q23: Why do Module Federation hosts require an asynchronous bootstrap boundary?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Webpack needs an async gap to negotiate shared module versions with remotes before synchronous entry code evaluates <code>import React from 'react'</code>.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Replacing your top-level <code>index.js</code> with <code>import('./bootstrap')</code> converts synchronous startup into an async chunk boundary, preventing <code>Shared module is not available for eager consumption</code> runtime failures unless you deliberately mark dependencies <code>eager: true</code>.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">// src/index.js (async boundary for host federation)
-import('./bootstrap');
-
-// Host ModuleFederationPlugin config
-new ModuleFederationPlugin({
-  name: 'shellHost',
-  remotes: {
-    checkoutRemote: 'checkoutRemote@http://localhost:3001/remoteEntry.js',
-  },
-});</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Setting <code>eager: true</code> on every shared package blindly, which forces duplicate copies into the initial chunk and weakens sharing.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q24: How does Hot Module Replacement (HMR) preserve client state during edits?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Webpack DevServer pushes updated module patches over a WebSocket; accepting modules apply the new code in memory without refreshing the page.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> When you edit a file, Webpack recompiles only affected modules, sends a manifest update over WebSockets, and bubbles the update along the dependency chain until a module declares <code>module.hot.accept(...)</code>. Frameworks wire this automatically via plugins like React Refresh, while vanilla JS modules accept updates manually.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">if (module.hot) {
-  module.hot.accept('./math-esm.js', () => {
-    boot();
-  });
-}</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Using <code>module.hot</code> inside strict native <code>javascript/esm</code> modules where <code>module</code> is undefined instead of <code>import.meta.webpackHot</code>.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q25: How do you analyze a bloated Webpack bundle systematically?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Export JSON compilation stats with <code>webpack --profile --json</code> and inspect chunk composition using Bundle Analyzer or Webpack's stats API.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Generating raw stats JSON reveals not only largest dependencies, but also <code>reasons</code> showing exactly which file dragged an unexpected dependency into the initial bundle. Checking <code>reasons</code> quickly uncovers barrel re-exports or duplicate library versions installed under nested <code>node_modules</code>.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-bash">npx webpack --mode production --profile --json stats.json</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Guessing which dependency bloated the bundle or analyzing a <code>development</code> build where code is unminified and unshaken.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q26: How can Webpack enforce size budgets in CI?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Configure Webpack's built-in <code>performance</code> hints with <code>hints: 'error'</code>, <code>maxEntrypointSize</code>, and <code>maxAssetSize</code>.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Left at its default, Webpack prints yellow warnings that teams ignore. Setting <code>hints: 'error'</code> turns entrypoint regressions above your threshold into non-zero exit codes during pull-request builds, excluding source maps automatically via <code>assetFilter</code>.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">performance: {
-  hints: 'warning',
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q33: How do you enforce bundle size budgets automatically in CI?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Configure Webpack's built-in <code>performance</code> block with <code>hints: 'error'</code>, byte limits for initial entrypoints and assets, and an <code>assetFilter</code> ignoring <code>.map</code> files. Failing the build on oversized initial chunks prevents unnoticed dependency bloat from reaching production.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">performance: {
+  hints: 'error',
   maxEntrypointSize: 250000,
   maxAssetSize: 250000,
-  assetFilter: (name) => !name.endsWith('.map'),
+  assetFilter: (assetFilename) =&gt; !assetFilename.endsWith('.map'),
 }</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Forgetting <code>assetFilter</code> when emitting large source maps, causing map files to falsely trip asset size limits.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q27: When should you exclude packages via externals vs IgnorePlugin?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Use <code>externals</code> when a dependency is loaded globally (such as a CDN script or Node runtime module), and <code>IgnorePlugin</code> to drop optional sub-modules completely.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> A classic <code>IgnorePlugin</code> example is excluding dozens of unused locale files inside legacy date libraries like Moment. Meanwhile, authoring a component library sets <code>externals: { react: 'react' }</code> so consumers provide React once rather than bundling two copies.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">plugins: [
-  new webpack.IgnorePlugin({
-    resourceRegExp: /^\.\/locale$/,
-    contextRegExp: /moment$/,
-  }),
-]</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Marking a package in <code>externals</code> for a web app without adding its corresponding global script tag to <code>index.html</code>.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q28: How does devServer.historyApiFallback support client-side routing?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Enabling <code>historyApiFallback: true</code> serves <code>index.html</code> instead of 404 responses for unknown paths, allowing SPA routers to render deep links on reload.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> When refreshing <code>/dashboard/settings</code> locally, Webpack DevServer looks for a matching static asset. With <code>historyApiFallback</code> enabled alongside <code>output.publicPath: '/'</code>, the dev server falls back to the HTML shell so React Router or Vue Router resolves the route client-side.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">devServer: {
-  port: 3000,
-  hot: true,
-  historyApiFallback: true,
-}</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Turning on <code>historyApiFallback</code> without matching Nginx/CDN fallback rewrites in production, leading to live 404s on page refresh.</p>
-        </div>
-
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Leaving <code>hints: 'warning'</code> or omitting <code>assetFilter</code>, letting huge source maps or regressions go ignored.</p>
       </div>
     </section>
 
-    <!-- Section 5 -->
-    <section id="performance-and-migration" class="scroll-mt-32">
-      <h2 class="text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
-        05. Build Performance &amp; Migrating to Vite/Rspack (Q29-Q35)
+    <!-- 05. Migration & Comparison -->
+    <section class="space-y-8">
+      <h2 id="migration-and-comparison" class="scroll-mt-32 text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
+        05. Migration &amp; Comparison: Webpack vs Vite vs Rspack (Q34-Q35)
       </h2>
-      <div class="space-y-8">
 
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q29: How does persistent filesystem caching work in Webpack 5?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Setting <code>cache: { type: 'filesystem' }</code> serializes module transforms and dependency graphs to disk across builds, skipping unchanged files on subsequent runs.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Pair filesystem caching with <code>buildDependencies.config: [import.meta.filename]</code> (or <code>__filename</code> in CommonJS) so changing Webpack config or lockfiles invalidates stale caches safely in local development and CI workspaces.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">cache: {
-  type: 'filesystem',
-  cacheDirectory: path.resolve('.webpack-cache'),
-  buildDependencies: {
-    config: [path.resolve('webpack.config.mjs')],
-  },
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q34: How do Webpack, Vite, and Rspack compare fairly on architecture and tradeoffs?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Webpack bundles every module through one mature JS loader/plugin graph, giving deep customization at the cost of JavaScript CPU overhead on huge codebases. Vite serves native ES modules on demand in dev and uses Rollup/Rolldown in production for near-instant local startup. Rspack re-implements Webpack's config, loader API, and Module Federation semantics in Rust so legacy Webpack apps get fast builds without rewriting everything.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-text">Webpack : Best ecosystem maturity, custom loaders, &amp; existing MF apps; slower cold JS graph builds
+Vite    : Best dev startup UX via native ESM + modern plugins; less compatible with CJS/Webpack loaders
+Rspack  : Fast Rust drop-in path for Webpack configs &amp; Module Federation; smaller native plugin catalog than Webpack JS</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Recommending a full Vite rewrite for an enterprise app built around custom Webpack plugins and Module Federation when Rspack or loader tuning solves the bottleneck much faster.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q35: What practical migration path avoids downtime when moving off Webpack 4 or 5?</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">Audit and eliminate Webpack-only patterns incrementally before touching the bundler binary: convert <code>require.context</code> to static imports or glob patterns, replace implicit Node polyfills (like <code>Buffer</code> or <code>process</code>), remove Babel CommonJS transforms (<code>modules: false</code>), and replace <code>~</code> CSS package import tildes. Once standardized on ESM, swapping to Rspack or Vite requires minimal source changes.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">// Replace Webpack 4 implicit Node core polyfills explicitly in Webpack 5
+resolve: {
+  fallback: { fs: false, path: false, crypto: false },
 }</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Caching <code>node_modules/.cache</code> in CI without invalidating on lockfile or config changes, shipping stale constants across branches.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q30: Why should module rules use include instead of only exclude: /node_modules/?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Positive <code>include</code> paths whitelist only your source directories, avoiding accidental transpilation of linked monorepo packages or root scripts.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> In Yarn/pnpm workspaces or linked packages, third-party dependencies outside the local <code>node_modules</code> path bypass regexes like <code>exclude: /node_modules/</code>, wasting Babel/SWC CPU cycles across thousands of already-compiled files.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">{
-  test: /\.(js|ts|tsx)$/,
-  include: [path.resolve('src'), path.resolve('../shared-ui/src')],
-  use: ['swc-loader'],
-}</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Running expensive TypeScript/Babel loaders over every <code>.js</code> file across a monorepo without scoping <code>include</code>.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q31: How can you reduce TypeScript compilation bottlenecks in Webpack?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Switch Webpack's loader to transpile-only mode (SWC, esbuild-loader, or <code>ts-loader</code> with <code>transpileOnly: true</code>) and run type-checking in a parallel worker or separate CI step.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Synchronous type checking inside the bundler thread forces Webpack to block asset emission until full program type inference completes. Offloading checks with <code>fork-ts-checker-webpack-plugin</code> or running <code>tsc --noEmit</code> independently keeps HMR snappy; check our <a href="/blogs/typescript-performance" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">TypeScript compiler performance guide</a> for deeper tuning.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">// webpack rule pattern for fast TS transpilation
-{
-  test: /\.tsx?$/,
-  include: path.resolve('src'),
-  use: { loader: 'ts-loader', options: { transpileOnly: true } },
-}</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Turning on <code>transpileOnly: true</code> locally and forgetting to enforce <code>tsc --noEmit</code> in CI, letting type errors merge to main.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q32: What is the difference between NormalModuleReplacementPlugin and resolve.alias?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> <code>resolve.alias</code> maps static import prefixes cleanly at resolve time, while <code>NormalModuleReplacementPlugin</code> rewrites matched requests dynamically with a callback.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Use <code>resolve.alias</code> for readable path shortcuts (<code>@components</code>) or swapping compatible mock implementations. Reserve <code>NormalModuleReplacementPlugin</code> for environment-dependent substitutions such as swapping target-specific platform drivers at build time.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">plugins: [
-  new webpack.NormalModuleReplacementPlugin(/(.*)-TARGET/, (resource) => {
-    resource.request = resource.request.replace(/-TARGET/, '-' + process.env.BUILD_ENV);
-  }),
-]</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Overusing regex replacement plugins where a straightforward <code>resolve.alias</code> map is easier for editors and TypeScript <code>paths</code> to track.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q33: How do you decide between migrating a Webpack codebase to Rspack vs Vite?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Choose Rspack when you need Rust build speed while keeping Webpack loaders, plugins, or Module Federation; choose Vite for native ESM dev startup and modern Rollup/Rolldown tooling.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Large enterprise apps tied to complex <code>ModuleFederationPlugin</code> topologies or custom Webpack loaders often migrate to Rspack in days with high config compatibility. Teams greenfielding or simplifying standard React, Vue, or Svelte SPAs benefit from Vite's zero-bundle dev architecture and native Rollup plugin ecosystem.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">// Replacing Webpack DefinePlugin when migrating to Vite
-// Webpack: new webpack.DefinePlugin({ 'process.env.API_URL': JSON.stringify(url) })
-// Vite equivalent uses import.meta.env.VITE_API_URL + index.html at project root</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Attempting a blind Vite migration on an app full of CommonJS <code>require()</code> calls and Webpack-specific loaders without auditing CJS usage first.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q34: What steps remove Webpack-specific syntax before moving to Vite?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Replace <code>require.context</code> with standard dynamic/glob imports, migrate <code>process.env.*</code> reads, convert CSS <code>~</code> alias prefixes, and swap Webpack magic comments or custom loaders.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Auditing these four patterns up front eliminates most migration friction because every replacement also continues working cleanly or maps directly to standard ESM conventions.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">// Replace Webpack ~ package prefix in CSS imports:
-// Before (Webpack sass/css-loader convention): @import '~normalize.css/normalize.css';
-// After (standard resolution):
-import 'normalize.css/normalize.css';</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Leaving Node globals like <code>Buffer</code> or <code>process</code> polyfills implicit via Webpack 4 habits rather than removing browser-unfriendly dependencies.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q35: Why did Webpack 5 remove automatic Node.js polyfills (crypto, buffer, path)?</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Automatic Node polyfills silently bloated browser bundles with massive browser shims; Webpack 5 requires explicit <code>resolve.fallback</code> declarations.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> When a library only checks Node modules defensively inside conditional blocks, setting <code>resolve.fallback: { fs: false, crypto: false }</code> tells Webpack to stub an empty module cleanly without pulling megabytes of polyfills into client bundles.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">resolve: {
-  fallback: {
-    fs: false,
-    path: false,
-    crypto: false,
-  },
-}</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Blindly installing every Node polyfill browser package when setting <code>false</code> safely eliminates unused server-only imports.</p>
-        </div>
-
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Installing heavy browser polyfill shims for unused conditional <code>require('fs')</code> checks instead of stubbing them with <code>false</code>.</p>
       </div>
     </section>
 
-    <!-- Section 6 -->
-    <section id="senior-scenarios" class="scroll-mt-32">
-      <h2 class="text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
-        06. Five Senior Production Scenarios (Q36-Q40)
+    <!-- 06. Senior Scenario Questions -->
+    <section class="space-y-8">
+      <h2 id="senior-scenario-questions" class="scroll-mt-32 text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
+        06. Senior Scenario Questions (Q36-Q40)
       </h2>
-      <div class="space-y-8">
 
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q36: Scenario — Editing one component busts every vendor and route hash in production</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Extract the chunk manifest using <code>runtimeChunk: 'single'</code>, switch to <code>deterministic</code> module/chunk IDs, and use <code>[contenthash]</code> rather than <code>[chunkhash]</code> or <code>[fullhash]</code>.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> When the Webpack runtime map stays embedded inside <code>main.js</code> or module IDs shift sequentially, touching a single route invalidates unrelated entry chunks and forces returning users to re-download hundreds of kilobytes.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">optimization: {
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q36: Scenario — Production and local Webpack builds take minutes</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Symptoms:</strong> Cold builds and incremental watch rebuilds stall CI runners and drain developer laptops.<br/><strong>How to Diagnose:</strong> Run Webpack with <code>--stats-timings</code> or <code>speed-measure-webpack-plugin</code> / Node profiling to isolate whether loader execution (Babel/<code>ts-loader</code>) or minification dominates time, and inspect which files match each rule.<br/><strong>The Fix:</strong> Narrow JS/TS loaders using positive <code>include</code> paths, switch <code>ts-loader</code> to <code>transpileOnly: true</code> (or use <code>swc-loader</code>), and persist <code>cache: { type: 'filesystem' }</code> keyed on lockfile hashes.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">cache: { type: 'filesystem', version: process.env.LOCKFILE_HASH || 'v1' },
+stats: { timings: true },</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Reaching for multi-process worker wrappers before scoping rules with <code>include</code>, adding serialization overhead on already-fast modules.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q37: Scenario — Initial JS bundle suddenly grows huge</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Symptoms:</strong> First Load JS jumps unexpectedly and trips performance budgets.<br/><strong>How to Diagnose:</strong> Generate <code>webpack --profile --json stats.json</code> and open <code>BundleAnalyzerPlugin</code> static HTML to locate the largest parsed/gzipped modules and inspect <code>reasons</code> for why they entered the initial chunk.<br/><strong>The Fix:</strong> Move heavy optional widgets (editors, charts, PDF exporters) behind dynamic <code>import()</code> boundaries and drop unused library sub-modules such as legacy locale packs via <code>IgnorePlugin</code>.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">new webpack.IgnorePlugin({
+  resourceRegExp: /^\.\/locale$/,
+  contextRegExp: /moment$/,
+})</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Analyzing a <code>development</code> build where unminified code and inline source maps distort module proportions completely.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q38: Scenario — A dependency is duplicated twice in the compiled output</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Symptoms:</strong> Bundle treemap shows two copies of the same utility library, or React throws hook dispatcher mismatch crashes.<br/><strong>How to Diagnose:</strong> Inspect resolved paths in <code>stats.json</code> (often one resolved from root <code>node_modules/pkg</code> and another from a nested dependency or symlinked workspace) or check federated <code>shared</code> config.<br/><strong>The Fix:</strong> Deduplicate versions in your lockfile, pin a single copy via <code>resolve.alias</code>, or enforce <code>singleton: true</code> for both <code>react</code> and <code>react-dom</code> in Module Federation.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">resolve: {
+  alias: {
+    react: path.resolve(__dirname, 'node_modules/react'),
+    'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
+  },
+}</code></pre>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Aliasing only <code>react</code> without aliasing <code>react-dom</code>, leaving mismatched copies at runtime.</p>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q39: Scenario — Production cache keeps serving old bundles or busts every chunk needlessly</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Symptoms:</strong> Editing a single UI string invalidates unchanged vendor files, or browsers stick to stale assets after deploy.<br/><strong>How to Diagnose:</strong> Compare emitted asset filenames across two builds changing only one app module; check whether <code>[chunkhash]</code>/<code>[fullhash]</code> is used, whether runtime code lives inside <code>main.js</code>, or whether CDN HTML cache headers hold old <code>index.html</code>.<br/><strong>The Fix:</strong> Switch to <code>[name].[contenthash:8].js</code>, extract <code>runtimeChunk: 'single'</code>, set <code>moduleIds: 'deterministic'</code>, cache hashed JS/CSS forever, and serve <code>index.html</code> with <code>no-cache</code>.</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">optimization: {
   moduleIds: 'deterministic',
   chunkIds: 'deterministic',
   runtimeChunk: 'single',
 }</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Splitting vendor packages into <code>vendors.[contenthash].js</code> while forgetting <code>moduleIds: 'deterministic'</code>, still changing vendor hashes when entry imports reorder.</p>
-        </div>
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Setting immutable cache headers on <code>index.html</code> itself, preventing browsers from discovering new hashed asset filenames.</p>
+      </div>
 
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q37: Scenario — Importing one icon from a shared design system pulls the entire library</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Verify the library ships ESM (<code>module</code> or <code>exports.import</code>), sets <code>"sideEffects": false</code> in its <code>package.json</code>, and does not perform top-level mutation inside barrel re-exports.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Even with <code>mode: 'production'</code>, Webpack retains unexecuted re-exported modules if any file in a barrel chain lacks a <code>sideEffects: false</code> marker. Inspecting <code>stats.json</code> module reasons confirms whether CommonJS fallback or missing <code>sideEffects</code> prevented shaking.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">// Force side-effect free hints carefully only when verified clean
-module: {
-  rules: [
-    {
-      test: /[\\/]node_modules[\\/]my-icon-pack[\\/]/,
-      sideEffects: false,
-    },
-  ],
+      <div>
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q40: Scenario — Tree shaking is completely broken in production</h3>
+        <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Symptoms:</strong> Unused functions or icons imported via a barrel file still appear inside minified production output.<br/><strong>How to Diagnose:</strong> Check the compiled module in <code>stats --optimization-bailout</code> for messages like <code>ModuleConcatenation bailout: Module is not an ECMAScript module</code>, inspect Babel preset configs, and verify the dependency's <code>package.json</code> <code>sideEffects</code> field.<br/><strong>The Fix:</strong> Ensure Babel keeps <code>modules: false</code>, make sure <code>package.json</code> sets <code>"sideEffects": false</code> (or excludes CSS globs), and prefer direct submodule imports when a third-party package exports CommonJS only (see our <a href="/blogs/typescript-performance" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">TypeScript build performance guide</a> and <a href="/interview" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">interview prep hub</a>).</p>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">// Force side-effect-free elimination ONLY for verified pure internal modules
+{
+  test: /[\\/]node_modules[\\/]verified-pure-icons[\\/]/,
+  sideEffects: false,
 }</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Applying global <code>sideEffects: false</code> blindly to CSS-in-JS or polyfill libraries, causing missing styles at runtime.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q38: Scenario — Federated remote throws "Invalid hook call" inside the host shell</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Both host and remote loaded separate React instances; enforce <code>shared: { react: { singleton: true, requiredVersion: deps.react } }</code> across all federated configs and use an async bootstrap.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> React hooks rely on a single global dispatcher reference. If the host bundles React 19 and a remote fails version negotiation or neglects <code>singleton: true</code> on both <code>react</code> and <code>react-dom</code>, rendering components across the boundary crashes immediately.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">shared: {
-  react: { singleton: true, requiredVersion: '^19.0.0' },
-  'react-dom': { singleton: true, requiredVersion: '^19.0.0' },
-}</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Configuring <code>react</code> as a singleton while forgetting <code>react-dom</code>, still causing two independent render trees.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q39: Scenario — Production stack traces need Sentry source maps without leaking source to users</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Build with <code>devtool: 'hidden-source-map'</code>, upload the <code>.map</code> files privately to your error tracker in CI, and strip <code>*.map</code> before deploying static assets to the CDN.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> <code>hidden-source-map</code> omits the trailing <code>//# sourceMappingURL=...</code> comment from emitted <code>.js</code> files so browsers never fetch maps automatically, while generating full maps ready for private CI upload.</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">// webpack.prod.mjs
-export default {
-  mode: 'production',
-  devtool: 'hidden-source-map',
-};
-// CI step after upload: remove dist/**/*.map before CDN sync</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Using <code>devtool: false</code> to hide source code and losing readable production error stacks altogether.</p>
-        </div>
-
-        <div>
-          <h3 class="text-lg font-bold text-gray-900 dark:text-white">Q40: Scenario — Webpack rebuilds stall on a large monorepo in CI</h3>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Short Answer:</strong> Audit loaders with <code>--profile</code>, constrain rules via <code>include</code>, disable runtime type checking inside <code>ts-loader</code>, and persist <code>cache: { type: 'filesystem' }</code> keyed on lockfiles.</p>
-          <p class="mt-2 text-sm text-gray-700 dark:text-gray-300"><strong>Deeper Explanation:</strong> Profiling slow Webpack pipelines almost always points to Babel/TypeScript transpiling linked workspace outputs or synchronous linting/type-checking plugins running inside the same worker process. Isolating type checks and persisting the filesystem cache fixes both local incremental rebuilds and repeat CI runs (see also our <a href="/interview" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">full interview preparation hub</a>).</p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">cache: {
-  type: 'filesystem',
-  version: process.env.LOCKFILE_HASH || 'v1',
-},
-stats: { timings: true }</code></pre>
-          <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common Mistake:</strong> Adding parallel worker pools blindly before scoping rules with <code>include</code>, which often increases worker serialization overhead.</p>
-        </div>
-
+        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400"><strong>Common mistake:</strong> Applying <code>sideEffects: false</code> globally across <code>node_modules</code> and accidentally deleting side-effectful polyfills or CSS imports.</p>
       </div>
     </section>
 
-    <!-- FAQ -->
-    <section id="faq" class="scroll-mt-32">
-      <h2 class="text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
-        07. Frequently Asked Questions (FAQ)
+    <!-- 07. Complete Working Config -->
+    <section class="space-y-6">
+      <h2 id="complete-webpack-config" class="scroll-mt-32 text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
+        07. Complete Working webpack.config.js (Dev &amp; Prod)
       </h2>
-      <div class="space-y-4">
-        <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <h3 class="font-bold text-base text-gray-900 dark:text-white">Is Webpack still asked in frontend interviews in 2026?</h3>
-          <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">Yes. Even when teams start new apps with Vite or Next.js, interviewers test module bundling fundamentals—dependency graphs, loaders vs plugins, tree shaking, long-term caching, and Module Federation—using Webpack concepts.</p>
-        </div>
-        <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <h3 class="font-bold text-base text-gray-900 dark:text-white">Does Webpack 5 still need TerserPlugin installed separately?</h3>
-          <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">No. Webpack 5 bundles <code>terser-webpack-plugin</code> out of the box and enables it automatically when <code>mode</code> is set to <code>'production'</code>.</p>
-        </div>
-        <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <h3 class="font-bold text-base text-gray-900 dark:text-white">How does splitChunks differ from dynamic import()?</h3>
-          <p class="mt-1 text-sm text-gray-700 dark:text-gray-300"><code>import()</code> defines asynchronous split boundaries in your code, while <code>optimization.splitChunks</code> governs how shared modules and vendor code are grouped into separate files across both initial and async chunks.</p>
-        </div>
-        <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <h3 class="font-bold text-base text-gray-900 dark:text-white">Why did tree shaking fail even in production mode?</h3>
-          <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">Common culprits are transpiling ES imports to CommonJS before Webpack sees them, dynamic property reads, or packages missing <code>"sideEffects": false</code> in <code>package.json</code>.</p>
-        </div>
-        <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-          <h3 class="font-bold text-base text-gray-900 dark:text-white">Should I migrate my existing Webpack app to Rspack or Vite?</h3>
-          <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">If you depend heavily on Webpack plugins, complex loaders, or Module Federation, Rspack preserves config compatibility. If you are standardizing on standard ESM libraries and fast local dev without custom Webpack loaders, Vite is usually simpler to maintain.</p>
-        </div>
+      <p class="text-sm text-gray-700 dark:text-gray-300">
+        Copy this verified configuration (<code>webpack.config.cjs</code> tested on Webpack 5.113.0 for both <code>--mode production --env analyze=true</code> and <code>--mode development</code>) directly into a project:
+      </p>
+      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-javascript">// webpack.config.cjs — Verified on Webpack 5.113.0 &amp; Node v22.13.1
+const path = require('path');
+const webpack = require('webpack');
+const MiniCssExtractPlugin = require('mini-css-extract-plugin');
+const HtmlWebpackPlugin = require('html-webpack-plugin');
+const { BundleAnalyzerPlugin } = require('webpack-bundle-analyzer');
+
+module.exports = (env = {}, argv = {}) =&gt; {
+  const mode = argv.mode || (env.production ? 'production' : 'development');
+  const isProd = mode === 'production';
+
+  return {
+    mode,
+    entry: {
+      main: path.resolve(__dirname, 'src/index.js'),
+    },
+    output: {
+      path: path.resolve(__dirname, isProd ? 'dist-config-prod' : 'dist-config-dev'),
+      filename: isProd ? '[name].[contenthash:8].js' : '[name].bundle.js',
+      chunkFilename: isProd ? '[name].[contenthash:8].chunk.js' : '[name].chunk.js',
+      assetModuleFilename: 'assets/[name].[hash:8][ext][query]',
+      clean: true,
+    },
+    devtool: isProd ? 'hidden-source-map' : 'eval-cheap-module-source-map',
+    resolve: {
+      extensions: ['.ts', '.tsx', '.js', '.json'],
+      alias: {
+        '@features': path.resolve(__dirname, 'src/features'),
+      },
+    },
+    module: {
+      rules: [
+        {
+          test: /\.js$/,
+          include: path.resolve(__dirname, 'src'),
+          type: 'javascript/auto',
+          use: {
+            loader: 'babel-loader',
+            options: {
+              presets: [['@babel/preset-env', { modules: false }]],
+            },
+          },
+        },
+        {
+          test: /\.css$/,
+          use: [isProd ? MiniCssExtractPlugin.loader : 'style-loader', 'css-loader'],
+        },
+        {
+          test: /\.(png|svg|jpg|webp)$/i,
+          type: 'asset',
+          parser: { dataUrlCondition: { maxSize: 8 * 1024 } },
+        },
+      ],
+    },
+    plugins: [
+      new HtmlWebpackPlugin({ template: path.resolve(__dirname, 'index.html') }),
+      new webpack.DefinePlugin({
+        __IS_PROD__: JSON.stringify(isProd),
+        __BUILD_TAG__: JSON.stringify(process.env.BUILD_TAG || 'local'),
+      }),
+      ...(isProd
+        ? [
+            new MiniCssExtractPlugin({ filename: '[name].[contenthash:8].css' }),
+            ...(env.analyze
+              ? [new BundleAnalyzerPlugin({ analyzerMode: 'static', openAnalyzer: false, reportFilename: 'bundle-report.html' })]
+              : []),
+          ]
+        : []),
+    ],
+    optimization: {
+      moduleIds: isProd ? 'deterministic' : 'named',
+      runtimeChunk: isProd ? 'single' : false,
+      splitChunks: {
+        chunks: 'all',
+        minSize: 20000,
+        cacheGroups: {
+          vendor: {
+            test: /[\\/]node_modules[\\/]/,
+            name: 'vendors',
+            chunks: 'all',
+          },
+        },
+      },
+    },
+    devServer: {
+      port: 3000,
+      hot: true,
+      historyApiFallback: true,
+    },
+    cache: {
+      type: 'filesystem',
+      cacheDirectory: path.resolve(__dirname, '.webpack-config-cache'),
+      buildDependencies: { config: [__filename] },
+    },
+  };
+};</code></pre>
+    </section>
+
+    <!-- 08. 30-Second Answer Cheat Sheet -->
+    <section class="space-y-6">
+      <h2 id="cheat-sheet" class="scroll-mt-32 text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
+        08. 30-Second Answer Cheat Sheet
+      </h2>
+      <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+        <table class="min-w-full text-left text-sm">
+          <thead class="bg-slate-100 dark:bg-slate-900 text-gray-900 dark:text-white font-bold">
+            <tr>
+              <th class="px-4 py-3">Topic</th>
+              <th class="px-4 py-3">Key Setting / API</th>
+              <th class="px-4 py-3">30-Second Interview Summary</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+            <tr>
+              <td class="px-4 py-3 font-semibold">Loaders vs Plugins</td>
+              <td class="px-4 py-3 font-mono text-xs">module.rules vs apply(compiler)</td>
+              <td class="px-4 py-3 text-xs">Loaders transform individual files right-to-left; plugins hook compilation lifecycle stages.</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-3 font-semibold">Tree Shaking</td>
+              <td class="px-4 py-3 font-mono text-xs">usedExports + sideEffects</td>
+              <td class="px-4 py-3 text-xs">Keep ES modules (<code>modules: false</code> in Babel) and declare pure packages in <code>package.json</code>.</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-3 font-semibold">Long-Term Caching</td>
+              <td class="px-4 py-3 font-mono text-xs">[contenthash], runtimeChunk, deterministic</td>
+              <td class="px-4 py-3 text-xs">Hash emitted bytes per asset, split out runtime manifest, and stabilize IDs.</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-3 font-semibold">Code Splitting</td>
+              <td class="px-4 py-3 font-mono text-xs">import() &amp; splitChunks</td>
+              <td class="px-4 py-3 text-xs">Lazy load routes/widgets with dynamic imports; share vendors via <code>chunks: 'all'</code>.</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-3 font-semibold">Source Maps</td>
+              <td class="px-4 py-3 font-mono text-xs">hidden-source-map (prod)</td>
+              <td class="px-4 py-3 text-xs">Upload maps privately in CI and strip <code>sourceMappingURL</code> from browser JS.</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-3 font-semibold">Module Federation</td>
+              <td class="px-4 py-3 font-mono text-xs">remoteEntry.js + shared singleton</td>
+              <td class="px-4 py-3 text-xs">Load micro-apps at runtime; mark React/ReactDOM as singletons behind an async bootstrap.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 09. FAQ -->
+    <section class="space-y-4">
+      <h2 id="faq" class="scroll-mt-32 text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white mb-6 border-b pb-3 dark:border-gray-800">
+        09. Frequently Asked Questions (FAQ)
+      </h2>
+      <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <h3 class="font-bold text-base text-gray-900 dark:text-white">Is Webpack still relevant in 2026 interviews?</h3>
+        <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">Yes. Even teams using Vite or Next.js test core bundling mechanics—dependency graphs, loaders vs plugins, tree shaking, long-term caching, and Module Federation—through Webpack questions.</p>
+      </div>
+      <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <h3 class="font-bold text-base text-gray-900 dark:text-white">Does Webpack 5 require file-loader or url-loader?</h3>
+        <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">No. Webpack 5 includes built-in Asset Modules (<code>asset/resource</code>, <code>asset/inline</code>, <code>asset/source</code>, and <code>asset</code>) natively without installing extra loader packages.</p>
+      </div>
+      <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <h3 class="font-bold text-base text-gray-900 dark:text-white">Why did Webpack 5 stop polyfilling crypto, buffer, and path?</h3>
+        <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">Automatic Node polyfills silently inflated frontend bundle weights. Webpack 5 requires explicit <code>resolve.fallback</code> rules so browser bundles only include shims you deliberately add.</p>
+      </div>
+      <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <h3 class="font-bold text-base text-gray-900 dark:text-white">How is splitChunks different from dynamic import()?</h3>
+        <p class="mt-1 text-sm text-gray-700 dark:text-gray-300"><code>import()</code> creates explicit asynchronous split points in application source code, whereas <code>SplitChunksPlugin</code> controls how shared modules across both initial and async chunks are grouped.</p>
+      </div>
+      <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <h3 class="font-bold text-base text-gray-900 dark:text-white">Should I migrate existing Webpack apps to Vite or Rspack?</h3>
+        <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">Choose Rspack if you rely on Webpack loaders, plugins, or Module Federation and want Rust build speed with minimal rewrites. Choose Vite when standardizing modern ESM SPAs without Webpack-specific extensions.</p>
       </div>
     </section>
 
     <footer class="border-t pt-8 mt-12 dark:border-gray-800">
       <div class="bg-gradient-to-r from-blue-500/10 to-emerald-500/10 p-6 md:p-8 rounded-2xl border border-blue-200 dark:border-blue-900/30">
-        <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Need help with your project or interview prep? Talk to a mentor</h3>
-        <div class="flex flex-wrap items-center gap-4 mt-4">
+        <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-2">Need help with your project or interview prep?</h3>
+        <p class="text-sm text-gray-700 dark:text-gray-300 mb-4">
+          Work 1-on-1 with senior engineers on build performance audits, bundle architecture, and realistic mock interviews.
+        </p>
+        <div class="flex flex-wrap items-center gap-4">
           <a href="/mentors" class="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md transition-colors">
             Talk to a Mentor
           </a>
