@@ -1,6 +1,24 @@
 import { SKILLS, LOCATIONS } from './seo-data.js';
-import MentorApplication from '../models/MentorApplication.js';
 import DEFAULT_EXPERT from './default-expert.js';
+
+export const ALLOWED_OVERLAP_ZONES = ['IST', 'GST', 'EU', 'US-EAST', 'US-WEST', 'APAC', 'AUS'];
+
+/**
+ * Returns location IDs for a profile, backward compatible with single locationId.
+ */
+export function getProfileLocationIds(pub) {
+  if (!pub) return ['online'];
+  if (Array.isArray(pub.locationIds) && pub.locationIds.length > 0) {
+    return pub.locationIds.filter(Boolean);
+  }
+  if (pub.locationId) {
+    return [pub.locationId];
+  }
+  if (pub.location?.id) {
+    return [pub.location.id];
+  }
+  return ['online'];
+}
 
 export const HIRE_SLUG_TO_SKILL_ID = {
   'full-stack': 'fullstack',
@@ -50,19 +68,27 @@ export function toPublicProfile(doc) {
     .filter(Boolean);
 
   // Resolve location details
-  let resolvedLocation = { id: pub.locationId || 'online', name: 'Online', country: 'Global' };
-  if (pub.locationId === 'other') {
-    resolvedLocation = {
-      id: 'other',
-      name: pub.locationOther?.city || 'Local',
-      country: pub.locationOther?.country || 'International',
-    };
-  } else if (pub.locationId) {
-    const locMatch = LOCATIONS.find((l) => l.id === pub.locationId);
-    if (locMatch) {
-      resolvedLocation = { id: locMatch.id, name: locMatch.name, country: locMatch.country };
+  const profileLocationIds = getProfileLocationIds(pub);
+  const resolvedLocations = profileLocationIds.map((locId) => {
+    if (locId === 'other') {
+      return {
+        id: 'other',
+        name: pub.locationOther?.city || 'Local',
+        country: pub.locationOther?.country || 'International',
+      };
     }
-  }
+    if (locId === 'online') {
+      return { id: 'online', name: 'Online', country: 'Global' };
+    }
+    const locMatch = LOCATIONS.find((l) => l.id === locId);
+    if (locMatch) {
+      return { id: locMatch.id, name: locMatch.name, country: locMatch.country };
+    }
+    return { id: locId, name: locId, country: '' };
+  });
+
+  const resolvedLocation = resolvedLocations[0] || { id: 'online', name: 'Online', country: 'Global' };
+  const overlapZones = Array.isArray(pub.overlapZones) ? pub.overlapZones : [];
 
   return {
     slug: plain.slug || '',
@@ -75,6 +101,9 @@ export function toPublicProfile(doc) {
     skillIds,
     skills: resolvedSkills,
     location: resolvedLocation,
+    locations: resolvedLocations,
+    locationIds: profileLocationIds,
+    overlapZones,
     timezone: pub.timezone || '',
     yearsExperience: typeof pub.yearsExperience === 'number' ? pub.yearsExperience : 0,
     languages: Array.isArray(pub.languages) ? pub.languages : [],
@@ -89,6 +118,7 @@ export function toPublicProfile(doc) {
           url: p.url || '',
         }))
       : [],
+    offlineSupport: Boolean(pub.offlineSupport || pub.mentor?.offlineSupport),
     mentor:
       roles.includes('mentor') && pub.mentor
         ? {
@@ -97,6 +127,15 @@ export function toPublicProfile(doc) {
             rate: typeof pub.mentor.rate === 'number' ? pub.mentor.rate : 0,
             topics: Array.isArray(pub.mentor.topics) ? pub.mentor.topics : [],
             formats: Array.isArray(pub.mentor.formats) ? pub.mentor.formats : [],
+            offlineSupport: Boolean(pub.mentor.offlineSupport || pub.offlineSupport),
+            courseDetails: pub.mentor.courseDetails?.title
+              ? {
+                  title: pub.mentor.courseDetails.title || '',
+                  audience: pub.mentor.courseDetails.audience || '',
+                  curriculum: pub.mentor.courseDetails.curriculum || '',
+                  syllabusUrl: pub.mentor.courseDetails.syllabusUrl || '',
+                }
+              : null,
           }
         : null,
     hire:
@@ -134,18 +173,23 @@ export function formatSlug(displayName) {
  * Generates an immutable, unique slug in firstname-lastname format.
  * Adds -2, -3 etc. on clash.
  */
-export async function generateUniqueSlug(displayName, currentDocId = null, model = MentorApplication) {
+export async function generateUniqueSlug(displayName, currentDocId = null, model = null) {
   const baseSlug = formatSlug(displayName);
   let candidate = baseSlug;
   let counter = 1;
+  let activeModel = model;
+  if (!activeModel && typeof window === 'undefined') {
+    const mod = await import('../models/MentorApplication.js');
+    activeModel = mod.default || mod;
+  }
 
   while (true) {
     const query = { slug: candidate };
     if (currentDocId) {
       query._id = { $ne: currentDocId };
     }
-    const existing = model && typeof model.findOne === 'function'
-      ? await model.findOne(query).select('_id').lean()
+    const existing = activeModel && typeof activeModel.findOne === 'function'
+      ? await activeModel.findOne(query).select('_id').lean()
       : null;
 
     if (!existing) {
@@ -243,18 +287,52 @@ export function validateSkillIds(skillIds) {
 /**
  * Validates Location: must exist in LOCATIONS or be 'other' with country + city.
  */
-export function validateLocation(locationId, locationOther) {
-  if (!locationId) return 'Please select a location.';
-  if (locationId === 'other') {
-    if (!locationOther?.country?.trim() || !locationOther?.city?.trim()) {
-      return 'For "Other" location, please specify both country and city.';
+export function validateLocation(locationInput, locationOther, extraLocationIds) {
+  let ids = [];
+  if (Array.isArray(locationInput)) {
+    ids = locationInput;
+  } else if (Array.isArray(extraLocationIds)) {
+    ids = extraLocationIds;
+  } else if (locationInput) {
+    ids = [locationInput];
+  }
+
+  if (ids.length === 0) {
+    return 'Please select a location.';
+  }
+
+  if (ids.length > 5) {
+    return 'A maximum of 5 locations can be selected.';
+  }
+
+  const seen = new Set();
+  for (const id of ids) {
+    if (seen.has(id)) {
+      return `Duplicate location selected: "${id}".`;
     }
-    return null;
+    seen.add(id);
   }
-  const validLoc = LOCATIONS.some((l) => l.id === locationId);
-  if (!validLoc) {
-    return `Invalid location selected: "${locationId}".`;
+
+  let otherCount = 0;
+  for (const id of ids) {
+    if (id === 'other') {
+      otherCount++;
+      if (otherCount > 1) {
+        return '"Other" location can only be added once.';
+      }
+      if (!locationOther?.country?.trim() || !locationOther?.city?.trim()) {
+        return 'For "Other" location, please specify both country and city.';
+      }
+    } else if (id === 'online') {
+      // Valid online location
+    } else {
+      const validLoc = LOCATIONS.some((l) => l.id === id);
+      if (!validLoc) {
+        return `Invalid location selected: "${id}".`;
+      }
+    }
   }
+
   return null;
 }
 
@@ -415,8 +493,104 @@ export function validateApplyPhotoUrl(photoUrl, isDraftSave = false, cloudName =
 }
 
 /**
- * HTML-escape helper to prevent XSS in email templates and HTML renderings.
+ * Expert application & leads helpers.
  */
+/**
+ * Validates WhatsApp number.
+ * Format: E.164-like: optional +, 8-15 digits.
+ * When isDraftSave is true, skip required check (still validate if present).
+ */
+export function validateWhatsApp(value, isDraftSave = false) {
+  const trimmed = value ? String(value).trim() : '';
+  if (!trimmed) {
+    if (isDraftSave) return null;
+    return 'Enter a valid WhatsApp number with country code.';
+  }
+  const normalized = trimmed.replace(/[\s\-()]/g, '');
+  if (!/^\+?[0-9]{8,15}$/.test(normalized)) {
+    return 'Enter a valid WhatsApp number with country code (8-15 digits).';
+  }
+  return null;
+}
+
+/**
+ * Parses and validates years of professional experience.
+ * Strips non-digits, max 2 digits. Valid range 0-40.
+ */
+export function parseYearsExperience(value, isDraftSave = false) {
+  if (value === '' || value === null || value === undefined) {
+    if (isDraftSave) return { valid: true, value: 0, error: null };
+    return { valid: false, value: 0, error: 'Enter your years of experience (0-40).' };
+  }
+  const cleanStr = String(value).replace(/\D/g, '').slice(0, 2);
+  if (!cleanStr) {
+    if (isDraftSave) return { valid: true, value: 0, error: null };
+    return { valid: false, value: 0, error: 'Enter your years of experience (0-40).' };
+  }
+  const num = parseInt(cleanStr, 10);
+  if (isNaN(num) || num < 0 || num > 40) {
+    return { valid: false, value: num, error: 'Years of experience must be between 0 and 40.' };
+  }
+  return { valid: true, value: num, error: null };
+}
+
+/**
+ * Maps server-side error path/field to client form field keys.
+ */
+export function mapServerErrorToField(field) {
+  if (!field) return null;
+  const normalized = String(field).trim();
+  if (normalized.includes('mentor.headline')) return 'mentor.headline';
+  if (normalized.includes('mentor.summary')) return 'mentor.summary';
+  if (normalized.includes('hire.headline')) return 'hire.headline';
+  if (normalized.includes('hire.summary')) return 'hire.summary';
+  if (normalized.includes('skill')) return 'skillIds';
+  if (normalized.includes('location')) return 'locationId';
+  if (normalized.includes('yearsExperience')) return 'yearsExperience';
+  if (normalized.includes('photo')) return 'photoUrl';
+  if (normalized.includes('displayName') || normalized.includes('name')) return 'displayName';
+  if (normalized.includes('whatsapp')) return 'whatsapp';
+  if (normalized.includes('role')) return 'roles';
+  if (normalized.includes('project')) return 'projects';
+  if (normalized.includes('consent')) return 'consents';
+  return normalized;
+}
+
+export const ALLOWED_REQUEST_STATUSES = [
+  'pending',
+  'contacted',
+  'matched',
+  'completed',
+  'cancelled',
+  'sent',
+  'closed',
+];
+
+export function isValidObjectId(id) {
+  if (!id) return false;
+  return /^[0-9a-fA-F]{24}$/.test(String(id));
+}
+
+export function evaluateAdminAccess(session, adminEmailsEnv = process.env.ADMIN_EMAILS) {
+  if (!session || !session.user) {
+    return { status: 401, error: 'Unauthorized', authorized: false };
+  }
+  if (session.user.role === 'admin') {
+    return { status: 200, error: null, authorized: true };
+  }
+  const userEmail = (session.user.email || '').trim().toLowerCase();
+  if (userEmail && adminEmailsEnv) {
+    const adminEmails = adminEmailsEnv
+      .split(',')
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean);
+    if (adminEmails.includes(userEmail)) {
+      return { status: 200, error: null, authorized: true };
+    }
+  }
+  return { status: 403, error: 'Forbidden', authorized: false };
+}
+
 export function escapeHtml(str) {
   if (!str) return '';
   return String(str)
@@ -428,16 +602,91 @@ export function escapeHtml(str) {
 }
 
 /**
- * Deterministically ranks candidates according to the 4 matching priority rules:
- * (1) same skill + same city
- * (2) same skill + same country
- * (3) same skill anywhere
- * (4) always the default profile for the site owner from app/lib/default-expert.js
- *
- * Returns up to 3 cards.
+ * Revalidates cache tags for a set of skill IDs.
+ */
+export async function revalidateExpertSkillTags(skillIds = []) {
+  if (!Array.isArray(skillIds) || skillIds.length === 0) return;
+  try {
+    const nextCache = await import('next/cache');
+    if (nextCache && typeof nextCache.revalidateTag === 'function') {
+      const uniqueSkills = [...new Set(skillIds.filter(Boolean))];
+      for (const skillId of uniqueSkills) {
+        nextCache.revalidateTag(`experts:skill:${skillId}`);
+      }
+    }
+  } catch (tagErr) {
+    console.warn('revalidateExpertSkillTags warning:', tagErr?.message || tagErr);
+  }
+}
+
+/**
+ * Revalidates the ISR cache for an individual expert profile page (/experts/[slug]).
+ * Does nothing if the slug is empty.
+ */
+export async function revalidateExpertProfilePath(slug) {
+  const cleanSlug = typeof slug === 'string' ? slug.trim() : '';
+  if (!cleanSlug) return;
+  try {
+    const nextCache = await import('next/cache');
+    if (nextCache && typeof nextCache.revalidatePath === 'function') {
+      nextCache.revalidatePath(`/experts/${cleanSlug}`);
+    }
+  } catch (pathErr) {
+    console.warn('revalidateExpertProfilePath warning:', pathErr?.message || pathErr);
+  }
+}
+
+/**
+ * Revalidates directory, listing, and sitemap routes that display approved experts.
+ */
+export async function revalidateExpertDirectoryPaths() {
+  try {
+    const nextCache = await import('next/cache');
+    if (nextCache && typeof nextCache.revalidatePath === 'function') {
+      nextCache.revalidatePath('/find-mentor');
+      nextCache.revalidatePath('/hire');
+      nextCache.revalidatePath('/mentors');
+      nextCache.revalidatePath('/sitemap.xml');
+    }
+  } catch (pathErr) {
+    console.warn('revalidateExpertDirectoryPaths warning:', pathErr?.message || pathErr);
+  }
+}
+
+const PUBLIC_STATUS_TRANSITIONS = new Set(['approved', 'hidden', 'rejected']);
+
+/**
+ * Returns true only when saving/submitting an application can alter public pages:
+ * when prior status was 'approved', or status changed to/from 'approved', 'hidden', or 'rejected'.
+ */
+export function shouldRevalidateOnProfileSave(previousStatus, nextStatus) {
+  if (previousStatus === 'approved') return true;
+  if (previousStatus !== nextStatus) {
+    return (
+      PUBLIC_STATUS_TRANSITIONS.has(previousStatus) ||
+      PUBLIC_STATUS_TRANSITIONS.has(nextStatus)
+    );
+  }
+  return false;
+}
+
+/**
+ * Deterministically ranks candidates:
+ * (1) Result = default expert FIRST, then up to 3 community profiles (max 4 cards).
+ *     The default must never be dropped by the cap.
+ * (2) Buckets for community profiles matching skill:
+ *     bucket1 = any candidate location id equals the target id or has the same city name;
+ *     bucket2 = same country as any of their locations;
+ *     bucket3 = same skill anywhere (online-only goes here).
+ *     Inside each bucket: interviewedByOutlineDev first, then displayName, then slug.
+ * (3) If fewer than 3 community profiles match the skill, fill with other approved
+ *     profiles with the same role (any skill, interviewed first), dedupe by slug.
+ *     If still fewer than 3, show fewer. NEVER create fake profiles.
+ * (4) No target location -> skip buckets 1 and 2.
  */
 export function rankExperts({
   candidates = [],
+  fallbackCandidates = [],
   targetSkillId,
   targetLocationId,
   intent = 'mentor',
@@ -454,40 +703,78 @@ export function rankExperts({
     } else if (targetLocationId === 'online' || targetLocationId === 'remote') {
       targetCity = 'online';
       targetCountry = 'global';
+    } else {
+      targetCity = String(targetLocationId).toLowerCase();
     }
   }
-
-  // Filter candidates who have target skill, support this intent, and have role details
-  const eligible = candidates.filter((c) => {
-    if (!c) return false;
-    const roles = Array.isArray(c.roles) ? c.roles : [];
-    if (!roles.includes(intent)) return false;
-    const skillIds = Array.isArray(c.skillIds) ? c.skillIds : [];
-    if (!skillIds.includes(targetSkillId)) return false;
-    if (intent === 'mentor' && !c.mentor) return false;
-    if (intent === 'hire' && !c.hire) return false;
-    return true;
-  });
-
-  const bucket1 = []; // same city
-  const bucket2 = []; // same country
-  const bucket3 = []; // same skill anywhere
 
   const isPhysicalTarget =
     targetCity &&
     targetCity !== 'online' &&
     targetCity !== 'remote' &&
+    targetCountry &&
     targetCountry !== 'global' &&
     targetCountry !== 'local';
 
-  for (const c of eligible) {
-    const candCity = c.location?.name?.toLowerCase() || '';
-    const candCountry = c.location?.country?.toLowerCase() || '';
-    const candLocId = c.location?.id || '';
+  // Filter candidates who support target role and have required role details
+  const allPool = [...candidates, ...(fallbackCandidates || [])];
+  const eligibleForRole = allPool.filter((c) => {
+    if (!c) return false;
+    if (c.status === 'hidden' || c.status === 'rejected') return false;
+    if (defaultExpert?.slug && c.slug === defaultExpert.slug) return false;
+    const roles = Array.isArray(c.roles) ? c.roles : [];
+    if (!roles.includes(intent)) return false;
+    if (intent === 'mentor' && (!c.mentor || (!c.mentor.headline && !c.mentor.summary))) return false;
+    if (intent === 'hire' && (!c.hire || (!c.hire.headline && !c.hire.summary))) return false;
+    return true;
+  });
 
-    if (isPhysicalTarget && (candLocId === targetLocationId || (candCity && candCity === targetCity))) {
+  // Split into candidates matching target skill vs other skills
+  const skillMatches = eligibleForRole.filter((c) => {
+    const skillIds = Array.isArray(c.skillIds) ? c.skillIds : [];
+    return skillIds.includes(targetSkillId);
+  });
+
+  const otherSkillCandidates = eligibleForRole.filter((c) => {
+    const skillIds = Array.isArray(c.skillIds) ? c.skillIds : [];
+    return !skillIds.includes(targetSkillId);
+  });
+
+  const bucket1 = []; // target locationId or same city
+  const bucket2 = []; // same country
+  const bucket3 = []; // same skill anywhere (or all if no target location)
+
+  for (const c of skillMatches) {
+    if (!targetLocationId || !isPhysicalTarget) {
+      bucket3.push(c);
+      continue;
+    }
+
+    const candLocIds = getProfileLocationIds(c);
+    const candCities = [];
+    const candCountries = [];
+
+    if (Array.isArray(c.locations)) {
+      for (const loc of c.locations) {
+        if (loc.name) candCities.push(loc.name.toLowerCase());
+        if (loc.country) candCountries.push(loc.country.toLowerCase());
+      }
+    }
+    if (c.location) {
+      if (c.location.name) candCities.push(c.location.name.toLowerCase());
+      if (c.location.country) candCountries.push(c.location.country.toLowerCase());
+    }
+    for (const lid of candLocIds) {
+      const lObj = LOCATIONS.find((l) => l.id === lid);
+      if (lObj) {
+        if (lObj.name) candCities.push(lObj.name.toLowerCase());
+        if (lObj.country) candCountries.push(lObj.country.toLowerCase());
+      }
+    }
+
+    if (candLocIds.includes(targetLocationId) || (targetCity && candCities.includes(targetCity))) {
       bucket1.push(c);
-    } else if (isPhysicalTarget && candCountry && candCountry === targetCountry) {
+    } else if (targetCountry && candCountries.includes(targetCountry)) {
       bucket2.push(c);
     } else {
       bucket3.push(c);
@@ -496,16 +783,13 @@ export function rankExperts({
 
   // Deterministic tie-breaking sort inside each bucket
   const deterministicSort = (a, b) => {
-    // 1. Interviewed badge first
     const aInterviewed = Boolean(a.interviewedByOutlineDev || a.interviewedAt);
     const bInterviewed = Boolean(b.interviewedByOutlineDev || b.interviewedAt);
     if (aInterviewed !== bInterviewed) {
       return aInterviewed ? -1 : 1;
     }
-    // 2. Alphabetical display name
     const nameDiff = (a.displayName || '').localeCompare(b.displayName || '');
     if (nameDiff !== 0) return nameDiff;
-    // 3. Stable slug tiebreak
     return (a.slug || '').localeCompare(b.slug || '');
   };
 
@@ -513,25 +797,44 @@ export function rankExperts({
   bucket2.sort(deterministicSort);
   bucket3.sort(deterministicSort);
 
-  // Combine buckets 1-3 with deduplication
-  const combined = [];
+  // Up to 3 community profiles
+  const selectedCommunity = [];
   const seenSlugs = new Set();
+  if (defaultExpert?.slug) {
+    seenSlugs.add(defaultExpert.slug);
+  }
 
   for (const c of [...bucket1, ...bucket2, ...bucket3]) {
     if (c.slug && !seenSlugs.has(c.slug)) {
       seenSlugs.add(c.slug);
-      combined.push(c);
+      selectedCommunity.push(c);
+      if (selectedCommunity.length === 3) break;
     }
   }
 
-  // Fallback (4): always append default profile for site owner from app/lib/default-expert.js
-  if (defaultExpert && defaultExpert.slug && !seenSlugs.has(defaultExpert.slug)) {
-    combined.push(defaultExpert);
-    seenSlugs.add(defaultExpert.slug);
+  // If fewer than 3 community profiles match the skill, fill remaining slots with
+  // other approved profiles with the same role (any skill, interviewed first)
+  if (selectedCommunity.length < 3) {
+    otherSkillCandidates.sort(deterministicSort);
+    for (const c of otherSkillCandidates) {
+      if (selectedCommunity.length >= 3) break;
+      if (c.slug && !seenSlugs.has(c.slug)) {
+        seenSlugs.add(c.slug);
+        selectedCommunity.push(c);
+      }
+    }
   }
 
-  // Cap at 3 cards
-  return combined.slice(0, 3);
+  // Result: default expert FIRST, then up to 3 community profiles. Max 4 cards.
+  const result = [];
+  if (defaultExpert && defaultExpert.slug) {
+    result.push(defaultExpert);
+  }
+  for (const c of selectedCommunity) {
+    result.push(c);
+  }
+
+  return result;
 }
 
 /**
@@ -551,6 +854,9 @@ export async function getExpertsFor({ skillId, locationId, intent = 'mentor' }) 
       const dbConnect = dbConnectModule.default || dbConnectModule;
       await dbConnect();
 
+      const modelModule = await import('../models/MentorApplication.js');
+      const MentorApplication = modelModule.default || modelModule;
+
       const docs = await MentorApplication.find({
         status: { $nin: ['hidden', 'rejected'] },
         published: { $ne: null },
@@ -558,10 +864,25 @@ export async function getExpertsFor({ skillId, locationId, intent = 'mentor' }) 
         'published.skillIds': skillId,
       }).lean();
 
+      let fallbackDocs = [];
+      if (docs.length < 3) {
+        const matchingIds = docs.map((d) => d._id);
+        fallbackDocs = await MentorApplication.find({
+          status: { $nin: ['hidden', 'rejected'] },
+          published: { $ne: null },
+          roles: intent,
+          _id: { $nin: matchingIds },
+        })
+          .limit(6)
+          .lean();
+      }
+
       const publicCandidates = docs.map(toPublicProfile).filter(Boolean);
+      const publicFallback = fallbackDocs.map(toPublicProfile).filter(Boolean);
 
       return rankExperts({
         candidates: publicCandidates,
+        fallbackCandidates: publicFallback,
         targetSkillId: skillId,
         targetLocationId: locationId,
         intent,
@@ -578,6 +899,11 @@ export async function getExpertsFor({ skillId, locationId, intent = 'mentor' }) 
       });
     }
   };
+
+  // In development (NODE_ENV !== 'production') skip unstable_cache
+  if (process.env.NODE_ENV !== 'production') {
+    return await queryAndRank();
+  }
 
   // Attempt Next.js unstable_cache if available in this runtime
   try {

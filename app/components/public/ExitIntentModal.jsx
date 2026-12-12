@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import PhoneInput from 'react-phone-number-input';
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react';
 
 export default function ExitIntentModal() {
+    const pathname = usePathname();
     const [open, setOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
     const [formData, setFormData] = useState({ name: '', email: '', phone: '' });
@@ -27,8 +29,16 @@ export default function ExitIntentModal() {
     const [submitted, setSubmitted] = useState(false);
     const [error, setError] = useState('');
 
+    const suppressModal =
+        pathname?.startsWith('/join') ||
+        pathname?.startsWith('/login') ||
+        pathname?.startsWith('/register') ||
+        pathname?.startsWith('/admin') ||
+        pathname?.startsWith('/expert-dashboard');
+
     useEffect(() => {
         setMounted(true);
+        if (suppressModal) return;
 
         // Check if already shown in this session
         try {
@@ -65,7 +75,7 @@ export default function ExitIntentModal() {
             document.removeEventListener('mouseleave', handleMouseLeave);
             clearTimeout(mobileTimer);
         };
-    }, []);
+    }, [suppressModal]);
 
     const handleClose = () => {
         setOpen(false);
@@ -113,7 +123,7 @@ export default function ExitIntentModal() {
         }
     };
 
-    if (!mounted || !open) return null;
+    if (!mounted || !open || suppressModal) return null;
 
     return createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm font-sans">

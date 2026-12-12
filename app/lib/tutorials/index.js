@@ -86,8 +86,14 @@ import { privateJavaScriptTutorGuide } from './private-javascript-tutor-guide';
 import { vue3ClientProjectTutorialForFreelancers } from './vue-3-client-project-tutorial-for-freelancers';
 import { nextjs15ClientWebsiteTutorialForFreelancers } from './nextjs-15-client-website-tutorial-for-freelancers';
 import { angularClientDashboardTutorialForFreelancers } from './angular-client-dashboard-tutorial-for-freelancers';
+import { webpackInterviewQuestions } from './webpack-interview-questions';
+import { viteInterviewQuestions } from './vite-interview-questions';
+import { svelte5BestPractices } from './svelte-5-best-practices';
 
 const STATIC_TUTORIALS = [
+  svelte5BestPractices,
+  viteInterviewQuestions,
+  webpackInterviewQuestions,
   privateJavaScriptTutorGuide,
   vue3ClientProjectTutorialForFreelancers,
   nextjs15ClientWebsiteTutorialForFreelancers,

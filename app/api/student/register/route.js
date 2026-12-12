@@ -6,9 +6,22 @@ export async function POST(request) {
     try {
         const { name, email, password } = await request.json();
 
+        const cleanName = typeof name === 'string' ? name.trim() : '';
+        const rawEmail = typeof email === 'string' ? email.trim() : '';
+        const cleanEmail = rawEmail.toLowerCase();
+
+        if (!cleanName || !cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+            return NextResponse.json({ message: "Valid name and email are required." }, { status: 400 });
+        }
+        if (typeof password !== 'string' || password.length < 6) {
+            return NextResponse.json({ message: "Password must be at least 6 characters." }, { status: 400 });
+        }
+
         await connectDB();
 
-        const existingUser = await User.findOne({ email });
+        const existingUser = await User.findOne({
+            email: { $in: [...new Set([cleanEmail, rawEmail])] },
+        });
         if (existingUser) {
             return NextResponse.json({ message: "User with this email already exists." }, { status: 400 });
         }
@@ -19,8 +32,8 @@ export async function POST(request) {
 
         // Pass plain password; User model pre-save hook handles hashing
         await User.create({
-            name,
-            email,
+            name: cleanName,
+            email: cleanEmail,
             password,
             plan: 'pro_trial',
             trialEndsAt

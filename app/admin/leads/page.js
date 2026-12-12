@@ -141,7 +141,7 @@ export default function AdminLeadsPage() {
   combined.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-6 sm:p-10 font-sans">
+    <div className="min-h-screen bg-slate-950 text-slate-100 pt-36 sm:pt-40 px-6 sm:px-10 pb-10 font-sans">
       <div className="max-w-7xl mx-auto space-y-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">

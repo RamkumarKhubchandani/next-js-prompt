@@ -71,7 +71,7 @@ export default function AdminDashboard() {
     ];
 
     return (
-        <div className="min-h-screen bg-dark-900 text-white p-8">
+        <div className="min-h-screen bg-dark-900 text-white pt-36 sm:pt-40 px-8 pb-8">
             <div className="max-w-7xl mx-auto">
                 <div className="mb-12">
                     <h1 className="text-4xl font-bold mb-2 flex items-center gap-3">
