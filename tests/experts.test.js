@@ -1589,3 +1589,73 @@ describe('21. Expert Profile & Directory Path Revalidation (mocked next/cache)',
     assert.ok(pathCalls.some((c) => c.path === '/hire'));
   });
 });
+
+
+describe('22. Blog Sitemap Route (/blog-sitemap.xml)', () => {
+  let routeMod;
+
+  before(async () => {
+    const loaderCode = `
+      import fs from 'node:fs';
+      import path from 'node:path';
+      import { fileURLToPath, pathToFileURL } from 'node:url';
+
+      export async function resolve(specifier, context, nextResolve) {
+        if (context.parentURL && context.parentURL.includes('/app/')) {
+          if (specifier === '../mongodb' || specifier.endsWith('/app/lib/mongodb')) {
+            return { shortCircuit: true, url: 'mock-blog-db://connectDB' };
+          }
+          if (specifier === '../../models/Tutorial' || specifier.endsWith('/app/models/Tutorial')) {
+            return { shortCircuit: true, url: 'mock-blog-model://Tutorial' };
+          }
+          if (specifier.startsWith('.') && !specifier.endsWith('.js') && !specifier.endsWith('.json')) {
+            const parentFile = fileURLToPath(context.parentURL);
+            const candidate = path.resolve(path.dirname(parentFile), specifier + '.js');
+            if (fs.existsSync(candidate)) {
+              return { shortCircuit: true, url: pathToFileURL(candidate).href };
+            }
+          }
+        }
+        return nextResolve(specifier, context);
+      }
+
+      export async function load(url, context, nextLoad) {
+        if (url === 'mock-blog-db://connectDB') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export default async function connectDB() { return null; }',
+          };
+        }
+        if (url === 'mock-blog-model://Tutorial') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export default { find() { return { sort: async () => [] }; } };',
+          };
+        }
+        return nextLoad(url, context);
+      }
+    `;
+    register('data:text/javascript,' + encodeURIComponent(loaderCode));
+    routeMod = await import('../app/blog-sitemap.xml/route.js');
+  });
+
+  test('includes required blog post slugs in /blog-sitemap.xml output', async () => {
+    const res = await routeMod.GET();
+    assert.strictEqual(res.status, 200);
+    const xml = await res.text();
+
+    for (const slug of [
+      'webpack-interview-questions',
+      'vite-interview-questions',
+      'svelte-5-best-practices',
+      'nodejs-typescript-mongodb-rest-api-tutorial',
+    ]) {
+      assert.ok(
+        xml.includes(`<loc>https://www.outlinedev.com/blogs/${slug}</loc>`),
+        `Expected /blog-sitemap.xml to contain /blogs/${slug}`
+      );
+    }
+  });
+});
