@@ -154,7 +154,7 @@ npm install -D typescript tsx vitest supertest mongodb-memory-server @types/expr
   "include": ["src/**/*.ts"],
   "exclude": ["node_modules", "dist", "tests"]
 }</code></pre>
-      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-json">// package.json scripts section (with "type": "module")
+      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-json">// npm scripts snippet (full package.json is at the end of Section 14)
 "scripts": {
   "dev": "tsx watch src/server.ts",
   "build": "tsc",
@@ -168,22 +168,37 @@ npm install -D typescript tsx vitest supertest mongodb-memory-server @types/expr
         <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
           You do not need esoteric type gymnastics to build maintainable Node backends. Five practical TypeScript features cover 99% of day-to-day API development, and every single one shown here is directly used later in our services, models, and controllers. First, understand <strong>type aliases vs interfaces</strong>: use <code>interface</code> for object contracts that might be extended or merged (such as augmenting Express's <code>Request</code> interface), and use <code>type</code> aliases for unions, tuples, or Zod inferred types. Second, use <strong>literal unions</strong> like <code>'pending' | 'shipped' | 'delivered'</code> so impossible order statuses fail at compile time. Third, apply <strong>generics</strong> (<code>&lt;T&gt;</code>) on reusable response wrappers like <code>ApiSuccess&lt;T&gt;</code> so controllers preserve payload shapes without duplicating boilerplate interfaces. Fourth, author <strong>type predicates</strong> (<code>value is OrderStatus</code>) to narrow unknown JSON or query inputs into safe typed values. Fifth, reach for built-in <strong>utility types</strong>: <code>Partial&lt;T&gt;</code> makes fields optional for PATCH updates, <code>Pick&lt;T, K&gt;</code> extracts lean summaries, <code>Omit&lt;T, K&gt;</code> excludes server-generated IDs during creation, and <code>Record&lt;K, V&gt;</code> types lookup dictionaries cleanly.
         </p>
-        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-2 border border-slate-800"><code class="language-typescript">// src/types/common.ts — Five TS building blocks reused across this API
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-2 border border-slate-800"><code class="language-typescript">// src/types/common.ts
 export type OrderStatus = 'pending' | 'shipped' | 'delivered';
+
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
 
 export interface ApiSuccess&lt;T&gt; {
   success: true;
   data: T;
+  meta?: PaginationMeta;
 }
 
 export function isOrderStatus(value: unknown): value is OrderStatus {
   return value === 'pending' || value === 'shipped' || value === 'delivered';
 }
 
+export interface OrderPricingSummary {
+  subtotalCents: number;
+  taxCents: number;
+  discountCents: number;
+  totalCents: number;
+}
+
 export type CategoryCounts = Record&lt;string, number&gt;;
-export type EditableProductFields = Partial&lt;{ name: string; priceCents: number; stock: number }&gt;;
-export type PricingPreview = Pick&lt;{ subtotalCents: number; taxCents: number; totalCents: number }, 'subtotalCents' | 'totalCents'&gt;;
-export type ProductCreatePayload = Omit&lt;{ _id: string; name: string; priceCents: number }, '_id'&gt;;</code></pre>
+export type EditableProductFields = Partial&lt;{ name: string; priceCents: number; stock: number; category: string }&gt;;
+export type PricingPreview = Pick&lt;OrderPricingSummary, 'subtotalCents' | 'totalCents'&gt;;
+export type ProductCreatePayload = Omit&lt;{ _id: string; name: string; priceCents: number; stock: number }, '_id'&gt;;</code></pre>
       </div>
     </section>
 
@@ -352,7 +367,9 @@ productSchema.index({ name: 'text', description: 'text' });
 
 export type ProductDoc = InferSchemaType&lt;typeof productSchema&gt; &amp; { _id: mongoose.Types.ObjectId };
 export const ProductModel = mongoose.model('Product', productSchema);</code></pre>
-      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// src/models/user.model.ts &amp; src/models/order.model.ts
+      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// src/models/user.model.ts
+import mongoose, { Schema, type InferSchemaType } from 'mongoose';
+
 const userSchema = new Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 100 },
@@ -362,7 +379,14 @@ const userSchema = new Schema(
   },
   { timestamps: true }
 );
-export const UserModel = mongoose.model('User', userSchema);
+
+export type UserDoc = InferSchemaType&lt;typeof userSchema&gt; &amp; {
+  _id: mongoose.Types.ObjectId;
+};
+
+export const UserModel = mongoose.model('User', userSchema);</code></pre>
+      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// src/models/order.model.ts
+import mongoose, { Schema, type InferSchemaType } from 'mongoose';
 
 const orderItemSchema = new Schema(
   {
@@ -383,10 +407,20 @@ const orderSchema = new Schema(
     discountCents: { type: Number, required: true, min: 0, default: 0 },
     taxCents: { type: Number, required: true, min: 0 },
     totalCents: { type: Number, required: true, min: 0 },
-    status: { type: String, enum: ['pending', 'shipped', 'delivered'], default: 'pending', required: true },
+    status: {
+      type: String,
+      enum: ['pending', 'shipped', 'delivered'],
+      default: 'pending',
+      required: true,
+    },
   },
   { timestamps: true }
 );
+
+export type OrderDoc = InferSchemaType&lt;typeof orderSchema&gt; &amp; {
+  _id: mongoose.Types.ObjectId;
+};
+
 export const OrderModel = mongoose.model('Order', orderSchema);</code></pre>
     </section>
 
@@ -408,6 +442,19 @@ export const OrderModel = mongoose.model('Order', orderSchema);</code></pre>
         Pay attention to one subtle MongoDB detail when implementing keyword search via <code>$text</code>: MongoDB allows at most one text index per collection, so placing <code>{ name: 'text', description: 'text' }</code> together inside <code>productSchema</code> lets a single <code>?q=usb</code> filter match both product titles and descriptions efficiently. When building write endpoints for creating a product, also map MongoDB unique index violation errors cleanly—our global error handler automatically converts duplicate <code>slug</code> collisions (error code <code>11000</code>) into a clean <code>409 Conflict</code> response instead of exposing raw database stack traces.
       </p>
       <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// src/services/product.service.ts
+import mongoose from 'mongoose';
+import { ProductModel } from '../models/product.model.js';
+import { AppError } from '../utils/AppError.js';
+import type {
+  CreateProductInput,
+  ListProductsQuery,
+  UpdateProductInput,
+} from '../validators/product.schema.js';
+
+export async function createProduct(input: CreateProductInput) {
+  return ProductModel.create(input);
+}
+
 export async function listProducts(query: ListProductsQuery) {
   const countFilter: Record&lt;string, unknown&gt; = { isActive: true };
   if (query.category) countFilter.category = query.category;
@@ -580,6 +627,50 @@ export const listProductsQuerySchema = z.object({
 export type CreateProductInput = z.infer&lt;typeof createProductSchema&gt;['body'];
 export type UpdateProductInput = z.infer&lt;typeof updateProductSchema&gt;['body'];
 export type ListProductsQuery = z.infer&lt;typeof listProductsQuerySchema&gt;['query'];</code></pre>
+      <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
+        Define the companion Zod schemas for authentication credentials and order line items right alongside products so every router validates incoming bodies identically:
+      </p>
+      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// src/validators/auth.schema.ts
+import { z } from 'zod';
+
+export const registerSchema = z.object({
+  body: z.object({
+    name: z.string().trim().min(2).max(100),
+    email: z.email(),
+    password: z.string().min(8).max(128),
+  }),
+});
+
+export const loginSchema = z.object({
+  body: z.object({
+    email: z.email(),
+    password: z.string().min(1),
+  }),
+});
+
+export type RegisterInput = z.infer&lt;typeof registerSchema&gt;['body'];
+export type LoginInput = z.infer&lt;typeof loginSchema&gt;['body'];</code></pre>
+      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// src/validators/order.schema.ts
+import { z } from 'zod';
+
+const objectIdRegex = /^[a-fA-F0-9]{24}$/;
+
+export const createOrderSchema = z.object({
+  body: z.object({
+    items: z
+      .array(
+        z.object({
+          productId: z.string().regex(objectIdRegex, 'Invalid productId'),
+          qty: z.number().int().min(1).max(50),
+        })
+      )
+      .min(1)
+      .max(20),
+    couponCode: z.string().trim().toUpperCase().optional(),
+  }),
+});
+
+export type CreateOrderInput = z.infer&lt;typeof createOrderSchema&gt;['body'];</code></pre>
       <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// src/middleware/validate.ts
 import type { Request, Response, NextFunction } from 'express';
 import type { ZodTypeAny } from 'zod';
@@ -678,21 +769,33 @@ export async function loginUser(input: LoginInput) {
     user: { id: user._id.toString(), name: user.name, email: user.email, role: user.role },
   };
 }</code></pre>
-      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// src/middleware/auth.ts (requireAuth)
-export function requireAuth(req: Request, _res: Response, next: NextFunction): void {
-  const header = req.headers.authorization;
-  if (!header || !header.startsWith('Bearer ')) {
-    throw new AppError('Authentication required', 401, 'UNAUTHORIZED');
-  }
-  const token = header.slice(7).trim();
-  try {
-    const decoded = jwt.verify(token, env.JWT_SECRET) as { sub: string; email: string; role: UserRole };
-    req.user = { id: decoded.sub, email: decoded.email, role: decoded.role };
-    next();
-  } catch {
-    throw new AppError('Invalid or expired token', 401, 'INVALID_TOKEN');
-  }
+      <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
+        Expose registration and login HTTP handlers via thin Express controllers and wire them under <code>/api/auth</code> with Zod validation:
+      </p>
+      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// src/controllers/auth.controller.ts
+import type { Request, Response } from 'express';
+import { loginUser, registerUser } from '../services/auth.service.js';
+import { sendSuccess } from '../utils/response.js';
+
+export async function register(req: Request, res: Response): Promise&lt;void&gt; {
+  const result = await registerUser(req.body);
+  sendSuccess(res, result, 201);
+}
+
+export async function login(req: Request, res: Response): Promise&lt;void&gt; {
+  const result = await loginUser(req.body);
+  sendSuccess(res, result, 200);
 }</code></pre>
+      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// src/routes/auth.routes.ts
+import { Router } from 'express';
+import * as authController from '../controllers/auth.controller.js';
+import { validate } from '../middleware/validate.js';
+import { loginSchema, registerSchema } from '../validators/auth.schema.js';
+
+export const authRouter = Router();
+
+authRouter.post('/register', validate(registerSchema), authController.register);
+authRouter.post('/login', validate(loginSchema), authController.login);</code></pre>
     </section>
 
     <!-- 09 -->
@@ -707,9 +810,42 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction): v
         Writing <code>requireRole(...allowedRoles: UserRole[])</code> as a higher-order Express middleware keeps route definitions declarative and concise: <code>productRouter.post('/', requireAuth, requireRole('admin'), validate(createProductSchema), productController.create)</code>. Because <code>allowedRoles</code> uses the shared <code>UserRole</code> union type, passing misspelled role strings like <code>requireRole('superadmin')</code> immediately triggers a TypeScript compile error rather than failing silently in production. Note that for administrative security in long-lived token systems where admins could be demoted mid-session, you can augment <code>requireAuth</code> or high-risk endpoints with a lightweight <code>UserModel.exists({ _id: req.user.id, role: 'admin' })</code> check against MongoDB.
       </p>
       <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
-        Always pair role-based guards cleanly with resource-ownership scoping on user-owned data. Admin role guards restrict store-wide catalog writes to staff accounts, whereas customer routes like <code>GET /api/orders/mine</code> inspect <code>req.user.id</code> directly inside the controller and service query filter (<code>OrderModel.find({ userId })</code>) rather than trusting a <code>?userId=</code> query parameter sent by the client. Enforcing ownership directly from the verified JWT's <code>sub</code> claim stops Insecure Direct Object Reference (IDOR) vulnerabilities where a signed-in user swaps someone else's ObjectId into a URL to read private purchase history.
+        Always pair role-based guards cleanly with resource-ownership scoping on user-owned data. Admin role guards restrict store-wide catalog writes to staff accounts, whereas customer routes like <code>GET /api/orders/mine</code> inspect <code>req.user.id</code> directly inside the controller and service query filter (<code>OrderModel.find({ userId })</code>) rather than trusting a <code>?userId=</code> query parameter sent by the client. Enforcing ownership directly from the verified JWT's <code>sub</code> claim stops Insecure Direct Object Reference (IDOR) vulnerabilities where a signed-in user swaps someone else's ObjectId into a URL to read private purchase history. Both <code>requireAuth</code> and <code>requireRole</code> live together in <code>src/middleware/auth.ts</code>:
       </p>
-      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// src/middleware/auth.ts (requireRole)
+      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// src/middleware/auth.ts
+import type { Request, Response, NextFunction } from 'express';
+import jwt from 'jsonwebtoken';
+import { env } from '../config/env.js';
+import { AppError } from '../utils/AppError.js';
+import type { AuthUser, UserRole } from '../types/express.js';
+
+interface JwtPayload extends jwt.JwtPayload {
+  sub: string;
+  email: string;
+  role: UserRole;
+}
+
+export function requireAuth(req: Request, _res: Response, next: NextFunction): void {
+  const header = req.headers.authorization;
+  if (!header || !header.startsWith('Bearer ')) {
+    throw new AppError('Authentication required', 401, 'UNAUTHORIZED');
+  }
+
+  const token = header.slice(7).trim();
+  try {
+    const decoded = jwt.verify(token, env.JWT_SECRET) as JwtPayload;
+    const authUser: AuthUser = {
+      id: decoded.sub,
+      email: decoded.email,
+      role: decoded.role,
+    };
+    req.user = authUser;
+    next();
+  } catch {
+    throw new AppError('Invalid or expired token', 401, 'INVALID_TOKEN');
+  }
+}
+
 export function requireRole(...allowedRoles: UserRole[]) {
   return (req: Request, _res: Response, next: NextFunction): void =&gt; {
     if (!req.user) {
@@ -741,6 +877,12 @@ export function requireRole(...allowedRoles: UserRole[]) {
         Notice one more protective invariant inside <code>placeOrder</code>: our API never accepts product names, unit prices, discounts, or tax amounts from the client's HTTP payload! Instead, clients send only product IDs, desired integer quantities, and an optional promotional code string. Because <code>findOneAndUpdate</code> returns the authoritative catalog document directly from MongoDB, every order snapshots verified server prices (<code>updated.priceCents</code>) and product names at transaction time—making price-tampering attacks impossible while ensuring historical receipts remain accurate even if an administrator later edits product pricing.
       </p>
       <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// src/services/order.service.ts
+import mongoose from 'mongoose';
+import { OrderModel } from '../models/order.model.js';
+import { ProductModel } from '../models/product.model.js';
+import { AppError } from '../utils/AppError.js';
+import type { CreateOrderInput } from '../validators/order.schema.js';
+
 const TAX_RATE_BPS = 825; // 8.25% expressed cleanly in integer basis points
 const COUPONS_PCT: Record&lt;string, number&gt; = { WELCOME10: 10 };
 
@@ -804,6 +946,32 @@ export async function placeOrderWithTransaction(userId: string, input: CreateOrd
     await session.endSession();
   }
 }</code></pre>
+      <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
+        Connect checkout execution to authenticated HTTP callers using <code>src/controllers/order.controller.ts</code> and <code>src/routes/order.routes.ts</code> so every order binds strictly to the verified <code>req.user.id</code>:
+      </p>
+      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// src/controllers/order.controller.ts
+import type { Request, Response } from 'express';
+import { placeOrderAtomic } from '../services/order.service.js';
+import { sendSuccess } from '../utils/response.js';
+import { AppError } from '../utils/AppError.js';
+
+export async function create(req: Request, res: Response): Promise&lt;void&gt; {
+  if (!req.user) {
+    throw new AppError('Authentication required', 401, 'UNAUTHORIZED');
+  }
+  const order = await placeOrderAtomic(req.user.id, req.body);
+  sendSuccess(res, order, 201);
+}</code></pre>
+      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// src/routes/order.routes.ts
+import { Router } from 'express';
+import * as orderController from '../controllers/order.controller.js';
+import { requireAuth } from '../middleware/auth.js';
+import { validate } from '../middleware/validate.js';
+import { createOrderSchema } from '../validators/order.schema.js';
+
+export const orderRouter = Router();
+
+orderRouter.post('/', requireAuth, validate(createOrderSchema), orderController.create);</code></pre>
     </section>
 
     <!-- 11 -->
@@ -864,7 +1032,7 @@ export function sendPaginated&lt;T&gt;(res: Response, data: T[], meta: Paginatio
       <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
         Look carefully at what our four verified integration specs assert in <code>tests/api.test.ts</code>: the health check reports MongoDB connectivity accurately; customer registration issues a JWT while stripping <code>passwordHash</code> from responses and blocks duplicate emails with <code>409</code>; invalid logins return uniform <code>401</code> messages; protected routes reject anonymous callers with <code>401</code> and block non-admin customers from product creation with <code>403</code>; malformed payloads return <code>400 VALIDATION_ERROR</code>; integer coupon and tax pricing compute cleanly; and firing two simultaneous checkout requests via <code>Promise.all</code> when <code>stock: 1</code> results in one <code>201</code> success and one <code>409 OUT_OF_STOCK</code> failure with final stock remaining exactly <code>0</code>.
       </p>
-      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// tests/api.test.ts (verified 4/4 passing in Vitest 5.1.2)
+      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// tests/api.test.ts
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { MongoMemoryServer } from 'mongodb-memory-server';
@@ -889,7 +1057,11 @@ afterAll(async () =&gt; {
 });
 
 beforeEach(async () =&gt; {
-  await Promise.all([ProductModel.deleteMany({}), UserModel.deleteMany({}), OrderModel.deleteMany({})]);
+  await Promise.all([
+    ProductModel.deleteMany({}),
+    UserModel.deleteMany({}),
+    OrderModel.deleteMany({}),
+  ]);
 });
 
 describe('E-Commerce REST API Integration Suite', () =&gt; {
@@ -905,7 +1077,9 @@ describe('E-Commerce REST API Integration Suite', () =&gt; {
       email: 'aarav@example.com',
       password: 'Password123!',
     });
+
     expect(reg.status).toBe(201);
+    expect(reg.body.data.token).toBeTypeOf('string');
     expect(reg.body.data.user.passwordHash).toBeUndefined();
 
     const dup = await request(app).post('/api/auth/register').send({
@@ -915,49 +1089,114 @@ describe('E-Commerce REST API Integration Suite', () =&gt; {
     });
     expect(dup.status).toBe(409);
 
-    const badLogin = await request(app).post('/api/auth/login').send({ email: 'nobody@example.com', password: 'wrong' });
+    const login = await request(app).post('/api/auth/login').send({
+      email: 'aarav@example.com',
+      password: 'Password123!',
+    });
+    expect(login.status).toBe(200);
+
+    const badLogin = await request(app).post('/api/auth/login').send({
+      email: 'nobody@example.com',
+      password: 'wrong',
+    });
     expect(badLogin.status).toBe(401);
     expect(badLogin.body.error.message).toBe('Invalid email or password');
   });
 
-  it('blocks unauthenticated orders (401) and non-admin product writes (403)', async () =&gt; {
-    expect((await request(app).post('/api/orders').send({ items: [] })).status).toBe(401);
+  it('blocks unauthenticated orders with 401 and blocks non-admin product writes with 403', async () =&gt; {
+    const noAuth = await request(app).post('/api/orders').send({ items: [] });
+    expect(noAuth.status).toBe(401);
 
-    const reg = await request(app).post('/api/auth/register').send({ name: 'Customer', email: 'c@example.com', password: 'Password123!' });
+    const reg = await request(app).post('/api/auth/register').send({
+      name: 'Customer User',
+      email: 'customer@example.com',
+      password: 'Password123!',
+    });
+    const customerToken = reg.body.data.token;
+
     const forbidden = await request(app)
       .post('/api/products')
-      .set('Authorization', \`Bearer \${reg.body.data.token}\`)
-      .send({ name: 'Keyboard', slug: 'keyboard', description: 'Aluminum wireless board', category: 'gear', priceCents: 12900, stock: 5 });
+      .set('Authorization', \`Bearer \${customerToken}\`)
+      .send({
+        name: 'Mechanical Keyboard',
+        slug: 'mechanical-keyboard',
+        description: 'Compact aluminum wireless mechanical keyboard.',
+        category: 'peripherals',
+        priceCents: 12900,
+        stock: 10,
+      });
+
     expect(forbidden.status).toBe(403);
   });
 
-  it('enforces Zod validation (400), integer totals, and atomic out-of-stock race protection (409)', async () =&gt; {
+  it('handles product CRUD, filtering/sorting/pagination, Zod failures (400), and atomic stock race protection (409)', async () =&gt; {
     const passwordHash = await bcrypt.hash('AdminPass123!', 10);
-    await UserModel.create({ name: 'Admin', email: 'admin@example.com', passwordHash, role: 'admin' });
-    const login = await request(app).post('/api/auth/login').send({ email: 'admin@example.com', password: 'AdminPass123!' });
-    const adminToken = login.body.data.token;
-
-    expect((await request(app).post('/api/products').set('Authorization', \`Bearer \${adminToken}\`).send({ name: 'X' })).status).toBe(400);
-
-    const created = await request(app).post('/api/products').set('Authorization', \`Bearer \${adminToken}\`).send({
-      name: '4K USB-C Monitor',
-      slug: 'usb-c-monitor',
-      description: '27-inch IPS matte display for engineering workstations.',
-      category: 'monitors',
-      priceCents: 39900,
-      stock: 3,
+    await UserModel.create({
+      name: 'Admin User',
+      email: 'admin@example.com',
+      passwordHash,
+      role: 'admin',
     });
+
+    const adminLogin = await request(app).post('/api/auth/login').send({
+      email: 'admin@example.com',
+      password: 'AdminPass123!',
+    });
+    const adminToken = adminLogin.body.data.token;
+
+    const badValidation = await request(app)
+      .post('/api/products')
+      .set('Authorization', \`Bearer \${adminToken}\`)
+      .send({ name: 'X' });
+    expect(badValidation.status).toBe(400);
+    expect(badValidation.body.error.code).toBe('VALIDATION_ERROR');
+
+    const created = await request(app)
+      .post('/api/products')
+      .set('Authorization', \`Bearer \${adminToken}\`)
+      .send({
+        name: '4K USB-C Monitor',
+        slug: 'usb-c-monitor',
+        description: '27-inch IPS matte display for engineering workstations.',
+        category: 'monitors',
+        priceCents: 39900,
+        stock: 3,
+      });
+    expect(created.status).toBe(201);
     const productId = created.body.data._id;
 
-    const orderOk = await request(app).post('/api/orders').set('Authorization', \`Bearer \${adminToken}\`).send({ items: [{ productId, qty: 2 }], couponCode: 'WELCOME10' });
+    const listRes = await request(app).get('/api/products?category=monitors&amp;sort=price_asc&amp;page=1&amp;limit=5');
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.data).toHaveLength(1);
+    expect(listRes.body.meta.total).toBe(1);
+
+    const orderOk = await request(app)
+      .post('/api/orders')
+      .set('Authorization', \`Bearer \${adminToken}\`)
+      .send({ items: [{ productId, qty: 2 }], couponCode: 'WELCOME10' });
     expect(orderOk.status).toBe(201);
+    expect(orderOk.body.data.subtotalCents).toBe(79800);
+    expect(orderOk.body.data.discountCents).toBe(7980);
+    expect(orderOk.body.data.taxCents).toBe(5925);
     expect(orderOk.body.data.totalCents).toBe(77745);
 
+    // Concurrent race test: stock is now 1; two parallel qty=1 requests -&gt; exactly 1 succeeds (201), 1 gets 409
     const [raceA, raceB] = await Promise.all([
-      request(app).post('/api/orders').set('Authorization', \`Bearer \${adminToken}\`).send({ items: [{ productId, qty: 1 }] }),
-      request(app).post('/api/orders').set('Authorization', \`Bearer \${adminToken}\`).send({ items: [{ productId, qty: 1 }] }),
+      request(app)
+        .post('/api/orders')
+        .set('Authorization', \`Bearer \${adminToken}\`)
+        .send({ items: [{ productId, qty: 1 }] }),
+      request(app)
+        .post('/api/orders')
+        .set('Authorization', \`Bearer \${adminToken}\`)
+        .send({ items: [{ productId, qty: 1 }] }),
     ]);
-    expect([raceA.status, raceB.status].sort()).toEqual([201, 409]);
+
+    const statuses = [raceA.status, raceB.status].sort();
+    expect(statuses).toEqual([201, 409]);
+
+    const updatedProduct = await ProductModel.findById(productId).lean();
+    expect(updatedProduct?.stock).toBe(0);
   });
 });</code></pre>
     </section>
@@ -1065,7 +1304,7 @@ throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');</co
       <p class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
         Understand why the shutdown sequence inside <code>src/server.ts</code> calls <code>server.close(...)</code> first and disconnects Mongoose inside its completion callback rather than closing the database connection immediately on <code>SIGTERM</code>. When Kubernetes, Docker, or PM2 deploys a new release, orchestrators send <code>SIGTERM</code> while existing HTTP checkout transactions may still be executing database writes. Stopping new socket accepts via <code>server.close</code> lets every active response flush cleanly before tearing down MongoDB connection pools—preventing half-written orders or abrupt client 502 errors during zero-downtime rolling deployments. Always run security and environment checks against your staging container before cutting production traffic over.
       </p>
-      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// src/config/env.ts — Fail-fast startup environment validation with Zod
+      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// src/config/env.ts
 import 'dotenv/config';
 import { z } from 'zod';
 
@@ -1088,23 +1327,31 @@ export const env = {
   ...parsed.data,
   corsOriginList: parsed.data.CORS_ORIGINS.split(',').map((o) =&gt; o.trim()).filter(Boolean),
 };</code></pre>
-      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// src/server.ts &amp; src/routes/health.routes.ts
+      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// src/routes/health.routes.ts
 import { Router } from 'express';
 import mongoose from 'mongoose';
+
+export const healthRouter = Router();
+
+healthRouter.get('/', (_req, res) =&gt; {
+  const dbReady = mongoose.connection.readyState === 1;
+  res.status(dbReady ? 200 : 503).json({
+    ok: dbReady,
+    uptimeSeconds: Math.round(process.uptime()),
+  });
+});</code></pre>
+      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-typescript">// src/server.ts
 import { createApp } from './app.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { env } from './config/env.js';
 
-export const healthRouter = Router();
-healthRouter.get('/', (_req, res) =&gt; {
-  const dbReady = mongoose.connection.readyState === 1;
-  res.status(dbReady ? 200 : 503).json({ ok: dbReady, uptimeSeconds: Math.round(process.uptime()) });
-});
+const app = createApp();
 
 async function bootstrap() {
   await connectDB(env.MONGODB_URI);
-  const app = createApp();
-  const server = app.listen(env.PORT, () =&gt; console.info(\`API listening on http://localhost:\${env.PORT}\`));
+  const server = app.listen(env.PORT, () =&gt; {
+    console.info(\`API listening on http://localhost:\${env.PORT}\`);
+  });
 
   const shutdown = async (signal: string) =&gt; {
     console.info(\`Received \${signal}, shutting down gracefully...\`);
@@ -1116,6 +1363,55 @@ async function bootstrap() {
 
   process.on('SIGTERM', () =&gt; void shutdown('SIGTERM'));
   process.on('SIGINT', () =&gt; void shutdown('SIGINT'));
+}
+
+bootstrap().catch((err) =&gt; {
+  console.error('Failed to start server:', err);
+  process.exit(1);
+});</code></pre>
+      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-bash"># .env.example
+NODE_ENV=development
+PORT=4000
+MONGODB_URI=mongodb://127.0.0.1:27017/ecommerce_ts
+JWT_SECRET=replace-with-at-least-32-random-characters
+JWT_EXPIRES_IN=7d
+CORS_ORIGINS=http://localhost:3000,http://localhost:5173</code></pre>
+      <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono my-3 border border-slate-800"><code class="language-json">// package.json
+{
+  "name": "ecommerce-api-lab",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^26.6.12",
+    "@types/supertest": "^7.2.1",
+    "mongodb-memory-server": "^12.0.0",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
 }</code></pre>
     </section>
 
