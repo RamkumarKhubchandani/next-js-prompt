@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
+import { isExitIntentAllowed } from '../../lib/exit-intent-paths';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import PhoneInput from 'react-phone-number-input';
@@ -29,16 +30,14 @@ export default function ExitIntentModal() {
     const [submitted, setSubmitted] = useState(false);
     const [error, setError] = useState('');
 
-    const suppressModal =
-        pathname?.startsWith('/join') ||
-        pathname?.startsWith('/login') ||
-        pathname?.startsWith('/register') ||
-        pathname?.startsWith('/admin') ||
-        pathname?.startsWith('/expert-dashboard');
+    const suppressModal = !isExitIntentAllowed(pathname);
 
     useEffect(() => {
         setMounted(true);
-        if (suppressModal) return;
+        if (suppressModal) {
+            setOpen(false);
+            return;
+        }
 
         // Check if already shown in this session
         try {

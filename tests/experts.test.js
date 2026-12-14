@@ -1882,3 +1882,48 @@ describe('23. /training Pages, Metadata, JSON-LD, Reviews & Sitemap Coverage', (
     assert.ok(urlSet.has('https://www.outlinedev.com/mentors/react-mentors-in-london'));
   });
 });
+
+
+describe('24. ExitIntentModal Route Allow-List (isExitIntentAllowed)', () => {
+  let isExitIntentAllowed;
+
+  before(async () => {
+    ({ isExitIntentAllowed } = await import('../app/lib/exit-intent-paths.js'));
+  });
+
+  test('allows only root, /mentorship, /job-support, and /mentors/<slug> (trailing-slash safe)', () => {
+    for (const allowed of [
+      '/',
+      '/mentorship',
+      '/mentorship/',
+      '/job-support',
+      '/job-support/',
+      '/mentors/react-mentors-in-pune',
+      '/mentors/react-mentors-in-pune/',
+    ]) {
+      assert.strictEqual(isExitIntentAllowed(allowed), true, `Expected allowed: ${allowed}`);
+    }
+  });
+
+  test('blocks non-landing pages, bare /mentors, null, and empty string', () => {
+    for (const blocked of [
+      '/hire/nextjs-developer',
+      '/training',
+      '/training/react-training',
+      '/full-stack-live-course',
+      '/blogs/anything',
+      '/events',
+      '/join',
+      '/login',
+      '/admin',
+      '/expert-dashboard',
+      '/mentors',
+      '/mentors/',
+      null,
+      undefined,
+      '',
+    ]) {
+      assert.strictEqual(isExitIntentAllowed(blocked), false, `Expected blocked: ${String(blocked)}`);
+    }
+  });
+});
