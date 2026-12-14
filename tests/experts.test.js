@@ -1927,3 +1927,252 @@ describe('24. ExitIntentModal Route Allow-List (isExitIntentAllowed)', () => {
     }
   });
 });
+
+
+describe('25. Default Expert Matching, Empty DB, Cap=4 & Error Fallback', () => {
+  let expertsMod;
+  let defaultExpertMod;
+  let matchedExpertsMod;
+
+  before(async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const loaderCode = `
+      import fs from 'node:fs';
+      import path from 'node:path';
+      import { createRequire } from 'node:module';
+      import { fileURLToPath, pathToFileURL } from 'node:url';
+
+      const rootDir = process.cwd();
+      const require = createRequire(pathToFileURL(path.join(rootDir, 'package.json')).href);
+      const Babel = require('@babel/standalone');
+
+      export async function resolve(specifier, context, nextResolve) {
+        if (context.parentURL && context.parentURL.endsWith('/app/lib/experts.js')) {
+          if (specifier === './mongodb.js') {
+            return { shortCircuit: true, url: 'mock-default-expert://mongodb' };
+          }
+          if (specifier === '../models/MentorApplication.js') {
+            return { shortCircuit: true, url: 'mock-default-expert://mentorapp' };
+          }
+        }
+        if (context.parentURL && context.parentURL.endsWith('/MatchedExpertsSection.js')) {
+          if (specifier === 'next/link') {
+            return { shortCircuit: true, url: 'mock-default-expert://next-link' };
+          }
+          if (specifier === 'lucide-react') {
+            return { shortCircuit: true, url: 'mock-default-expert://lucide' };
+          }
+        }
+        return nextResolve(specifier, context);
+      }
+
+      export async function load(url, context, nextLoad) {
+        if (url === 'mock-default-expert://mongodb') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export default async function dbConnect() { return globalThis.__mockExpertsDb?.connect?.(); }',
+          };
+        }
+        if (url === 'mock-default-expert://mentorapp') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: \`
+              export default {
+                find(query) {
+                  let limitCount = null;
+                  const chain = {
+                    limit(n) { limitCount = n; return chain; },
+                    async lean() {
+                      const rows = await globalThis.__mockExpertsDb?.find?.(query);
+                      if (!Array.isArray(rows)) return [];
+                      return limitCount != null ? rows.slice(0, limitCount) : rows;
+                    },
+                  };
+                  return chain;
+                },
+              };
+            \`,
+          };
+        }
+        if (url === 'mock-default-expert://next-link') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export default function Link({ children, ...rest }) { return null; }',
+          };
+        }
+        if (url === 'mock-default-expert://lucide') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export const ShieldCheck = () => null; export const MapPin = () => null; export const ArrowRight = () => null;',
+          };
+        }
+        if (url.startsWith('file:') && url.endsWith('/MatchedExpertsSection.js')) {
+          const src = fs.readFileSync(fileURLToPath(url), 'utf8');
+          const out = Babel.transform(src, { presets: [['react', { runtime: 'automatic' }]] });
+          return { shortCircuit: true, format: 'module', source: out.code };
+        }
+        return nextLoad(url, context);
+      }
+    `;
+    register('data:text/javascript,' + encodeURIComponent(loaderCode));
+    expertsMod = await import('../app/lib/experts.js');
+    defaultExpertMod = await import('../app/lib/default-expert.js');
+    matchedExpertsMod = await import('../app/components/experts/MatchedExpertsSection.js');
+  });
+
+  after(() => {
+    delete globalThis.__mockExpertsDb;
+  });
+
+  test('flag off: MatchedExpertsSection returns null and getExpertsFor returns []', async () => {
+    const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
+    process.env.EXPERTS_MATCHING_ENABLED = 'false';
+
+    try {
+      const pairs = [
+        ['react', 'pune'],
+        ['playwright', 'online'],
+        ['nodejs', 'noida'],
+      ];
+      const MatchedExpertsSection = matchedExpertsMod.default;
+      for (const [skillId, locationId] of pairs) {
+        const res = await MatchedExpertsSection({ skillId, locationId, intent: 'mentor' });
+        assert.strictEqual(res, null);
+        const list = await expertsMod.getExpertsFor({ skillId, locationId, intent: 'mentor' });
+        assert.deepStrictEqual(list, []);
+      }
+    } finally {
+      if (prevFlag === undefined) delete process.env.EXPERTS_MATCHING_ENABLED;
+      else process.env.EXPERTS_MATCHING_ENABLED = prevFlag;
+    }
+  });
+
+  test('flag on with empty DB: getExpertsFor returns only default expert', async () => {
+    const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
+    const prevNodeEnv = process.env.NODE_ENV;
+    process.env.EXPERTS_MATCHING_ENABLED = 'true';
+    process.env.NODE_ENV = 'development';
+    globalThis.__mockExpertsDb = {
+      connect: async () => ({}),
+      find: async () => [],
+    };
+
+    try {
+      for (const [skillId, locationId] of [
+        ['react', 'pune'],
+        ['playwright', 'online'],
+        ['nodejs', 'noida'],
+      ]) {
+        const result = await expertsMod.getExpertsFor({ skillId, locationId, intent: 'mentor' });
+        assert.strictEqual(result.length, 1);
+        assert.strictEqual(result[0].slug, 'ramkumar-khubchandani');
+      }
+    } finally {
+      delete globalThis.__mockExpertsDb;
+      if (prevFlag === undefined) delete process.env.EXPERTS_MATCHING_ENABLED;
+      else process.env.EXPERTS_MATCHING_ENABLED = prevFlag;
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+    }
+  });
+
+  test('flag on with 5 mock community experts: max 4 returned, default first, no duplicate slugs', async () => {
+    const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
+    const prevNodeEnv = process.env.NODE_ENV;
+    process.env.EXPERTS_MATCHING_ENABLED = 'true';
+    process.env.NODE_ENV = 'development';
+
+    const makeMockDoc = (slug, displayName) => ({
+      slug,
+      displayName,
+      photoUrl: '',
+      status: 'approved',
+      roles: ['mentor', 'hire'],
+      published: {
+        location: { id: 'pune', name: 'Pune', country: 'India' },
+        locations: [{ id: 'pune', name: 'Pune', country: 'India' }],
+        skillIds: ['react', 'playwright', 'nodejs'],
+        mentor: { headline: 'Mentor', summary: 'Summary text', rate: 35 },
+      },
+    });
+
+    const fiveCommunityDocs = [
+      makeMockDoc('ramkumar-khubchandani', 'Ramkumar Duplicate'),
+      makeMockDoc('expert-one', 'Expert One'),
+      makeMockDoc('expert-two', 'Expert Two'),
+      makeMockDoc('expert-three', 'Expert Three'),
+      makeMockDoc('expert-four', 'Expert Four'),
+      makeMockDoc('expert-five', 'Expert Five'),
+    ];
+
+    globalThis.__mockExpertsDb = {
+      connect: async () => ({}),
+      find: async (query) => (query._id ? [] : fiveCommunityDocs),
+    };
+
+    try {
+      const result = await expertsMod.getExpertsFor({
+        skillId: 'react',
+        locationId: 'pune',
+        intent: 'mentor',
+      });
+      assert.strictEqual(result.length, 4);
+      assert.strictEqual(result[0].slug, 'ramkumar-khubchandani');
+      const slugs = result.map((e) => e.slug);
+      assert.strictEqual(new Set(slugs).size, 4);
+    } finally {
+      delete globalThis.__mockExpertsDb;
+      if (prevFlag === undefined) delete process.env.EXPERTS_MATCHING_ENABLED;
+      else process.env.EXPERTS_MATCHING_ENABLED = prevFlag;
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+    }
+  });
+
+  test('flag on when DB throws: returns [defaultExpert] without crashing', async () => {
+    const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
+    const prevNodeEnv = process.env.NODE_ENV;
+    process.env.EXPERTS_MATCHING_ENABLED = 'true';
+    process.env.NODE_ENV = 'development';
+    globalThis.__mockExpertsDb = {
+      connect: async () => {
+        throw new Error('Simulated connection failure');
+      },
+      find: async () => {
+        throw new Error('Simulated query failure');
+      },
+    };
+
+    try {
+      const result = await expertsMod.getExpertsFor({
+        skillId: 'react',
+        locationId: 'pune',
+        intent: 'mentor',
+      });
+      assert.strictEqual(result.length, 1);
+      assert.strictEqual(result[0].slug, 'ramkumar-khubchandani');
+    } finally {
+      delete globalThis.__mockExpertsDb;
+      if (prevFlag === undefined) delete process.env.EXPERTS_MATCHING_ENABLED;
+      else process.env.EXPERTS_MATCHING_ENABLED = prevFlag;
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+    }
+  });
+
+  test('DEFAULT_EXPERT.photoUrl is non-empty and local path exists under public/ if starting with /', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const { photoUrl } = defaultExpertMod.DEFAULT_EXPERT;
+    assert.ok(typeof photoUrl === 'string' && photoUrl.trim().length > 0);
+    if (photoUrl.startsWith('/')) {
+      const fullPath = path.join(process.cwd(), 'public', photoUrl.slice(1));
+      assert.ok(fs.existsSync(fullPath), `Missing local photo file at ${fullPath}`);
+    }
+  });
+});

@@ -132,3 +132,29 @@ Tick each item to verify the complete join and matching lifecycle:
 - [ ] **8. Light Theme Default**
   - Verify `/join` and `/expert-dashboard` load in light mode by default.
   - Confirm high contrast for all text, pills, cards, inputs, and error states.
+
+
+---
+
+## Default expert check
+
+- [ ] **Environment & Database Guard (`.env.local`)**
+  - Confirm `EXPERTS_MATCHING_ENABLED=true` is set in `.env.local` for local verification.
+  - Confirm `MONGODB_URI` points to a local or Atlas **test** database (the database URI must contain `test`).
+  - Verify empty-DB fallback first (before running the seed script, or right after `--clean`): only the static default card (`Ramkumar Khubchandani`) renders cleanly.
+
+- [ ] **Start Dev Server & Inspect Card #1 Across 6 Routes (`npm run dev`)**
+  - Visit `/mentors/react-mentors-in-pune` → confirm card #1 is `Ramkumar Khubchandani` with photo.
+  - Visit `/mentors/playwright-mentors-in-online` → confirm card #1 is `Ramkumar Khubchandani` with photo.
+  - Visit `/mentors/nodejs-interview-help-in-noida` → confirm card #1 is `Ramkumar Khubchandani` with photo.
+  - Visit `/hire/nextjs-developer` → confirm `"Available Freelance Engineers & Consultants"` section renders with `Ramkumar Khubchandani` (`Starting $30/hr`) as card #1.
+  - Visit `/training/playwright-typescript-training` → confirm card #1 is `Ramkumar Khubchandani` with photo.
+  - Visit `/training/react-training` → confirm card #1 is `Ramkumar Khubchandani` with photo.
+
+- [ ] **Seeded vs Cleaned Verification (`scripts/seed-test-experts.mjs`)**
+  - Run `node scripts/seed-test-experts.mjs` and reload `/mentors/react-mentors-in-pune`: confirm `Ramkumar Khubchandani` appears first, followed by up to 3 seeded mentors (max 4 cards total, no duplicate slugs).
+  - Run `node scripts/seed-test-experts.mjs --clean`, reload the routes, and confirm `Ramkumar Khubchandani` alone appears cleanly (max 1 card when no community experts exist).
+
+- [ ] **Feature Flag Off Verification (`EXPERTS_MATCHING_ENABLED=false`)**
+  - Set `EXPERTS_MATCHING_ENABLED=false` in `.env.local` and restart the server.
+  - Confirm none of those 6 routes render the matched experts / freelance engineers section (`MatchedExpertsSection` returns `null`).
