@@ -15,7 +15,8 @@ export default function WhatsAppWidget() {
         pathname?.startsWith('/login') ||
         pathname?.startsWith('/register') ||
         pathname?.startsWith('/admin') ||
-        pathname?.startsWith('/expert-dashboard');
+        pathname?.startsWith('/expert-dashboard') ||
+        pathname?.startsWith('/training/');
 
     useEffect(() => {
         if (hiddenOnFormRoute) return;

@@ -200,21 +200,6 @@ export default function TrainingEnquiryForm({ program }) {
         </div>
         <div>
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-            Skill Track
-          </label>
-          <input
-            type="text"
-            name="skill"
-            value={form.skill}
-            onChange={handleChange}
-            className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-dark-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-primary"
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
             Preferred Format
           </label>
           <select
@@ -228,7 +213,22 @@ export default function TrainingEnquiryForm({ program }) {
             <option value="not sure">Not sure yet</option>
           </select>
         </div>
-        <div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="sm:col-span-2">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            Skill Track
+          </label>
+          <input
+            type="text"
+            name="skill"
+            value={form.skill}
+            onChange={handleChange}
+            className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-dark-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-primary"
+          />
+        </div>
+        <div className="sm:col-span-2">
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
             Primary Goal
           </label>
