@@ -15,6 +15,7 @@ import StickyPromoBanner from "./public/StickyPromoBanner";
 const navigation = [
     { name: "Find Mentor", href: "/mentorship" },
     { name: "Job Support", href: "/job-support", badge: "HOT" },
+    { name: "Training", href: "/training" },
     { name: "Services", href: "/services" },
     { name: "Events", href: "/events", isNew: true },
     { name: "Blogs", href: "/blogs" },

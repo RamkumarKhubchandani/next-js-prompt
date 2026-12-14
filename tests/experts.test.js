@@ -1659,3 +1659,226 @@ describe('22. Blog Sitemap Route (/blog-sitemap.xml)', () => {
     }
   });
 });
+
+
+describe('23. /training Pages, Metadata, JSON-LD, Reviews & Sitemap Coverage', () => {
+  let trainingData;
+  let trainingDetailMod;
+  let reviewsSectionMod;
+  let sitemapMod;
+
+  const EXPECTED_SLUGS = [
+    'playwright-typescript-training',
+    'playwright-java-training',
+    'full-stack-mern-training',
+    'react-training',
+  ];
+
+  before(async () => {
+    const loaderCode = `
+      import fs from 'node:fs';
+      import path from 'node:path';
+      import { createRequire } from 'node:module';
+      import { fileURLToPath, pathToFileURL } from 'node:url';
+
+      const rootDir = process.cwd();
+      const require = createRequire(pathToFileURL(path.join(rootDir, 'package.json')).href);
+      const Babel = require('@babel/standalone');
+
+      export async function resolve(specifier, context, nextResolve) {
+        if (specifier === 'next/navigation') {
+          return { shortCircuit: true, url: 'mock-training://next-navigation' };
+        }
+        if (specifier === '@/app/components/training/TrainingLanding') {
+          return { shortCircuit: true, url: 'mock-training://stub-component' };
+        }
+        if (specifier === '@/app/components/experts/MatchedExpertsSection') {
+          return { shortCircuit: true, url: 'mock-training://stub-component' };
+        }
+        if (specifier.startsWith('@/')) {
+          const target = path.resolve(rootDir, specifier.slice(2));
+          for (const candidate of [target, target + '.js', target + '.jsx']) {
+            if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+              return { shortCircuit: true, url: pathToFileURL(candidate).href };
+            }
+          }
+        }
+        if (context.parentURL && context.parentURL.includes('/app/')) {
+          if (specifier === './lib/mongodb') {
+            return { shortCircuit: true, url: 'mock-training://mongodb' };
+          }
+          if (specifier === './models/MentorApplication') {
+            return { shortCircuit: true, url: 'mock-training://mentorapp' };
+          }
+          if (specifier.startsWith('.') && !specifier.endsWith('.js') && !specifier.endsWith('.jsx') && !specifier.endsWith('.json')) {
+            const pf = fileURLToPath(context.parentURL);
+            for (const candidate of [
+              path.resolve(path.dirname(pf), specifier + '.js'),
+              path.resolve(path.dirname(pf), specifier + '.jsx'),
+              path.resolve(path.dirname(pf), specifier, 'index.js'),
+            ]) {
+              if (fs.existsSync(candidate)) return { shortCircuit: true, url: pathToFileURL(candidate).href };
+            }
+          }
+        }
+        return nextResolve(specifier, context);
+      }
+
+      export async function load(url, context, nextLoad) {
+        if (url === 'mock-training://next-navigation') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export function notFound() { const e = new Error("NEXT_NOT_FOUND"); e.digest = "NEXT_NOT_FOUND"; throw e; }',
+          };
+        }
+        if (url === 'mock-training://stub-component') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export default function StubComponent(props) { return null; }',
+          };
+        }
+        if (url === 'mock-training://mongodb') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export default async function dbConnect() { return null; }',
+          };
+        }
+        if (url === 'mock-training://mentorapp') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export default { find() { return { select: () => ({ lean: async () => [] }) }; } };',
+          };
+        }
+        if (url.endsWith('.json')) {
+          const jsonText = fs.readFileSync(fileURLToPath(url), 'utf8');
+          return { shortCircuit: true, format: 'module', source: 'export default ' + jsonText + ';' };
+        }
+        if (url.startsWith('file:') && !url.includes('node_modules') && (url.endsWith('.jsx') || url.includes('/app/training/'))) {
+          const src = fs.readFileSync(fileURLToPath(url), 'utf8');
+          const out = Babel.transform(src, { presets: [['react', { runtime: 'automatic' }]] });
+          return { shortCircuit: true, format: 'module', source: out.code };
+        }
+        return nextLoad(url, context);
+      }
+    `;
+    register('data:text/javascript,' + encodeURIComponent(loaderCode));
+    trainingData = await import('../app/lib/training-data.js');
+    trainingDetailMod = await import('../app/training/[slug]/page.js');
+    reviewsSectionMod = await import('../app/components/training/ReviewsSection.jsx');
+    sitemapMod = await import('../app/sitemap.js');
+  });
+
+  test('all 4 slugs render page/metadata and unknown slug triggers notFound()', async () => {
+    const staticParams = await trainingDetailMod.generateStaticParams();
+    assert.deepStrictEqual(
+      staticParams.map((p) => p.slug),
+      EXPECTED_SLUGS
+    );
+
+    for (const slug of EXPECTED_SLUGS) {
+      const meta = await trainingDetailMod.generateMetadata({ params: { slug } });
+      assert.ok(meta.title && meta.title.length <= 60, `Title too long for ${slug}: ${meta.title}`);
+      assert.ok(meta.description && meta.description.length <= 155, `Description too long for ${slug}`);
+      assert.strictEqual(meta.alternates?.canonical, `https://www.outlinedev.com/training/${slug}`);
+      assert.strictEqual(meta.robots?.index, true);
+
+      const rendered = await trainingDetailMod.default({ params: { slug } });
+      assert.ok(rendered);
+    }
+
+    await assert.rejects(
+      () => trainingDetailMod.default({ params: { slug: 'non-existent-training' } }),
+      (err) => err.message === 'NEXT_NOT_FOUND'
+    );
+  });
+
+  test('JSON-LD for each training page parses cleanly with Course + FAQPage + BreadcrumbList and excludes forbidden schema fields', () => {
+    for (const slug of EXPECTED_SLUGS) {
+      const program = trainingData.getTrainingBySlug(slug);
+      const rawJson = JSON.stringify(trainingDetailMod.buildTrainingJsonLd(program));
+      const parsed = JSON.parse(rawJson);
+
+      const types = (parsed['@graph'] || []).map((n) => n['@type']);
+      assert.ok(types.includes('Course'), `Missing Course JSON-LD on ${slug}`);
+      assert.ok(types.includes('FAQPage'), `Missing FAQPage JSON-LD on ${slug}`);
+      assert.ok(types.includes('BreadcrumbList'), `Missing BreadcrumbList JSON-LD on ${slug}`);
+
+      for (const forbidden of ['AggregateRating', 'Review', '"telephone"', '"price"', '"offers"']) {
+        assert.ok(!rawJson.includes(forbidden), `Forbidden schema field ${forbidden} found on ${slug}`);
+      }
+    }
+  });
+
+  test('no training data contains forbidden marketing, pricing, or Emtec terms', () => {
+    const banned = ['emtec', '$', '₹', 'fee', 'price', 'limited seats', 'guarantee'];
+    const allText = JSON.stringify({
+      programs: trainingData.TRAINING_PROGRAMS,
+      timezones: trainingData.TRAINING_TIMEZONES,
+      formats: trainingData.TRAINING_FORMATS,
+      steps: trainingData.MATCHING_STEPS,
+    }).toLowerCase();
+
+    for (const term of banned) {
+      assert.ok(!allText.includes(term), `Training data contains forbidden term: ${term}`);
+    }
+
+    // Related mentor links must only reference indexable combos (never noindex skills/locations)
+    for (const program of trainingData.TRAINING_PROGRAMS) {
+      const links = trainingData.getRelatedMentorLinks(program.skillId);
+      assert.ok(links.length > 0);
+    }
+    assert.deepStrictEqual(trainingData.getRelatedMentorLinks('java'), []);
+  });
+
+  test('empty data/google-reviews.json normalizes and renders without crashing or invented text', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const React = (await import('react')).default;
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const reviewsFile = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), 'data', 'google-reviews.json'), 'utf8')
+    );
+    assert.ok(typeof reviewsFile.TODO_FROM_OWNER === 'string' && reviewsFile.TODO_FROM_OWNER.length > 0);
+    assert.deepStrictEqual(reviewsFile.reviews, []);
+
+    const ReviewsSection = reviewsSectionMod.default;
+    const htmlWithoutUrl = renderToStaticMarkup(
+      React.createElement(ReviewsSection, { reviewsData: reviewsFile, googleProfileUrl: '' })
+    );
+    assert.ok(htmlWithoutUrl.includes('34 reviews, 5.0 on Google'));
+    assert.ok(!htmlWithoutUrl.includes('View Google Profile'));
+
+    const htmlWithUrl = renderToStaticMarkup(
+      React.createElement(ReviewsSection, {
+        reviewsData: reviewsFile,
+        googleProfileUrl: 'https://share.google/test-profile',
+      })
+    );
+    assert.ok(htmlWithUrl.includes('34 reviews, 5.0 on Google'));
+    assert.ok(htmlWithUrl.includes('https://share.google/test-profile'));
+    assert.ok(htmlWithUrl.includes('View Google Profile'));
+  });
+
+  test('sitemap.xml includes /training and all 4 training pages as a strict superset of pre-existing URLs', async () => {
+    const entries = await sitemapMod.default();
+    const urlSet = new Set(entries.map((e) => e.url));
+
+    assert.ok(urlSet.has('https://www.outlinedev.com/training'));
+    for (const slug of EXPECTED_SLUGS) {
+      assert.ok(
+        urlSet.has(`https://www.outlinedev.com/training/${slug}`),
+        `Expected sitemap to include /training/${slug}`
+      );
+    }
+
+    // Confirm existing core URLs and mentor/blog subsets remain intact (strict superset: 6906 + 5 = 6911)
+    assert.strictEqual(entries.length, 6911);
+    assert.ok(urlSet.has('https://www.outlinedev.com/'));
+    assert.ok(urlSet.has('https://www.outlinedev.com/full-stack-live-course'));
+    assert.ok(urlSet.has('https://www.outlinedev.com/mentors/react-mentors-in-london'));
+  });
+});
