@@ -62,7 +62,7 @@ export default function AdminProfileControls({ applicationId, displayName, slug 
       const data = await res.json();
       if (res.ok) {
         alert(`Profile for "${displayName}" deleted successfully.`);
-        window.location.href = "/find-mentor";
+        window.location.href = "/mentors";
       } else {
         alert(data.error || "Failed to delete profile.");
       }

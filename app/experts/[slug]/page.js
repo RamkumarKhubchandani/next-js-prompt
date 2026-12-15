@@ -157,16 +157,16 @@ export default async function ExpertProfilePage({ params }) {
         {/* TOP BREADCRUMB & DIRECTORY NAVIGATION */}
         <div className="flex items-center justify-between text-sm sm:text-base text-slate-600 dark:text-slate-400">
           <Link
-            href="/find-mentor"
+            href="/mentors"
             className="inline-flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 transition"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Back to Mentors & Experts</span>
+            <span>Back to Mentors</span>
           </Link>
           <div className="hidden sm:flex items-center gap-2 text-slate-400 text-sm">
             <Link href="/" className="hover:text-slate-700 dark:hover:text-slate-300">Home</Link>
             <span>/</span>
-            <Link href="/find-mentor" className="hover:text-slate-700 dark:hover:text-slate-300">Experts</Link>
+            <Link href="/mentors" className="hover:text-slate-700 dark:hover:text-slate-300">Mentors</Link>
             <span>/</span>
             <span className="text-slate-900 dark:text-white font-bold">{profile.displayName}</span>
           </div>
