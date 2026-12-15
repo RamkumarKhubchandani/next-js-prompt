@@ -9,6 +9,16 @@ const projectSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const courseDetailsSchema = new mongoose.Schema(
+  {
+    title: { type: String, default: '' },
+    audience: { type: String, default: '' },
+    curriculum: { type: String, default: '' },
+    syllabusUrl: { type: String, default: '' },
+  },
+  { _id: false }
+);
+
 const mentorContentSchema = new mongoose.Schema(
   {
     headline: { type: String, default: '' },
@@ -16,6 +26,8 @@ const mentorContentSchema = new mongoose.Schema(
     rate: { type: Number, default: 0 },
     topics: { type: [String], default: [] },
     formats: { type: [String], default: [] },
+    courseDetails: { type: courseDetailsSchema, default: null },
+    offlineSupport: { type: Boolean, default: false },
   },
   { _id: false }
 );
@@ -40,6 +52,8 @@ const profileContentSchema = new mongoose.Schema(
     hire: { type: hireContentSchema, default: () => ({}) },
     skillIds: { type: [String], default: [] },
     locationId: { type: String, default: 'online' },
+    locationIds: { type: [String], default: [] },
+    overlapZones: { type: [String], default: [] },
     locationOther: {
       country: { type: String, default: '' },
       city: { type: String, default: '' },
@@ -52,6 +66,7 @@ const profileContentSchema = new mongoose.Schema(
       linkedin: { type: String, default: '' },
     },
     projects: { type: [projectSchema], default: [] },
+    offlineSupport: { type: Boolean, default: false },
   },
   { _id: false }
 );
@@ -99,6 +114,12 @@ const mentorApplicationSchema = new mongoose.Schema(
     photoPublicId: {
       type: String,
       default: '',
+    },
+    // Top-level private WhatsApp number for OutlineDev contact only
+    whatsapp: {
+      type: String,
+      default: '',
+      trim: true,
     },
     // Dual role capabilities
     roles: {

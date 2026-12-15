@@ -55,7 +55,7 @@ export default function MentorshipClient({ prefill, isInModal }) {
     const techCategories = {
         "Popular": ["React", "JavaScript", "TypeScript", "Python", "Node.js", "HTML", "CSS", "Java"],
         "Frontend": ["Vue", "Angular", "Next.js", "Svelte", "Tailwind CSS", "Redux", "Zustand", "MobX", "Recoil", "Jotai"],
-        "Backend": ["Node.js", "Express.js", "NestJS", "Django", "Flask", "Spring Boot", "FastAPI", "GraphQL", "REST APIs"],
+        "Backend": ["Express.js", "NestJS", "Django", "Flask", "Spring Boot", "FastAPI", "GraphQL", "REST APIs"],
         "Database": ["SQL", "NoSQL", "MongoDB", "PostgreSQL", "MySQL", "Redis", "Firebase", "Supabase"],
         "Kids": ["Scratch", "Roblox", "Minecraft Code", "Python for Kids"],
         "Mobile": ["Flutter", "React Native", "iOS/Swift", "Android/Kotlin", "Expo"],
@@ -118,6 +118,9 @@ export default function MentorshipClient({ prefill, isInModal }) {
 
             if (result.success) {
                 setSubmitted(true);
+                if (!isInModal && typeof window !== 'undefined') {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
             } else {
                 alert('Failed to submit. Please try again.');
             }
@@ -138,7 +141,7 @@ export default function MentorshipClient({ prefill, isInModal }) {
         <Wrapper className={wrapperClass}>
             {!isInModal && <Header />}
 
-            <main className={`${isInModal ? '' : 'pt-24 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto'} relative`}>
+            <main className={`${isInModal ? '' : 'pt-32 sm:pt-36 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto'} relative`}>
                 {/* Background Decor - Only for full page */}
                 {!isInModal && (
                     <>

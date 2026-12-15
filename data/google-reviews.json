@@ -1,0 +1,4 @@
+{
+  "TODO_FROM_OWNER": "Replace the empty reviews array below with verified Google reviews you have permission to display, using objects shaped as { name, rating, date, text, skill }.",
+  "reviews": []
+}

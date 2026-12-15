@@ -1,11 +1,20 @@
 "use client";
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import MentorshipClient from '../../mentorship/MentorshipClient';
 
 export default function MentorshipModalTrigger({ skill, className, children }) {
     const [open, setOpen] = useState(false);
+
+    useEffect(() => {
+        if (!open) return;
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') setOpen(false);
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [open]);
 
     return (
         <>

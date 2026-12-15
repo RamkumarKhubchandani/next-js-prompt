@@ -20,9 +20,15 @@ export const authOptions = {
             credentials: {},
             async authorize(credentials) {
                 const { email, password } = credentials;
+                const rawEmail = typeof email === 'string' ? email.trim() : '';
+                const cleanEmail = rawEmail.toLowerCase();
+                if (!cleanEmail || !password) return null;
+
                 try {
                     await connectDB();
-                    const user = await User.findOne({ email });
+                    const user = await User.findOne({
+                        email: { $in: [...new Set([cleanEmail, rawEmail])] },
+                    });
 
                     if (!user) {
                         return null;

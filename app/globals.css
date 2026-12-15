@@ -4,9 +4,10 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
+    overflow-anchor: none;
   }
   body {
+    overflow-anchor: none;
     @apply bg-light-100 text-dark-900 dark:bg-dark-900 dark:text-light-100;
   }
 }
@@ -223,7 +224,7 @@ textarea:-webkit-autofill:active {
 
 /* Review Cards & Marquee */
 .review-card {
-  @apply min-w-[400px] bg-white dark:bg-dark-900 p-6 rounded-2xl border border-slate-200 dark:border-dark-700 shadow-lg hover:border-teal-500/50 dark:hover:border-brand-primary/50 transition-colors;
+  @apply w-[320px] sm:w-[400px] max-w-[400px] shrink-0 flex flex-col justify-between whitespace-normal bg-white dark:bg-dark-900 p-6 rounded-2xl border border-slate-200 dark:border-dark-700 shadow-lg hover:border-teal-500/50 dark:hover:border-brand-primary/50 transition-colors;
 }
 
 @keyframes marquee {
@@ -246,7 +247,7 @@ textarea:-webkit-autofill:active {
   @apply flex items-center gap-2.5 mb-5 pb-4 border-b border-slate-100 dark:border-dark-700 text-slate-900 dark:text-white;
 }
 .review-text {
-  @apply text-slate-700 dark:text-gray-300 mb-6 italic text-sm leading-relaxed;
+  @apply text-slate-700 dark:text-gray-300 mb-6 italic text-sm leading-relaxed whitespace-normal break-words flex-1;
 }
 .review-meta {
   @apply flex items-center gap-3;

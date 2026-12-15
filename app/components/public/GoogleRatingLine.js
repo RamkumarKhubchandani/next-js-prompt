@@ -6,7 +6,7 @@ export default function GoogleRatingLine({ className = '' }) {
   const asOfText = formatAsOfDate(GOOGLE_RATING.asOf);
 
   return (
-    <div className={`inline-flex flex-wrap items-center gap-2 text-sm ${className}`}>
+    <div className={`inline-flex flex-wrap items-center justify-center gap-2 text-sm ${className}`}>
       <span className="flex items-center text-amber-500 font-bold tracking-wide" aria-label={`${GOOGLE_RATING.value} out of 5 stars`}>
         {"★".repeat(5)}
       </span>

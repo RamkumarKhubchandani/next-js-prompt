@@ -1337,7 +1337,14 @@ export default function LearningPathPage() {
                         Dashboard
                       </Link>
                       <button
-                        onClick={() => signOut({ callbackUrl: "/" })}
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await signOut({ redirect: false });
+                          } finally {
+                            window.location.assign("/login");
+                          }
+                        }}
                         className="flex w-full items-center px-4 py-3 text-sm text-gray-700 dark:text-light-200 hover:bg-gray-50 dark:hover:bg-dark-700 transition-colors text-left"
                       >
                         <LogOut size={16} className="mr-3 text-red-400" />
