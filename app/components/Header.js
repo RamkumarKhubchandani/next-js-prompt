@@ -40,6 +40,7 @@ export function Header({ showNav = true }) {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [hasOpenedMobile, setHasOpenedMobile] = useState(false);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
+    const [signingOut, setSigningOut] = useState(false);
     const [navLoading, setNavLoading] = useState(false);
     const [navTarget, setNavTarget] = useState(null);
     const [connectOpen, setConnectOpen] = useState(false);
@@ -83,6 +84,18 @@ export function Header({ showNav = true }) {
             document.removeEventListener("mousedown", handleClickOutside);
         };
     }, []);
+
+    const handleSignOut = async () => {
+        if (signingOut) return;
+        setSigningOut(true);
+        setUserMenuOpen(false);
+        setMobileMenuOpen(false);
+        try {
+            await signOut({ redirect: false });
+        } finally {
+            window.location.assign('/login');
+        }
+    };
 
     function startNavigate(href) {
         if (!href) return;
@@ -397,11 +410,13 @@ export function Header({ showNav = true }) {
                                                         Public Profile
                                                     </Link>
                                                     <button
-                                                        onClick={async () => { await signOut({ redirect: false }); window.location.assign('/'); }}
-                                                        className="flex w-full items-center px-4 py-3 text-sm text-light-200 hover:bg-dark-700 hover:text-white transition-colors text-left"
+                                                        type="button"
+                                                        disabled={signingOut}
+                                                        onClick={handleSignOut}
+                                                        className="flex w-full items-center px-4 py-3 text-sm text-light-200 hover:bg-dark-700 hover:text-white transition-colors text-left disabled:opacity-60"
                                                     >
                                                         <LogOut size={16} className="mr-3 text-red-400" />
-                                                        Sign out
+                                                        {signingOut ? 'Signing out...' : 'Sign out'}
                                                     </button>
                                                 </div>
                                             </motion.div>
@@ -619,14 +634,13 @@ export function Header({ showNav = true }) {
                                                                 Public Profile
                                                             </Link>
                                                             <button
-                                                                onClick={async () => {
-                                                                    setMobileMenuOpen(false);
-                                                                    await signOut({ redirect: false }); window.location.assign('/');
-                                                                }}
-                                                                className="-mx-3 flex w-full items-center rounded-lg px-3 py-2.5 text-base font-semibold leading-7 text-light-100 hover:bg-dark-800 hover:text-white"
+                                                                type="button"
+                                                                disabled={signingOut}
+                                                                onClick={handleSignOut}
+                                                                className="-mx-3 flex w-full items-center rounded-lg px-3 py-2.5 text-base font-semibold leading-7 text-light-100 hover:bg-dark-800 hover:text-white disabled:opacity-60"
                                                             >
                                                                 <LogOut size={20} className="mr-3 text-red-400" />
-                                                                Sign out
+                                                                {signingOut ? 'Signing out...' : 'Sign out'}
                                                             </button>
                                                         </>
                                                     ) : (
