@@ -886,7 +886,7 @@ export async function getExpertsFor({ skillId, locationId, intent = 'mentor' }) 
         targetSkillId: skillId,
         targetLocationId: locationId,
         intent,
-        defaultExpert: DEFAULT_EXPERT,
+        defaultExpert: null,
       });
     } catch (err) {
       console.error('getExpertsFor database query error:', err);
@@ -895,7 +895,7 @@ export async function getExpertsFor({ skillId, locationId, intent = 'mentor' }) 
         targetSkillId: skillId,
         targetLocationId: locationId,
         intent,
-        defaultExpert: DEFAULT_EXPERT,
+        defaultExpert: null,
       });
     }
   };

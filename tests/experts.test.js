@@ -2052,7 +2052,7 @@ describe('25. Default Expert Matching, Empty DB, Cap=4 & Error Fallback', () => 
     }
   });
 
-  test('flag on with empty DB: getExpertsFor returns only default expert', async () => {
+  test('flag on with empty DB: getExpertsFor returns [] (no static default profile)', async () => {
     const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
     const prevNodeEnv = process.env.NODE_ENV;
     process.env.EXPERTS_MATCHING_ENABLED = 'true';
@@ -2069,8 +2069,7 @@ describe('25. Default Expert Matching, Empty DB, Cap=4 & Error Fallback', () => 
         ['nodejs', 'noida'],
       ]) {
         const result = await expertsMod.getExpertsFor({ skillId, locationId, intent: 'mentor' });
-        assert.strictEqual(result.length, 1);
-        assert.strictEqual(result[0].slug, 'ramkumar-khubchandani');
+        assert.deepStrictEqual(result, []);
       }
     } finally {
       delete globalThis.__mockExpertsDb;
@@ -2081,7 +2080,7 @@ describe('25. Default Expert Matching, Empty DB, Cap=4 & Error Fallback', () => 
     }
   });
 
-  test('flag on with 5 mock community experts: max 4 returned, default first, no duplicate slugs', async () => {
+  test('flag on with 5 mock community experts: max 3 DB experts returned, no static default, no duplicate slugs', async () => {
     const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
     const prevNodeEnv = process.env.NODE_ENV;
     process.env.EXPERTS_MATCHING_ENABLED = 'true';
@@ -2097,17 +2096,17 @@ describe('25. Default Expert Matching, Empty DB, Cap=4 & Error Fallback', () => 
         location: { id: 'pune', name: 'Pune', country: 'India' },
         locations: [{ id: 'pune', name: 'Pune', country: 'India' }],
         skillIds: ['react', 'playwright', 'nodejs'],
-        mentor: { headline: 'Mentor', summary: 'Summary text', rate: 35 },
+        mentor: { headline: 'Mentor', summary: 'Summary text', rate: 15 },
       },
     });
 
     const fiveCommunityDocs = [
-      makeMockDoc('ramkumar-khubchandani', 'Ramkumar Duplicate'),
+      makeMockDoc('ramkumar', 'Ramkumar Khubchandani'),
       makeMockDoc('expert-one', 'Expert One'),
       makeMockDoc('expert-two', 'Expert Two'),
       makeMockDoc('expert-three', 'Expert Three'),
       makeMockDoc('expert-four', 'Expert Four'),
-      makeMockDoc('expert-five', 'Expert Five'),
+      makeMockDoc('ramkumar', 'Ramkumar Duplicate'),
     ];
 
     globalThis.__mockExpertsDb = {
@@ -2121,10 +2120,10 @@ describe('25. Default Expert Matching, Empty DB, Cap=4 & Error Fallback', () => 
         locationId: 'pune',
         intent: 'mentor',
       });
-      assert.strictEqual(result.length, 4);
-      assert.strictEqual(result[0].slug, 'ramkumar-khubchandani');
+      assert.strictEqual(result.length, 3);
+      assert.ok(!result.some((e) => e.slug === 'ramkumar-khubchandani'));
       const slugs = result.map((e) => e.slug);
-      assert.strictEqual(new Set(slugs).size, 4);
+      assert.strictEqual(new Set(slugs).size, 3);
     } finally {
       delete globalThis.__mockExpertsDb;
       if (prevFlag === undefined) delete process.env.EXPERTS_MATCHING_ENABLED;
@@ -2134,7 +2133,7 @@ describe('25. Default Expert Matching, Empty DB, Cap=4 & Error Fallback', () => 
     }
   });
 
-  test('flag on when DB throws: returns [defaultExpert] without crashing', async () => {
+  test('flag on when DB throws: returns [] without crashing', async () => {
     const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
     const prevNodeEnv = process.env.NODE_ENV;
     process.env.EXPERTS_MATCHING_ENABLED = 'true';
@@ -2154,8 +2153,7 @@ describe('25. Default Expert Matching, Empty DB, Cap=4 & Error Fallback', () => 
         locationId: 'pune',
         intent: 'mentor',
       });
-      assert.strictEqual(result.length, 1);
-      assert.strictEqual(result[0].slug, 'ramkumar-khubchandani');
+      assert.deepStrictEqual(result, []);
     } finally {
       delete globalThis.__mockExpertsDb;
       if (prevFlag === undefined) delete process.env.EXPERTS_MATCHING_ENABLED;
