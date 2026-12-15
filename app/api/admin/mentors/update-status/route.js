@@ -12,10 +12,11 @@ import {
   revalidateExpertProfilePath,
   revalidateExpertDirectoryPaths,
 } from '@/app/lib/experts';
+import { validateGoogleReviewsUrl } from '@/app/lib/expert-reviews';
 import { Resend } from 'resend';
 import nodemailer from 'nodemailer';
 
-const ALLOWED_ACTIONS = ['approve', 'reject', 'hide', 'unhide', 'markInterviewed', 'setInterviewed', 'delete'];
+const ALLOWED_ACTIONS = ['approve', 'reject', 'hide', 'unhide', 'markInterviewed', 'setInterviewed', 'setGoogleReviewsUrl', 'delete'];
 
 async function revalidateUpdatedExpert({ skillIds, slug, previousSlug = '' }) {
   await revalidateExpertSkillTags(skillIds);
@@ -83,7 +84,7 @@ export async function POST(req) {
 
     await dbConnect();
     const body = await req.json().catch(() => ({}));
-    const { id, action, note } = body;
+    const { id, action, note, googleReviewsUrl } = body;
 
     if (!id) {
       return NextResponse.json({ error: 'Missing application id' }, { status: 400 });
@@ -280,6 +281,33 @@ export async function POST(req) {
         slug: application.slug,
         previousSlug,
       });
+      return NextResponse.json({ success: true, application });
+    }
+
+    if (action === 'setGoogleReviewsUrl') {
+      const check = validateGoogleReviewsUrl(googleReviewsUrl);
+      if (!check.valid) {
+        return NextResponse.json({ error: check.error }, { status: 400 });
+      }
+
+      if (application.draft) {
+        application.draft.links = {
+          ...(application.draft.links || {}),
+          googleReviewsUrl: check.url,
+        };
+      }
+      if (application.published) {
+        application.published.links = {
+          ...(application.published.links || {}),
+          googleReviewsUrl: check.url,
+        };
+      }
+      await application.save();
+
+      if (application.slug) {
+        await revalidateExpertProfilePath(application.slug);
+      }
+
       return NextResponse.json({ success: true, application });
     }
 

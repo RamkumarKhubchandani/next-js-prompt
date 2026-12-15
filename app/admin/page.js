@@ -1,6 +1,6 @@
 "use client";
 import Link from 'next/link';
-import { Users, FileText, PlusCircle, BarChart, Settings, Shield, ClipboardList, Calendar, CheckCircle, Briefcase } from 'lucide-react';
+import { Users, FileText, PlusCircle, BarChart, Settings, Shield, ClipboardList, Calendar, CheckCircle, Briefcase, MessageSquare } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export default function AdminDashboard() {
@@ -60,6 +60,13 @@ export default function AdminDashboard() {
             icon: <CheckCircle size={32} />,
             href: "/admin/mentors",
             color: "bg-indigo-500"
+        },
+        {
+            title: "Student Reviews",
+            desc: "Moderate student reviews and verified badges.",
+            icon: <MessageSquare size={32} />,
+            href: "/admin/reviews",
+            color: "bg-emerald-500"
         },
         {
             title: "Platform Settings",

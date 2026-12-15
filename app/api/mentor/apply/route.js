@@ -389,6 +389,7 @@ export async function POST(req) {
       links: {
         github: draft?.links?.github ? String(draft.links.github).trim() : '',
         linkedin: draft?.links?.linkedin ? String(draft.links.linkedin).trim() : '',
+        googleReviewsUrl: existingApp?.draft?.links?.googleReviewsUrl || '',
       },
       projects: Array.isArray(draft?.projects)
         ? draft.projects.slice(0, 3).map((p) => ({
