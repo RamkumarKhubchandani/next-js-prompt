@@ -2174,3 +2174,693 @@ describe('25. Default Expert Matching, Empty DB, Cap=4 & Error Fallback', () => 
     }
   });
 });
+
+// =========================================================================
+// 26. Availability Dropdown & Apply API Round-Trip (Task A)
+// =========================================================================
+describe('26. Availability Dropdown & Apply API Round-Trip', () => {
+  let applyRouteMod;
+
+  before(async () => {
+    const loaderCode = `
+      import fs from 'node:fs';
+      import path from 'node:path';
+      import { fileURLToPath, pathToFileURL } from 'node:url';
+
+      const projectRoot = ${JSON.stringify(process.cwd())};
+
+      export async function resolve(specifier, context, nextResolve) {
+        const parent = context.parentURL || '';
+        if (parent.includes('/app/api/mentor/apply/')) {
+          if (specifier === 'next-auth') return { shortCircuit: true, url: 'mock-task-a://next-auth' };
+          if (specifier === 'next/server') return { shortCircuit: true, url: 'mock-task-a://next-server' };
+          if (specifier === '@/app/lib/auth') return { shortCircuit: true, url: 'mock-task-a://auth' };
+          if (specifier === '@/app/lib/mongodb') return { shortCircuit: true, url: 'mock-task-a://mongodb' };
+          if (specifier === '@/app/models/MentorApplication') return { shortCircuit: true, url: 'mock-task-a://mentor-app' };
+          if (specifier === '@/app/models/User') return { shortCircuit: true, url: 'mock-task-a://user' };
+          if (specifier === '@/app/lib/experts') {
+            return { shortCircuit: true, url: pathToFileURL(path.join(projectRoot, 'app/lib/experts.js')).href };
+          }
+          if (specifier.startsWith('@/')) {
+            const p = path.join(projectRoot, specifier.slice(2));
+            if (fs.existsSync(p + '.js')) return { shortCircuit: true, url: pathToFileURL(p + '.js').href };
+          }
+        }
+        return nextResolve(specifier, context);
+      }
+
+      export async function load(url, context, nextLoad) {
+        if (url === 'mock-task-a://next-auth') {
+          return { shortCircuit: true, format: 'module', source: 'export async function getServerSession() { return globalThis.__mockApplyState?.session || null; }' };
+        }
+        if (url === 'mock-task-a://next-server') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export const NextResponse = { json(data, init = {}) { return { status: init.status || 200, async json() { return data; } }; } };',
+          };
+        }
+        if (url === 'mock-task-a://auth') {
+          return { shortCircuit: true, format: 'module', source: 'export const authOptions = {};' };
+        }
+        if (url === 'mock-task-a://mongodb') {
+          return { shortCircuit: true, format: 'module', source: 'export default async function dbConnect() { return {}; }' };
+        }
+        if (url === 'mock-task-a://user') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export default { findById: () => ({ select: () => ({ lean: async () => globalThis.__mockApplyState?.user || null }) }) };',
+          };
+        }
+        if (url === 'mock-task-a://mentor-app') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: \`export default {
+              findOne: async (q) => globalThis.__mockApplyState?.existing || null,
+              findOneAndUpdate: async (q, updateDoc) => {
+                const next = { ...(globalThis.__mockApplyState?.existing || {}), ...updateDoc.$set };
+                globalThis.__mockApplyState.existing = next;
+                return next;
+              },
+            };\`,
+          };
+        }
+        return nextLoad(url, context);
+      }
+    `;
+    register('data:text/javascript,' + encodeURIComponent(loaderCode));
+    applyRouteMod = await import('../app/api/mentor/apply/route.js');
+  });
+
+  after(() => {
+    delete globalThis.__mockApplyState;
+  });
+
+  test('JoinClient renders availability <select> with all 6 presets and preserves legacy custom values at runtime', async () => {
+    const fs = await import('node:fs');
+    const src = fs.readFileSync('app/join/JoinClient.js', 'utf8');
+
+    const expectedOptions = [
+      'Part-time (10-20 hrs/week)',
+      'Part-time (20-30 hrs/week)',
+      'Full-time (30-40 hrs/week)',
+      'Full-time (40+ hrs/week)',
+      'Weekends only',
+      'Custom (describe in your summary)',
+    ];
+
+    assert.ok(src.includes('<select'), 'JoinClient must use <select> for Availability');
+    assert.ok(!src.includes('placeholder="Part-time (15-20 hrs/week), Full-time"'), 'Old free-text availability input must be replaced');
+    for (const opt of expectedOptions) {
+      assert.ok(src.includes(`"${opt}"`), `Missing availability option: ${opt}`);
+    }
+    assert.ok(
+      src.includes('!HIRE_AVAILABILITY_OPTIONS.includes(formData.draft.hire.availability)'),
+      'Must render existing custom availability values cleanly as an extra runtime option'
+    );
+  });
+
+  test('POST /api/mentor/apply round-trips every dropdown option and keeps old free-text availability values', async () => {
+    const optionsToRoundTrip = [
+      'Part-time (10-20 hrs/week)',
+      'Part-time (20-30 hrs/week)',
+      'Full-time (30-40 hrs/week)',
+      'Full-time (40+ hrs/week)',
+      'Weekends only',
+      'Custom (describe in your summary)',
+      'Evenings after 7pm IST (legacy free text)',
+    ];
+
+    for (const availability of optionsToRoundTrip) {
+      globalThis.__mockApplyState = {
+        session: { user: { id: '507f1f77bcf86cd799439011', email: 'expert@example.com' } },
+        user: { _id: '507f1f77bcf86cd799439011', email: 'expert@example.com' },
+        existing: null,
+      };
+
+      const postReq = {
+        json: async () => ({
+          isDraftSave: true,
+          roles: ['hire'],
+          draft: {
+            displayName: 'Test Developer',
+            skillIds: ['react'],
+            locationIds: ['pune'],
+            hire: {
+              headline: 'Senior React Consultant',
+              summary: 'Helping teams ship resilient frontend applications.',
+              rate: 55,
+              availability,
+            },
+          },
+        }),
+      };
+
+      const postRes = await applyRouteMod.POST(postReq);
+      assert.strictEqual(postRes.status, 200);
+      const postJson = await postRes.json();
+      assert.strictEqual(postJson.application?.draft?.hire?.availability, availability);
+      assert.strictEqual(postJson.application?.availability, availability);
+
+      const getRes = await applyRouteMod.GET();
+      assert.strictEqual(getRes.status, 200);
+      const getJson = await getRes.json();
+      assert.strictEqual(getJson.application?.draft?.hire?.availability, availability);
+    }
+  });
+});
+
+// =========================================================================
+// 27. Student Reviews, Moderation, Google Link & Static Checks (Task B)
+// =========================================================================
+describe('27. Student Reviews, Moderation, Google Link & Static Checks', () => {
+  let publicReviewsRoute;
+  let adminReviewsRoute;
+  let adminReviewModRoute;
+  let reviewsBlockMod;
+  let reviewsHelperMod;
+
+  before(async () => {
+    const loaderCode = `
+      import fs from 'node:fs';
+      import path from 'node:path';
+      import { createRequire } from 'node:module';
+      import { fileURLToPath, pathToFileURL } from 'node:url';
+
+      const projectRoot = ${JSON.stringify(process.cwd())};
+      const require = createRequire(pathToFileURL(path.join(projectRoot, 'package.json')).href);
+      const Babel = require('@babel/standalone');
+      const scopedParents = [
+        '/app/api/experts/',
+        '/app/api/admin/reviews',
+        '/StudentReviewsBlock.jsx',
+      ];
+      const matchesScope = (parent) => scopedParents.some((p) => parent.includes(p));
+
+      export async function resolve(specifier, context, nextResolve) {
+        const parent = context.parentURL || '';
+        if (matchesScope(parent)) {
+          if (specifier === 'next-auth') return { shortCircuit: true, url: 'mock-task-b://next-auth' };
+          if (specifier === 'next/server') return { shortCircuit: true, url: 'mock-task-b://next-server' };
+          if (specifier === 'next/cache') return { shortCircuit: true, url: 'mock-task-b://next-cache' };
+          if (specifier === '@/app/lib/auth') return { shortCircuit: true, url: 'mock-task-b://auth' };
+          if (specifier === '@/app/lib/mongodb') return { shortCircuit: true, url: 'mock-task-b://mongodb' };
+          if (specifier === '@/app/lib/requireAdmin') return { shortCircuit: true, url: 'mock-task-b://require-admin' };
+          if (specifier === '@/app/models/MentorApplication') return { shortCircuit: true, url: 'mock-task-b://mentor-app' };
+          if (specifier === '@/app/models/ExpertReview') return { shortCircuit: true, url: 'mock-task-b://expert-review' };
+          if (specifier === '@/app/models/User') return { shortCircuit: true, url: 'mock-task-b://user' };
+          if (specifier === './WriteReviewButton') return { shortCircuit: true, url: 'mock-task-b://write-review-stub' };
+          if (specifier === 'lucide-react') return { shortCircuit: true, url: 'mock-task-b://lucide' };
+          if (specifier === '@/app/lib/experts') {
+            return { shortCircuit: true, url: pathToFileURL(path.join(projectRoot, 'app/lib/experts.js')).href };
+          }
+          if (specifier === '@/app/lib/expert-reviews') {
+            return { shortCircuit: true, url: pathToFileURL(path.join(projectRoot, 'app/lib/expert-reviews.js')).href };
+          }
+        }
+        return nextResolve(specifier, context);
+      }
+
+      export async function load(url, context, nextLoad) {
+        if (url === 'mock-task-b://next-auth') {
+          return { shortCircuit: true, format: 'module', source: 'export async function getServerSession() { return globalThis.__mockReviewsDb?.session || null; }' };
+        }
+        if (url === 'mock-task-b://next-server') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export const NextResponse = { json(data, init = {}) { return { status: init.status || 200, async json() { return data; } }; } };',
+          };
+        }
+        if (url === 'mock-task-b://next-cache') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: \`
+              export function revalidatePath(p) {
+                if (globalThis.__mockReviewsDb?.revalidatedPaths) globalThis.__mockReviewsDb.revalidatedPaths.push(p);
+              }
+              export function revalidateTag() {}
+            \`,
+          };
+        }
+        if (url === 'mock-task-b://auth') {
+          return { shortCircuit: true, format: 'module', source: 'export const authOptions = {};' };
+        }
+        if (url === 'mock-task-b://mongodb') {
+          return { shortCircuit: true, format: 'module', source: 'export default async function dbConnect() { return {}; }' };
+        }
+        if (url === 'mock-task-b://require-admin') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: \`
+              export async function requireAdmin(s) {
+                const st = globalThis.__mockReviewsDb;
+                if (st?.isAdmin) return s;
+                return null;
+              }
+              export function adminOnly() {
+                return { status: 403, async json() { return { error: 'Forbidden' }; } };
+              }
+            \`,
+          };
+        }
+        if (url === 'mock-task-b://user') {
+          return { shortCircuit: true, format: 'module', source: 'export default {};' };
+        }
+        if (url === 'mock-task-b://write-review-stub') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export default function WriteReviewButton({ expertSlug }) { return { $$typeof: Symbol.for("react.transitional.element"), type: "button", key: null, props: { "data-slug": expertSlug, children: "Write a review" } }; }',
+          };
+        }
+        if (url === 'mock-task-b://lucide') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'const Icon = (p) => null; export const Star = Icon; export const ShieldCheck = Icon; export const ExternalLink = Icon; export const MessageSquare = Icon;',
+          };
+        }
+        if (url === 'mock-task-b://mentor-app') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: \`export default {
+              findOne: (query) => ({
+                populate: () => ({
+                  lean: async () => {
+                    const ex = globalThis.__mockReviewsDb?.expert || null;
+                    if (!ex || ex.slug !== query.slug) return null;
+                    return ex;
+                  },
+                }),
+              }),
+            };\`,
+          };
+        }
+        if (url === 'mock-task-b://expert-review') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: \`
+              function makeChain(items) {
+                let list = [...items];
+                const chain = {
+                  populate() { return chain; },
+                  select() { return chain; },
+                  sort() { return chain; },
+                  skip(n) { list = list.slice(n); return chain; },
+                  limit(n) { list = list.slice(0, n); return chain; },
+                  lean: async () => list.map(r => {
+                    const userObj = globalThis.__mockReviewsDb?.usersById?.[String(r.userId)] || null;
+                    return { ...r, userId: userObj ? { _id: userObj._id, name: userObj.name } : r.userId };
+                  }),
+                };
+                return chain;
+              }
+              export default {
+                find(filter = {}) {
+                  const all = globalThis.__mockReviewsDb?.reviews || [];
+                  const filtered = all.filter(r => {
+                    if (filter.expertSlug && r.expertSlug !== filter.expertSlug) return false;
+                    if (filter.status && r.status !== filter.status) return false;
+                    return true;
+                  });
+                  return makeChain(filtered);
+                },
+                findOne(filter = {}) {
+                  return {
+                    lean: async () => {
+                      const all = globalThis.__mockReviewsDb?.reviews || [];
+                      return all.find(r =>
+                        (!filter.expertId || String(r.expertId) === String(filter.expertId)) &&
+                        (!filter.userId || String(r.userId) === String(filter.userId))
+                      ) || null;
+                    },
+                  };
+                },
+                async countDocuments(filter = {}) {
+                  const all = globalThis.__mockReviewsDb?.reviews || [];
+                  return all.filter(r => {
+                    if (filter.status && r.status !== filter.status) return false;
+                    if (filter.userId && String(r.userId) !== String(filter.userId)) return false;
+                    if (filter.createdAt?.$gte && new Date(r.createdAt) < filter.createdAt.$gte) return false;
+                    return true;
+                  }).length;
+                },
+                async create(doc) {
+                  const created = {
+                    _id: '507f191e810c19729de860' + String((globalThis.__mockReviewsDb.reviews.length + 10)).padStart(2, '0'),
+                    createdAt: new Date(),
+                    approvedAt: null,
+                    adminNote: '',
+                    ...doc,
+                  };
+                  globalThis.__mockReviewsDb.reviews.push(created);
+                  return created;
+                },
+                async findById(id) {
+                  const found = (globalThis.__mockReviewsDb?.reviews || []).find(r => String(r._id) === String(id));
+                  if (!found) return null;
+                  return Object.assign(found, {
+                    save: async () => found,
+                  });
+                },
+              };
+            \`,
+          };
+        }
+        if (url.startsWith('file:') && url.endsWith('/StudentReviewsBlock.jsx')) {
+          const src = fs.readFileSync(fileURLToPath(url), 'utf8');
+          const out = Babel.transform(src, { presets: [['react', { runtime: 'automatic' }]] });
+          return { shortCircuit: true, format: 'module', source: out.code };
+        }
+        return nextLoad(url, context);
+      }
+    `;
+    register('data:text/javascript,' + encodeURIComponent(loaderCode));
+    reviewsHelperMod = await import('../app/lib/expert-reviews.js');
+    publicReviewsRoute = await import('../app/api/experts/[slug]/reviews/route.js');
+    adminReviewsRoute = await import('../app/api/admin/reviews/route.js');
+    adminReviewModRoute = await import('../app/api/admin/reviews/[id]/route.js');
+    reviewsBlockMod = await import('../app/experts/[slug]/StudentReviewsBlock.jsx');
+  });
+
+  after(() => {
+    delete globalThis.__mockReviewsDb;
+  });
+
+  function setupMockState(overrides = {}) {
+    globalThis.__mockReviewsDb = {
+      session: { user: { id: 'user-student-1', email: 'student1@example.com', name: 'Priya Verma' } },
+      isAdmin: false,
+      expert: {
+        _id: 'expert-doc-1',
+        slug: 'arjun-sharma',
+        userId: { _id: 'user-expert-owner', email: 'owner@example.com' },
+      },
+      usersById: {
+        'user-student-1': { _id: 'user-student-1', name: 'Priya Verma', email: 'student1@example.com' },
+        'user-student-2': { _id: 'user-student-2', name: 'Rohan Kulkarni', email: 'rohan@example.com' },
+      },
+      reviews: [],
+      revalidatedPaths: [],
+      ...overrides,
+    };
+  }
+
+  test('POST /api/experts/[slug]/reviews enforces 401, self-review 403, duplicate 409, rating/text validation, HTML stripping, and rate limit', async () => {
+    const validText = 'Very clear guidance on React performance profiling and system design.';
+
+    // 1. Unauthenticated -> 401
+    setupMockState({ session: null });
+    let res = await publicReviewsRoute.POST(
+      { json: async () => ({ rating: 5, text: validText }) },
+      { params: Promise.resolve({ slug: 'arjun-sharma' }) }
+    );
+    assert.strictEqual(res.status, 401);
+
+    // 2. Own profile by userId -> 403
+    setupMockState({
+      session: { user: { id: 'user-expert-owner', email: 'different@example.com' } },
+    });
+    res = await publicReviewsRoute.POST(
+      { json: async () => ({ rating: 5, text: validText }) },
+      { params: Promise.resolve({ slug: 'arjun-sharma' }) }
+    );
+    assert.strictEqual(res.status, 403);
+
+    // 3. Own profile by email -> 403
+    setupMockState({
+      session: { user: { id: 'other-id', email: 'OWNER@example.com' } },
+    });
+    res = await publicReviewsRoute.POST(
+      { json: async () => ({ rating: 5, text: validText }) },
+      { params: Promise.resolve({ slug: 'arjun-sharma' }) }
+    );
+    assert.strictEqual(res.status, 403);
+
+    // 4. Invalid ratings -> 400
+    setupMockState();
+    for (const badRating of [0, 6, -1, 3.5, 'five', null]) {
+      res = await publicReviewsRoute.POST(
+        { json: async () => ({ rating: badRating, text: validText }) },
+        { params: Promise.resolve({ slug: 'arjun-sharma' }) }
+      );
+      assert.strictEqual(res.status, 400, `Expected 400 for rating ${String(badRating)}`);
+    }
+
+    // 5. Text too short (even after stripping HTML) -> 400
+    res = await publicReviewsRoute.POST(
+      { json: async () => ({ rating: 5, text: '<b>Too</b> <script>short</script>' }) },
+      { params: Promise.resolve({ slug: 'arjun-sharma' }) }
+    );
+    assert.strictEqual(res.status, 400);
+
+    // 6. Valid submission strips HTML -> 201 pending
+    res = await publicReviewsRoute.POST(
+      {
+        json: async () => ({
+          rating: 5,
+          text: '<b>Excellent</b> mentorship session covering Next.js caching and SQL indexing.',
+        }),
+      },
+      { params: Promise.resolve({ slug: 'arjun-sharma' }) }
+    );
+    assert.strictEqual(res.status, 201);
+    const body = await res.json();
+    assert.strictEqual(body.message, 'Thanks, your review will appear after moderation');
+    assert.strictEqual(globalThis.__mockReviewsDb.reviews.length, 1);
+    assert.strictEqual(globalThis.__mockReviewsDb.reviews[0].status, 'pending');
+    assert.strictEqual(
+      globalThis.__mockReviewsDb.reviews[0].text,
+      'Excellent mentorship session covering Next.js caching and SQL indexing.'
+    );
+
+    // 7. Duplicate submission by same user for same expert -> 409
+    res = await publicReviewsRoute.POST(
+      { json: async () => ({ rating: 4, text: validText }) },
+      { params: Promise.resolve({ slug: 'arjun-sharma' }) }
+    );
+    assert.strictEqual(res.status, 409);
+
+    // 8. Rate limit (> 3 submissions per hour) -> 429
+    setupMockState({
+      reviews: [
+        { expertId: 'other-1', expertSlug: 'other-1', userId: 'user-student-1', createdAt: new Date() },
+        { expertId: 'other-2', expertSlug: 'other-2', userId: 'user-student-1', createdAt: new Date() },
+        { expertId: 'other-3', expertSlug: 'other-3', userId: 'user-student-1', createdAt: new Date() },
+      ],
+    });
+    res = await publicReviewsRoute.POST(
+      { json: async () => ({ rating: 5, text: validText }) },
+      { params: Promise.resolve({ slug: 'arjun-sharma' }) }
+    );
+    assert.strictEqual(res.status, 429);
+  });
+
+  test('GET /api/experts/[slug]/reviews returns approved only, First L., and omits email/userId', async () => {
+    setupMockState({
+      reviews: [
+        {
+          _id: 'r1',
+          expertId: 'expert-doc-1',
+          expertSlug: 'arjun-sharma',
+          userId: 'user-student-1',
+          rating: 5,
+          text: 'Helpful mock interviews and clean architecture feedback on our API routes.',
+          status: 'approved',
+          verifiedStudent: true,
+          approvedAt: new Date('2026-12-10T10:00:00Z'),
+        },
+        {
+          _id: 'r2',
+          expertId: 'expert-doc-1',
+          expertSlug: 'arjun-sharma',
+          userId: 'user-student-2',
+          rating: 2,
+          text: 'Pending review that must stay hidden until admin approves it.',
+          status: 'pending',
+          verifiedStudent: false,
+        },
+      ],
+    });
+
+    const res = await publicReviewsRoute.GET(
+      { url: 'http://localhost:3000/api/experts/arjun-sharma/reviews?page=1' },
+      { params: Promise.resolve({ slug: 'arjun-sharma' }) }
+    );
+    assert.strictEqual(res.status, 200);
+    const data = await res.json();
+    assert.strictEqual(data.approvedCount, 1);
+    assert.strictEqual(data.averageRating, null);
+    assert.strictEqual(data.reviews.length, 1);
+    assert.strictEqual(data.reviews[0].reviewerName, 'Priya V.');
+    assert.strictEqual(data.reviews[0].verifiedStudent, true);
+    assert.strictEqual('email' in data.reviews[0], false);
+    assert.strictEqual('userId' in data.reviews[0], false);
+    assert.ok(!JSON.stringify(data).includes('student1@example.com'));
+  });
+
+  test('PATCH /api/admin/reviews/[id] moderates status/verified/note, ignores rating/text, and revalidates profile', async () => {
+    const validId = '507f1f77bcf86cd799439099';
+    setupMockState({
+      isAdmin: true,
+      session: { user: { id: 'admin-1', email: 'ramkumarkhub@gmail.com', role: 'admin' } },
+      reviews: [
+        {
+          _id: validId,
+          expertId: 'expert-doc-1',
+          expertSlug: 'arjun-sharma',
+          userId: 'user-student-1',
+          rating: 3,
+          text: 'Original student review text that admin must not alter.',
+          status: 'pending',
+          verifiedStudent: false,
+          adminNote: '',
+        },
+      ],
+    });
+
+    const prevMockCache = globalThis.__mockNextCache;
+    globalThis.__mockNextCache = {
+      revalidatePath: (p) => globalThis.__mockReviewsDb.revalidatedPaths.push(p),
+      revalidateTag: () => {},
+    };
+
+    try {
+      const res = await adminReviewModRoute.PATCH(
+        {
+          json: async () => ({
+            status: 'approved',
+            verifiedStudent: true,
+            adminNote: 'Confirmed cohort attendance',
+            rating: 5,
+            text: 'Tampered marketing review text',
+          }),
+        },
+        { params: Promise.resolve({ id: validId }) }
+      );
+      assert.strictEqual(res.status, 200);
+      const json = await res.json();
+      assert.strictEqual(json.review.status, 'approved');
+      assert.strictEqual(json.review.verifiedStudent, true);
+      assert.strictEqual(json.review.adminNote, 'Confirmed cohort attendance');
+      // rating and text MUST stay untouched
+      assert.strictEqual(json.review.rating, 3);
+      assert.strictEqual(json.review.text, 'Original student review text that admin must not alter.');
+      assert.ok(globalThis.__mockReviewsDb.revalidatedPaths.includes('/experts/arjun-sharma'));
+    } finally {
+      if (prevMockCache === undefined) delete globalThis.__mockNextCache;
+      else globalThis.__mockNextCache = prevMockCache;
+    }
+  });
+
+  test('StudentReviewsBlock hides average when approvedCount < 3, shows at >= 3, and renders Google button without numbers', async () => {
+    const React = (await import('react')).default;
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const StudentReviewsBlock = reviewsBlockMod.default;
+
+    // Case 0: zero reviews -> "No reviews yet", no stars
+    const zeroHtml = renderToStaticMarkup(
+      React.createElement(StudentReviewsBlock, {
+        expertSlug: 'arjun-sharma',
+        expertName: 'Arjun Sharma',
+        approvedCount: 0,
+        averageRating: null,
+        reviews: [],
+      })
+    );
+    assert.ok(zeroHtml.includes('No reviews yet'));
+    assert.ok(!zeroHtml.includes('out of 5'));
+
+    // Case 2 (< 3): shows individual reviews + notice, hides average
+    const twoReviews = [
+      { _id: '1', rating: 5, text: 'Great session one with clear debugging walkthrough.', userId: { name: 'Asha Patel' }, verifiedStudent: true },
+      { _id: '2', rating: 4, text: 'Very helpful architecture review and career tips.', userId: { name: 'Karan Mehta' }, verifiedStudent: false },
+    ];
+    const twoSummary = reviewsHelperMod.buildPublicReviewsSummary(twoReviews);
+    assert.strictEqual(twoSummary.averageRating, null);
+
+    const twoHtml = renderToStaticMarkup(
+      React.createElement(StudentReviewsBlock, {
+        expertSlug: 'arjun-sharma',
+        expertName: 'Arjun Sharma',
+        ...twoSummary,
+      })
+    );
+    assert.ok(twoHtml.includes('Reviews are collected from students who worked with this mentor'));
+    assert.ok(!twoHtml.includes('Average rating'));
+    assert.ok(twoHtml.includes('Asha P.'));
+    assert.ok(twoHtml.includes('Verified student'));
+
+    // Case 3 (>= 3): shows computed average + star row + optional Google link with no numbers
+    const threeReviews = [
+      ...twoReviews,
+      { _id: '3', rating: 5, text: 'Solid mentorship for production TypeScript refactoring.', userId: { name: 'Neha Singh' }, verifiedStudent: true },
+    ];
+    const threeSummary = reviewsHelperMod.buildPublicReviewsSummary(threeReviews);
+    assert.strictEqual(threeSummary.averageRating, 4.7);
+
+    const threeHtml = renderToStaticMarkup(
+      React.createElement(StudentReviewsBlock, {
+        expertSlug: 'arjun-sharma',
+        expertName: 'Arjun Sharma',
+        ...threeSummary,
+        googleReviewsUrl: 'https://share.google/example-reviews',
+      })
+    );
+    assert.ok(threeHtml.includes('4.7'));
+    assert.ok(threeHtml.includes('(3 reviews)'));
+    assert.ok(threeHtml.includes('Read reviews on Google'));
+    assert.ok(threeHtml.includes('https://share.google/example-reviews'));
+  });
+
+  test('/experts/[slug]/page.js remains static (revalidate=2592000, no session/cookies/Review JSON-LD) and grep confirms no hardcoded/admin/env ratings', async () => {
+    const fs = await import('node:fs');
+
+    const expertPageSrc = fs.readFileSync('app/experts/[slug]/page.js', 'utf8');
+    assert.ok(expertPageSrc.includes('revalidate = 2592000'));
+    assert.ok(!expertPageSrc.includes('getServerSession'));
+    assert.ok(!expertPageSrc.includes('cookies('));
+    assert.ok(!expertPageSrc.includes('headers('));
+    assert.ok(!expertPageSrc.includes('AggregateRating'));
+    assert.ok(!expertPageSrc.includes('"@type": "Review"') && !expertPageSrc.includes("'@type': 'Review'"));
+
+    const filesToAudit = [
+      'app/models/ExpertReview.js',
+      'app/lib/expert-reviews.js',
+      'app/api/experts/[slug]/reviews/route.js',
+      'app/api/admin/reviews/route.js',
+      'app/api/admin/reviews/[id]/route.js',
+      'app/admin/reviews/page.js',
+      'app/admin/mentors/page.js',
+      'app/api/admin/mentors/update-status/route.js',
+      'app/experts/[slug]/StudentReviewsBlock.jsx',
+      'app/experts/[slug]/WriteReviewButton.jsx',
+      'app/experts/[slug]/page.js',
+    ];
+
+    const forbiddenPatterns = [
+      /process\.env\.[A-Z0-9_]*RATING/i,
+      /useState\s*\(\s*[1-5]\s*\)/,
+      /(?:defaultRating|adminRating|overrideRating|presetRating)\s*[:=]/i,
+    ];
+
+    for (const file of filesToAudit) {
+      const content = fs.readFileSync(file, 'utf8');
+      for (const rx of forbiddenPatterns) {
+        assert.ok(!rx.test(content), `Forbidden rating pattern ${rx} found in ${file}`);
+      }
+    }
+
+    // Also confirm admin review moderation PATCH ignores rating/text in body
+    const adminPatchSrc = fs.readFileSync('app/api/admin/reviews/[id]/route.js', 'utf8');
+    assert.ok(!adminPatchSrc.includes('review.rating ='));
+    assert.ok(!adminPatchSrc.includes('review.text ='));
+  });
+});

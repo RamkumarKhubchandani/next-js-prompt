@@ -39,6 +39,7 @@ export default function AdminMentorsPage() {
   const [actionLoadingId, setActionLoadingId] = useState(null);
   const [rejectModalApp, setRejectModalApp] = useState(null);
   const [rejectNote, setRejectNote] = useState("");
+  const [googleUrls, setGoogleUrls] = useState({});
 
   useEffect(() => {
     fetchApplications();
@@ -50,7 +51,16 @@ export default function AdminMentorsPage() {
       const res = await fetch(`/api/admin/mentors/list?status=${filter}`);
       const data = await res.json();
       if (res.ok) {
-        setApplications(data.applications || []);
+        const list = data.applications || [];
+        setApplications(list);
+        const urlMap = {};
+        for (const item of list) {
+          urlMap[item._id] =
+            item.published?.links?.googleReviewsUrl ||
+            item.draft?.links?.googleReviewsUrl ||
+            "";
+        }
+        setGoogleUrls(urlMap);
         if (data.counts) setCounts(data.counts);
       } else {
         console.error(data.error);
@@ -116,6 +126,12 @@ export default function AdminMentorsPage() {
             </p>
           </div>
           <div className="flex items-center gap-3">
+            <Link
+              href="/admin/reviews"
+              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+            >
+              <span>Student Reviews</span>
+            </Link>
             <Link
               href="/admin/leads"
               className="px-4 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
@@ -366,6 +382,38 @@ export default function AdminMentorsPage() {
                         )}
                       </button>
                     </div>
+                  </div>
+
+                  {/* Optional Owner Google Reviews URL Editor */}
+                  <div className="mt-4 pt-3 border-t border-slate-800/80 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                    <label
+                      htmlFor={`google-reviews-url-${app._id}`}
+                      className="text-xs font-semibold text-slate-400 shrink-0"
+                    >
+                      Google Reviews URL (optional):
+                    </label>
+                    <input
+                      id={`google-reviews-url-${app._id}`}
+                      type="url"
+                      value={googleUrls[app._id] ?? ""}
+                      onChange={(e) =>
+                        setGoogleUrls((prev) => ({ ...prev, [app._id]: e.target.value }))
+                      }
+                      placeholder="https://share.google/... or https://g.page/..."
+                      className="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-200 focus:border-emerald-500 outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() =>
+                        handleAction(app._id, "setGoogleReviewsUrl", {
+                          googleReviewsUrl: googleUrls[app._id] ?? "",
+                        })
+                      }
+                      className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 rounded-xl text-xs font-semibold transition shrink-0 disabled:opacity-60"
+                    >
+                      Save Google Link
+                    </button>
                   </div>
 
                   {/* DETAILS COMPARISON (DRAFT VS PUBLISHED) */}

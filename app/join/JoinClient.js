@@ -50,6 +50,15 @@ const SUGGESTED_MENTOR_TOPICS = [
   "Performance & Web Vitals",
 ];
 
+const HIRE_AVAILABILITY_OPTIONS = [
+  "Part-time (10-20 hrs/week)",
+  "Part-time (20-30 hrs/week)",
+  "Full-time (30-40 hrs/week)",
+  "Full-time (40+ hrs/week)",
+  "Weekends only",
+  "Custom (describe in your summary)",
+];
+
 function countWords(str) {
   if (!str) return 0;
   return str.trim().split(/\s+/).filter(Boolean).length;
@@ -2460,10 +2469,10 @@ export default function JoinClient() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Availability</label>
-                      <input
-                        type="text"
-                        value={formData.draft.hire.availability}
+                      <label htmlFor="hire-availability-select" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Availability</label>
+                      <select
+                        id="hire-availability-select"
+                        value={formData.draft.hire.availability || ""}
                         onChange={(e) =>
                           setFormData({
                             ...formData,
@@ -2473,9 +2482,20 @@ export default function JoinClient() {
                             },
                           })
                         }
-                        placeholder="Part-time (15-20 hrs/week), Full-time"
                         className="w-full px-3.5 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white text-sm focus:border-cyan-500"
-                      />
+                      >
+                        {formData.draft.hire.availability &&
+                          !HIRE_AVAILABILITY_OPTIONS.includes(formData.draft.hire.availability) && (
+                            <option value={formData.draft.hire.availability}>
+                              {formData.draft.hire.availability}
+                            </option>
+                          )}
+                        {HIRE_AVAILABILITY_OPTIONS.map((option) => (
+                          <option key={option} value={option}>
+                            {option}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                   </div>
                 </div>

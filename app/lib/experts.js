@@ -110,6 +110,7 @@ export function toPublicProfile(doc) {
     links: {
       github: pub.links?.github || '',
       linkedin: pub.links?.linkedin || '',
+      googleReviewsUrl: pub.links?.googleReviewsUrl || '',
     },
     projects: Array.isArray(pub.projects)
       ? pub.projects.map((p) => ({

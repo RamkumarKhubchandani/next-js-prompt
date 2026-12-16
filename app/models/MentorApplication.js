@@ -64,6 +64,7 @@ const profileContentSchema = new mongoose.Schema(
     links: {
       github: { type: String, default: '' },
       linkedin: { type: String, default: '' },
+      googleReviewsUrl: { type: String, default: '' },
     },
     projects: { type: [projectSchema], default: [] },
     offlineSupport: { type: Boolean, default: false },

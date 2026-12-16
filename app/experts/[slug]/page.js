@@ -2,10 +2,14 @@ import { safeJsonLd } from '@/app/lib/schema-helpers';
 import { notFound } from "next/navigation";
 import dbConnect from "@/app/lib/mongodb";
 import MentorApplication from "@/app/models/MentorApplication";
+import ExpertReview from "@/app/models/ExpertReview";
+import User from "@/app/models/User";
 import { toPublicProfile } from "@/app/lib/experts";
+import { buildPublicReviewsSummary } from "@/app/lib/expert-reviews";
 import { Header } from "@/app/components/Header";
 import { Footer } from "@/app/components/Footer";
 import AdminProfileControls from "./AdminProfileControls";
+import StudentReviewsBlock from "./StudentReviewsBlock";
 import {
   ShieldCheck,
   MapPin,
@@ -109,6 +113,22 @@ export default async function ExpertProfilePage({ params }) {
   if (!profile) {
     notFound();
   }
+
+  let reviewDocs = [];
+  try {
+    reviewDocs = await ExpertReview.find({
+      expertSlug: profile.slug,
+      status: "approved",
+    })
+      .populate({ path: "userId", model: User, select: "name" })
+      .sort({ approvedAt: -1, createdAt: -1 })
+      .lean();
+  } catch (revErr) {
+    console.warn("Approved reviews lookup warning:", revErr?.message || revErr);
+    reviewDocs = [];
+  }
+
+  const reviewsSummary = buildPublicReviewsSummary(reviewDocs);
 
   // Construct Person JSON-LD (Strictly NO worksFor, NO Founder)
   const jobTitle =
@@ -693,7 +713,17 @@ export default async function ExpertProfilePage({ params }) {
               </div>
             )}
 
-            {/* 4. READY TO WORK CTA BANNER */}
+            {/* 4. STUDENT REVIEWS */}
+            <StudentReviewsBlock
+              expertSlug={profile.slug}
+              expertName={profile.displayName}
+              approvedCount={reviewsSummary.approvedCount}
+              averageRating={reviewsSummary.averageRating}
+              reviews={reviewsSummary.reviews}
+              googleReviewsUrl={profile.links?.googleReviewsUrl || ""}
+            />
+
+            {/* 5. READY TO WORK CTA BANNER */}
             <div className="bg-gradient-to-r from-emerald-600 to-teal-700 rounded-3xl p-6 sm:p-8 text-white shadow-lg flex flex-col sm:flex-row items-center justify-between gap-6">
               <div className="space-y-1.5 text-center sm:text-left">
                 <div className="flex items-center justify-center sm:justify-start gap-1.5 text-xs font-bold text-emerald-200 uppercase tracking-wider">
