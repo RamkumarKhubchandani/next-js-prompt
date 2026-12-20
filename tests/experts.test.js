@@ -1993,6 +1993,13 @@ describe('25. Default Expert Matching, Empty DB, Cap=4 & Error Fallback', () => 
                   };
                   return chain;
                 },
+                findOne(query) {
+                  return {
+                    async lean() {
+                      return (await globalThis.__mockExpertsDb?.findOne?.(query)) || null;
+                    },
+                  };
+                },
               };
             \`,
           };
@@ -2080,50 +2087,67 @@ describe('25. Default Expert Matching, Empty DB, Cap=4 & Error Fallback', () => 
     }
   });
 
-  test('flag on with 5 mock community experts: max 3 DB experts returned, no static default, no duplicate slugs', async () => {
+  test('flag on with live owner (ramkumar) + 5 mock community experts: owner first even on other skills, max 4 cards, no duplicate slugs', async () => {
     const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
     const prevNodeEnv = process.env.NODE_ENV;
     process.env.EXPERTS_MATCHING_ENABLED = 'true';
     process.env.NODE_ENV = 'development';
 
-    const makeMockDoc = (slug, displayName) => ({
+    const makeMockDoc = (slug, displayName, skillIds = ['react', 'playwright', 'nodejs']) => ({
       slug,
       displayName,
       photoUrl: '',
       status: 'approved',
       roles: ['mentor', 'hire'],
       published: {
-        location: { id: 'pune', name: 'Pune', country: 'India' },
-        locations: [{ id: 'pune', name: 'Pune', country: 'India' }],
-        skillIds: ['react', 'playwright', 'nodejs'],
+        locationId: 'pune',
+        locationIds: ['pune'],
+        skillIds,
         mentor: { headline: 'Mentor', summary: 'Summary text', rate: 15 },
       },
     });
 
+    const ownerDoc = makeMockDoc('ramkumar', 'Ramkumar Khubchandani', ['javascript', 'react']);
     const fiveCommunityDocs = [
-      makeMockDoc('ramkumar', 'Ramkumar Khubchandani'),
+      makeMockDoc('ramkumar', 'Ramkumar Khubchandani', ['javascript', 'react']),
       makeMockDoc('expert-one', 'Expert One'),
       makeMockDoc('expert-two', 'Expert Two'),
       makeMockDoc('expert-three', 'Expert Three'),
       makeMockDoc('expert-four', 'Expert Four'),
-      makeMockDoc('ramkumar', 'Ramkumar Duplicate'),
+      makeMockDoc('expert-five', 'Expert Five'),
     ];
 
     globalThis.__mockExpertsDb = {
       connect: async () => ({}),
       find: async (query) => (query._id ? [] : fiveCommunityDocs),
+      findOne: async (query) => (query.slug === 'ramkumar' ? ownerDoc : null),
     };
 
     try {
       const result = await expertsMod.getExpertsFor({
-        skillId: 'react',
+        skillId: 'playwright',
         locationId: 'pune',
         intent: 'mentor',
       });
-      assert.strictEqual(result.length, 3);
+      assert.strictEqual(result.length, 4);
+      assert.strictEqual(result[0].slug, 'ramkumar');
       assert.ok(!result.some((e) => e.slug === 'ramkumar-khubchandani'));
       const slugs = result.map((e) => e.slug);
-      assert.strictEqual(new Set(slugs).size, 3);
+      assert.strictEqual(new Set(slugs).size, 4);
+
+      // When owner profile is absent/hidden, returns up to 3 community experts
+      globalThis.__mockExpertsDb = {
+        connect: async () => ({}),
+        find: async (query) => (query._id ? [] : fiveCommunityDocs.slice(1)),
+        findOne: async () => null,
+      };
+      const noOwnerResult = await expertsMod.getExpertsFor({
+        skillId: 'playwright',
+        locationId: 'pune',
+        intent: 'mentor',
+      });
+      assert.strictEqual(noOwnerResult.length, 3);
+      assert.ok(!noOwnerResult.some((e) => e.slug === 'ramkumar-khubchandani'));
     } finally {
       delete globalThis.__mockExpertsDb;
       if (prevFlag === undefined) delete process.env.EXPERTS_MATCHING_ENABLED;

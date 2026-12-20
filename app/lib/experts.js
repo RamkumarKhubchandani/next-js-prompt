@@ -838,6 +838,8 @@ export function rankExperts({
   return result;
 }
 
+export const OWNER_EXPERT_SLUG = 'ramkumar';
+
 /**
  * Cached expert matching query.
  * Controlled by EXPERTS_MATCHING_ENABLED environment variable (default false).
@@ -881,13 +883,39 @@ export async function getExpertsFor({ skillId, locationId, intent = 'mentor' }) 
       const publicCandidates = docs.map(toPublicProfile).filter(Boolean);
       const publicFallback = fallbackDocs.map(toPublicProfile).filter(Boolean);
 
+      // Keep the site owner's live DB profile visible first across skill/location pages
+      let ownerExpert =
+        publicCandidates.find((c) => c.slug === OWNER_EXPERT_SLUG) ||
+        publicFallback.find((c) => c.slug === OWNER_EXPERT_SLUG) ||
+        null;
+
+      if (!ownerExpert && typeof MentorApplication.findOne === 'function') {
+        const ownerDoc = await MentorApplication.findOne({
+          slug: OWNER_EXPERT_SLUG,
+          status: { $nin: ['hidden', 'rejected'] },
+          published: { $ne: null },
+          roles: intent,
+        }).lean();
+        ownerExpert = toPublicProfile(ownerDoc);
+      }
+
+      const ownerEligible =
+        ownerExpert &&
+        Array.isArray(ownerExpert.roles) &&
+        ownerExpert.roles.includes(intent) &&
+        (intent === 'mentor'
+          ? Boolean(ownerExpert.mentor?.headline || ownerExpert.mentor?.summary)
+          : Boolean(ownerExpert.hire?.headline || ownerExpert.hire?.summary))
+          ? ownerExpert
+          : null;
+
       return rankExperts({
         candidates: publicCandidates,
         fallbackCandidates: publicFallback,
         targetSkillId: skillId,
         targetLocationId: locationId,
         intent,
-        defaultExpert: null,
+        defaultExpert: ownerEligible,
       });
     } catch (err) {
       console.error('getExpertsFor database query error:', err);
@@ -914,7 +942,7 @@ export async function getExpertsFor({ skillId, locationId, intent = 'mentor' }) 
         queryAndRank,
         [`experts-match-${skillId}-${locationId || 'any'}-${intent}`],
         {
-          tags: [`experts:skill:${skillId}`],
+          tags: [`experts:skill:${skillId}`, 'experts:owner'],
           revalidate: 86400,
         }
       );
