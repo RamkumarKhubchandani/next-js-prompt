@@ -1,8 +1,10 @@
 import React from 'react';
 import Link from 'next/link';
-import { ShieldCheck, MapPin, ArrowRight } from 'lucide-react';
+import { ShieldCheck, MapPin, ArrowRight, Star } from 'lucide-react';
 import { getExpertsFor } from '@/app/lib/experts';
 import { formatCardLocationLabel } from '@/app/lib/expert-location';
+import { REVIEW_MIN_COUNT_FOR_AVERAGE } from '@/app/lib/expert-reviews';
+import { GOOGLE_RATINGS } from '@/app/lib/google-ratings';
 
 export default async function MatchedExpertsSection({
   skillId,
@@ -74,6 +76,11 @@ export default async function MatchedExpertsSection({
               '';
             const rate = roleData?.rate || expert.mentor?.rate || expert.hire?.rate || 30;
             const locationLabel = formatCardLocationLabel(expert, locationId);
+            const hasStudentRating =
+              typeof expert.reviewCount === 'number' &&
+              expert.reviewCount >= REVIEW_MIN_COUNT_FOR_AVERAGE &&
+              typeof expert.averageRating === 'number';
+            const googleRating = GOOGLE_RATINGS[expert.slug];
 
             return (
               <div
@@ -121,6 +128,52 @@ export default async function MatchedExpertsSection({
                           <MapPin size={13} className="shrink-0 text-slate-400 dark:text-slate-500 mt-0.5" />
                           <span className="leading-snug break-words">{locationLabel}</span>
                         </div>
+
+                        {hasStudentRating && (
+                          <div className="flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300 mt-1.5">
+                            <span
+                              role="img"
+                              aria-label={`Average rating ${expert.averageRating.toFixed(1)} out of 5 from ${expert.reviewCount} ${expert.reviewCount === 1 ? 'review' : 'reviews'}`}
+                              className="inline-flex items-center gap-0.5 text-amber-500 shrink-0"
+                            >
+                              {[1, 2, 3, 4, 5].map((n) => (
+                                <Star
+                                  key={n}
+                                  size={12}
+                                  aria-hidden="true"
+                                  className={
+                                    n <= Math.round(expert.averageRating)
+                                      ? 'fill-amber-400 text-amber-400'
+                                      : 'text-slate-300 dark:text-slate-600'
+                                  }
+                                />
+                              ))}
+                            </span>
+                            <span className="font-bold text-slate-900 dark:text-white">
+                              {`${expert.averageRating.toFixed(1)} (${expert.reviewCount} ${expert.reviewCount === 1 ? 'review' : 'reviews'})`}
+                            </span>
+                          </div>
+                        )}
+
+                        {googleRating && (
+                          <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 mt-1">
+                            <Star size={12} aria-hidden="true" className="fill-amber-400 text-amber-400 shrink-0" />
+                            {googleRating.url ? (
+                              <a
+                                href={googleRating.url}
+                                target="_blank"
+                                rel="noopener noreferrer nofollow"
+                                className="font-medium hover:text-emerald-600 dark:hover:text-emerald-400 underline-offset-2 hover:underline transition-colors"
+                              >
+                                {`${googleRating.rating.toFixed(1)} on Google · ${googleRating.count} ${googleRating.count === 1 ? 'review' : 'reviews'}`}
+                              </a>
+                            ) : (
+                              <span className="font-medium">
+                                {`${googleRating.rating.toFixed(1)} on Google · ${googleRating.count} ${googleRating.count === 1 ? 'review' : 'reviews'}`}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
 

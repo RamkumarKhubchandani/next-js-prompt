@@ -1,6 +1,7 @@
 import React from "react";
 import { Star, ShieldCheck, ExternalLink, MessageSquare } from "lucide-react";
 import { REVIEW_MIN_COUNT_FOR_AVERAGE } from "@/app/lib/expert-reviews";
+import { GOOGLE_RATINGS } from "@/app/lib/google-ratings";
 import WriteReviewButton from "./WriteReviewButton";
 
 export default function StudentReviewsBlock({
@@ -15,6 +16,7 @@ export default function StudentReviewsBlock({
     approvedCount >= REVIEW_MIN_COUNT_FOR_AVERAGE &&
     typeof averageRating === "number" &&
     averageRating > 0;
+  const googleRating = GOOGLE_RATINGS[expertSlug];
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm dark:shadow-xl space-y-6">
@@ -29,10 +31,15 @@ export default function StudentReviewsBlock({
             </h2>
             {showAverage ? (
               <div className="flex items-center gap-2 mt-1">
-                <div className="flex items-center gap-0.5" aria-label={`Average rating ${averageRating} out of 5`}>
+                <div
+                  className="flex items-center gap-0.5"
+                  role="img"
+                  aria-label={`Average rating ${averageRating.toFixed(1)} out of 5 from ${approvedCount} ${approvedCount === 1 ? "review" : "reviews"}`}
+                >
                   {[1, 2, 3, 4, 5].map((starIdx) => (
                     <Star
                       key={starIdx}
+                      aria-hidden="true"
                       className={`w-4 h-4 ${
                         starIdx <= Math.round(averageRating)
                           ? "fill-amber-400 text-amber-400"
@@ -42,17 +49,29 @@ export default function StudentReviewsBlock({
                   ))}
                 </div>
                 <span className="text-sm font-bold text-slate-900 dark:text-white">
-                  {averageRating.toFixed(1)}
-                </span>
-                <span className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                  ({approvedCount} reviews)
+                  {`${averageRating.toFixed(1)} (${approvedCount} ${approvedCount === 1 ? "review" : "reviews"})`}
                 </span>
               </div>
-            ) : approvedCount > 0 ? (
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
-                Reviews are collected from students who worked with this mentor
-              </p>
             ) : null}
+            {googleRating && (
+              <div className="flex items-center gap-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" aria-hidden="true" />
+                {googleRating.url ? (
+                  <a
+                    href={googleRating.url}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    className="font-semibold hover:text-emerald-600 dark:hover:text-emerald-400 underline-offset-2 hover:underline transition-colors"
+                  >
+                    {`${googleRating.rating.toFixed(1)} on Google · ${googleRating.count} ${googleRating.count === 1 ? "review" : "reviews"}`}
+                  </a>
+                ) : (
+                  <span className="font-semibold">
+                    {`${googleRating.rating.toFixed(1)} on Google · ${googleRating.count} ${googleRating.count === 1 ? "review" : "reviews"}`}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

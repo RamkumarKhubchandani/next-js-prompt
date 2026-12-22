@@ -76,6 +76,15 @@ export async function PATCH(req, { params }) {
       await revalidateExpertProfilePath(review.expertSlug);
     }
 
+    try {
+      const nextCache = await import('next/cache');
+      if (nextCache && typeof nextCache.revalidateTag === 'function') {
+        nextCache.revalidateTag('experts:reviews');
+      }
+    } catch (tagErr) {
+      console.warn('revalidate experts:reviews tag warning:', tagErr?.message || tagErr);
+    }
+
     return NextResponse.json({ success: true, review });
   } catch (err) {
     console.error('PATCH /api/admin/reviews/[id] error:', err);

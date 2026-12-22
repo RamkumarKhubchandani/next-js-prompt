@@ -1955,6 +1955,9 @@ describe('25. Default Expert Matching, Empty DB, Cap=4 & Error Fallback', () => 
           if (specifier === '../models/MentorApplication.js') {
             return { shortCircuit: true, url: 'mock-default-expert://mentorapp' };
           }
+          if (specifier === '../models/ExpertReview.js') {
+            return { shortCircuit: true, url: 'mock-default-expert://expertreview' };
+          }
         }
         if (context.parentURL && context.parentURL.endsWith('/MatchedExpertsSection.js')) {
           if (specifier === 'next/link') {
@@ -2004,6 +2007,19 @@ describe('25. Default Expert Matching, Empty DB, Cap=4 & Error Fallback', () => 
             \`,
           };
         }
+        if (url === 'mock-default-expert://expertreview') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: \`
+              export default {
+                async aggregate(pipeline) {
+                  return (await globalThis.__mockExpertsDb?.aggregate?.(pipeline)) || [];
+                },
+              };
+            \`,
+          };
+        }
         if (url === 'mock-default-expert://next-link') {
           return {
             shortCircuit: true,
@@ -2015,7 +2031,7 @@ describe('25. Default Expert Matching, Empty DB, Cap=4 & Error Fallback', () => 
           return {
             shortCircuit: true,
             format: 'module',
-            source: 'export const ShieldCheck = () => null; export const MapPin = () => null; export const ArrowRight = () => null;',
+            source: 'export const ShieldCheck = () => null; export const MapPin = () => null; export const ArrowRight = () => null; export const Star = () => null;',
           };
         }
         if (url.startsWith('file:') && url.endsWith('/MatchedExpertsSection.js')) {
@@ -2403,6 +2419,9 @@ describe('27. Student Reviews, Moderation, Google Link & Static Checks', () => {
           if (specifier === '@/app/lib/expert-reviews') {
             return { shortCircuit: true, url: pathToFileURL(path.join(projectRoot, 'app/lib/expert-reviews.js')).href };
           }
+          if (specifier === '@/app/lib/google-ratings') {
+            return { shortCircuit: true, url: pathToFileURL(path.join(projectRoot, 'app/lib/google-ratings.js')).href };
+          }
         }
         return nextResolve(specifier, context);
       }
@@ -2721,7 +2740,7 @@ describe('27. Student Reviews, Moderation, Google Link & Static Checks', () => {
     assert.strictEqual(res.status, 200);
     const data = await res.json();
     assert.strictEqual(data.approvedCount, 1);
-    assert.strictEqual(data.averageRating, null);
+    assert.strictEqual(data.averageRating, 5);
     assert.strictEqual(data.reviews.length, 1);
     assert.strictEqual(data.reviews[0].reviewerName, 'Priya V.');
     assert.strictEqual(data.reviews[0].verifiedStudent, true);
@@ -2784,12 +2803,13 @@ describe('27. Student Reviews, Moderation, Google Link & Static Checks', () => {
     }
   });
 
-  test('StudentReviewsBlock hides average when approvedCount < 3, shows at >= 3, and renders Google button without numbers', async () => {
+  test('StudentReviewsBlock shows average from 1 review (REVIEW_MIN_COUNT_FOR_AVERAGE = 1), hides stars at 0, and shows Google rating only for ramkumar', async () => {
     const React = (await import('react')).default;
     const { renderToStaticMarkup } = await import('react-dom/server');
     const StudentReviewsBlock = reviewsBlockMod.default;
+    assert.strictEqual(reviewsHelperMod.REVIEW_MIN_COUNT_FOR_AVERAGE, 1);
 
-    // Case 0: zero reviews -> "No reviews yet", no stars
+    // Case 0: zero reviews -> "No reviews yet", no student stars, no "New" badge
     const zeroHtml = renderToStaticMarkup(
       React.createElement(StudentReviewsBlock, {
         expertSlug: 'arjun-sharma',
@@ -2801,51 +2821,53 @@ describe('27. Student Reviews, Moderation, Google Link & Static Checks', () => {
     );
     assert.ok(zeroHtml.includes('No reviews yet'));
     assert.ok(!zeroHtml.includes('out of 5'));
+    assert.ok(!zeroHtml.includes('on Google'));
 
-    // Case 2 (< 3): shows individual reviews + notice, hides average
-    const twoReviews = [
+    // Case 1 (= 1): shows "5.0 (1 review)" and stars
+    const oneReview = [
       { _id: '1', rating: 5, text: 'Great session one with clear debugging walkthrough.', userId: { name: 'Asha Patel' }, verifiedStudent: true },
-      { _id: '2', rating: 4, text: 'Very helpful architecture review and career tips.', userId: { name: 'Karan Mehta' }, verifiedStudent: false },
     ];
-    const twoSummary = reviewsHelperMod.buildPublicReviewsSummary(twoReviews);
-    assert.strictEqual(twoSummary.averageRating, null);
+    const oneSummary = reviewsHelperMod.buildPublicReviewsSummary(oneReview);
+    assert.strictEqual(oneSummary.averageRating, 5);
 
-    const twoHtml = renderToStaticMarkup(
+    const oneHtml = renderToStaticMarkup(
       React.createElement(StudentReviewsBlock, {
         expertSlug: 'arjun-sharma',
         expertName: 'Arjun Sharma',
-        ...twoSummary,
+        ...oneSummary,
       })
     );
-    assert.ok(twoHtml.includes('Reviews are collected from students who worked with this mentor'));
-    assert.ok(!twoHtml.includes('Average rating'));
-    assert.ok(twoHtml.includes('Asha P.'));
-    assert.ok(twoHtml.includes('Verified student'));
+    assert.ok(oneHtml.includes('5.0 (1 review)'));
+    assert.ok(oneHtml.includes('Average rating 5.0 out of 5 from 1 review'));
+    assert.ok(oneHtml.includes('Asha P.'));
+    assert.ok(oneHtml.includes('Verified student'));
 
-    // Case 3 (>= 3): shows computed average + star row + optional Google link with no numbers
+    // Case 3 (5, 4, 4 -> 4.3): shows "4.3 (3 reviews)" + Google rating line ONLY for ramkumar
     const threeReviews = [
-      ...twoReviews,
-      { _id: '3', rating: 5, text: 'Solid mentorship for production TypeScript refactoring.', userId: { name: 'Neha Singh' }, verifiedStudent: true },
+      { _id: '1', rating: 5, text: 'Great session one with clear debugging walkthrough.', userId: { name: 'Asha Patel' }, verifiedStudent: true },
+      { _id: '2', rating: 4, text: 'Very helpful architecture review and career tips.', userId: { name: 'Karan Mehta' }, verifiedStudent: false },
+      { _id: '3', rating: 4, text: 'Solid mentorship for production TypeScript refactoring.', userId: { name: 'Neha Singh' }, verifiedStudent: true },
     ];
     const threeSummary = reviewsHelperMod.buildPublicReviewsSummary(threeReviews);
-    assert.strictEqual(threeSummary.averageRating, 4.7);
+    assert.strictEqual(threeSummary.averageRating, 4.3);
 
     const threeHtml = renderToStaticMarkup(
       React.createElement(StudentReviewsBlock, {
-        expertSlug: 'arjun-sharma',
-        expertName: 'Arjun Sharma',
+        expertSlug: 'ramkumar',
+        expertName: 'Ramkumar Khubchandani',
         ...threeSummary,
         googleReviewsUrl: 'https://share.google/example-reviews',
       })
     );
-    assert.ok(threeHtml.includes('4.7'));
-    assert.ok(threeHtml.includes('(3 reviews)'));
+    assert.ok(threeHtml.includes('4.3 (3 reviews)'));
+    assert.ok(threeHtml.includes('5.0 on Google · 34 reviews'));
     assert.ok(threeHtml.includes('Read reviews on Google'));
     assert.ok(threeHtml.includes('https://share.google/example-reviews'));
   });
 
-  test('/experts/[slug]/page.js remains static (revalidate=2592000, no session/cookies/Review JSON-LD) and grep confirms no hardcoded/admin/env ratings', async () => {
+  test('/experts/[slug]/page.js remains static, no AggregateRating/Review JSON-LD, and grep allows static ratings ONLY in app/lib/google-ratings.js', async () => {
     const fs = await import('node:fs');
+    const googleRatingsMod = await import('../app/lib/google-ratings.js');
 
     const expertPageSrc = fs.readFileSync('app/experts/[slug]/page.js', 'utf8');
     assert.ok(expertPageSrc.includes('revalidate = 2592000'));
@@ -2855,15 +2877,27 @@ describe('27. Student Reviews, Moderation, Google Link & Static Checks', () => {
     assert.ok(!expertPageSrc.includes('AggregateRating'));
     assert.ok(!expertPageSrc.includes('"@type": "Review"') && !expertPageSrc.includes("'@type': 'Review'"));
 
+    // Validate GOOGLE_RATINGS schema in app/lib/google-ratings.js
+    const entries = Object.entries(googleRatingsMod.GOOGLE_RATINGS || {});
+    assert.ok(entries.length >= 1, 'Expected at least ramkumar in GOOGLE_RATINGS');
+    for (const [slug, entry] of entries) {
+      assert.ok(typeof entry.asOf === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(entry.asOf), `${slug} must have valid asOf date`);
+      assert.ok(typeof entry.rating === 'number' && entry.rating > 0 && entry.rating <= 5, `${slug} rating must be > 0`);
+      assert.ok(typeof entry.count === 'number' && entry.count > 0, `${slug} count must be > 0`);
+    }
+
     const filesToAudit = [
       'app/models/ExpertReview.js',
       'app/lib/expert-reviews.js',
+      'app/lib/experts.js',
+      'app/lib/default-expert.js',
       'app/api/experts/[slug]/reviews/route.js',
       'app/api/admin/reviews/route.js',
       'app/api/admin/reviews/[id]/route.js',
       'app/admin/reviews/page.js',
       'app/admin/mentors/page.js',
       'app/api/admin/mentors/update-status/route.js',
+      'app/components/experts/MatchedExpertsSection.js',
       'app/experts/[slug]/StudentReviewsBlock.jsx',
       'app/experts/[slug]/WriteReviewButton.jsx',
       'app/experts/[slug]/page.js',
@@ -2873,6 +2907,7 @@ describe('27. Student Reviews, Moderation, Google Link & Static Checks', () => {
       /process\.env\.[A-Z0-9_]*RATING/i,
       /useState\s*\(\s*[1-5]\s*\)/,
       /(?:defaultRating|adminRating|overrideRating|presetRating)\s*[:=]/i,
+      /(?:averageRating|rating|reviewCount)\s*[:=]\s*[1-9](?:\.\d+)?/,
     ];
 
     for (const file of filesToAudit) {
@@ -2880,6 +2915,8 @@ describe('27. Student Reviews, Moderation, Google Link & Static Checks', () => {
       for (const rx of forbiddenPatterns) {
         assert.ok(!rx.test(content), `Forbidden rating pattern ${rx} found in ${file}`);
       }
+      assert.ok(!content.includes('AggregateRating'), `AggregateRating must not appear in ${file}`);
+      assert.ok(!content.includes('"@type": "Review"') && !content.includes("'@type':'Review'"), `Review JSON-LD must not appear in ${file}`);
     }
 
     // Also confirm admin review moderation PATCH ignores rating/text in body
@@ -2939,6 +2976,9 @@ describe('28. Expert Card & Profile Location Display Rules', () => {
           if (specifier === '@/app/lib/expert-reviews') {
             return { shortCircuit: true, url: pathToFileURL(path.join(projectRoot, 'app/lib/expert-reviews.js')).href };
           }
+          if (specifier === '@/app/lib/google-ratings') {
+            return { shortCircuit: true, url: pathToFileURL(path.join(projectRoot, 'app/lib/google-ratings.js')).href };
+          }
           if (specifier === '@/app/lib/schema-helpers') {
             return { shortCircuit: true, url: pathToFileURL(path.join(projectRoot, 'app/lib/schema-helpers.js')).href };
           }
@@ -2961,7 +3001,7 @@ describe('28. Expert Card & Profile Location Display Rules', () => {
           return {
             shortCircuit: true,
             format: 'module',
-            source: 'const Icon = () => null; export const ShieldCheck = Icon; export const MapPin = Icon; export const ArrowRight = Icon; export const Clock = Icon; export const Briefcase = Icon; export const GraduationCap = Icon; export const ExternalLink = Icon; export const Award = Icon; export const BookOpen = Icon; export const Code2 = Icon; export const Globe = Icon; export const Home = Icon; export const ArrowLeft = Icon; export const Sparkles = Icon;',
+            source: 'const Icon = () => null; export const ShieldCheck = Icon; export const MapPin = Icon; export const ArrowRight = Icon; export const Clock = Icon; export const Briefcase = Icon; export const GraduationCap = Icon; export const ExternalLink = Icon; export const Award = Icon; export const BookOpen = Icon; export const Code2 = Icon; export const Globe = Icon; export const Home = Icon; export const ArrowLeft = Icon; export const Sparkles = Icon; export const Star = Icon;',
           };
         }
         if (url === 'mock-loc-28://stub') {
@@ -3210,5 +3250,248 @@ describe('28. Expert Card & Profile Location Display Rules', () => {
       ranked.map((r) => r.slug),
       ['ramkumar-khubchandani', 'city-react', 'india-react', 'global-react']
     );
+  });
+});
+
+// =========================================================================
+// 29. Expert Card Real Student Ratings & Verified Google Rating Rules
+// =========================================================================
+describe('29. Expert Card Real Student Ratings & Verified Google Rating Rules', () => {
+  let expertsMod;
+  let matchedSectionMod;
+  let googleRatingsMod;
+  let reviewsHelperMod;
+
+  before(async () => {
+    expertsMod = await import('../app/lib/experts.js');
+    matchedSectionMod = await import('../app/components/experts/MatchedExpertsSection.js?suite=28');
+    googleRatingsMod = await import('../app/lib/google-ratings.js');
+    reviewsHelperMod = await import('../app/lib/expert-reviews.js');
+  });
+
+  function makeExpertDoc(slug, displayName, city = 'pune') {
+    return {
+      slug,
+      displayName,
+      photoUrl: '',
+      status: 'approved',
+      roles: ['mentor'],
+      published: {
+        locationId: city,
+        locationIds: [city],
+        timezone: 'Asia/Kolkata',
+        skillIds: ['react'],
+        mentor: { headline: 'Senior React Mentor', summary: 'Hands-on code review and prep.', rate: 15 },
+      },
+    };
+  }
+
+  test('0 approved reviews renders no student star row and no "New" badge on card', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
+    const prevNodeEnv = process.env.NODE_ENV;
+    process.env.EXPERTS_MATCHING_ENABLED = 'true';
+    process.env.NODE_ENV = 'development';
+
+    const arpitaDoc = makeExpertDoc('arpita', 'Arpita Padasali');
+    globalThis.__mockExpertsDb = {
+      connect: async () => ({}),
+      find: async (q) => (q._id ? [] : [arpitaDoc]),
+      findOne: async () => null,
+      aggregate: async () => [],
+    };
+
+    try {
+      const el = await matchedSectionMod.default({ skillId: 'react', locationId: 'pune', intent: 'mentor' });
+      const html = renderToStaticMarkup(el);
+      assert.ok(html.includes('Arpita Padasali'));
+      assert.ok(!html.includes('Average rating'), 'Must not render student stars at 0 reviews');
+      assert.ok(!html.includes('out of 5'), 'Must not render rating aria-label at 0 reviews');
+      assert.ok(!html.includes('>New<'), 'Must not render "New" badge at 0 reviews');
+      assert.ok(!html.includes('on Google'), 'arpita is not in GOOGLE_RATINGS');
+      assert.ok(!html.includes('AggregateRating') && !html.includes('"@type":"Review"') && !html.includes('"@type": "Review"'));
+    } finally {
+      delete globalThis.__mockExpertsDb;
+      if (prevFlag === undefined) delete process.env.EXPERTS_MATCHING_ENABLED;
+      else process.env.EXPERTS_MATCHING_ENABLED = prevFlag;
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+    }
+  });
+
+  test('1 approved review of rating 5 renders "5.0 (1 review)" and 3 approved reviews (5,4,4) renders "4.3 (3 reviews)"', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
+    const prevNodeEnv = process.env.NODE_ENV;
+    process.env.EXPERTS_MATCHING_ENABLED = 'true';
+    process.env.NODE_ENV = 'development';
+
+    const arpitaDoc = makeExpertDoc('arpita', 'Arpita Padasali');
+
+    // Mock collection simulates Mongo aggregation filtering status === 'approved' only
+    const fakeCollection = [
+      { expertSlug: 'arpita', rating: 5, status: 'approved' },
+      { expertSlug: 'arpita', rating: 1, status: 'pending' },
+      { expertSlug: 'arpita', rating: 1, status: 'rejected' },
+    ];
+
+    const runFakeAggregate = (pipeline) => {
+      const matchStage = pipeline.find((s) => s.$match)?.$match || {};
+      const slugIn = matchStage.expertSlug?.$in || [];
+      const reqStatus = matchStage.status;
+      assert.strictEqual(reqStatus, 'approved', 'Aggregation must filter status === approved');
+      const grouped = new Map();
+      for (const row of fakeCollection) {
+        if (!slugIn.includes(row.expertSlug)) continue;
+        if (row.status !== reqStatus) continue;
+        const cur = grouped.get(row.expertSlug) || { count: 0, sum: 0 };
+        cur.count += 1;
+        cur.sum += row.rating;
+        grouped.set(row.expertSlug, cur);
+      }
+      return Array.from(grouped.entries()).map(([slug, g]) => ({
+        _id: slug,
+        count: g.count,
+        avg: g.sum / g.count,
+      }));
+    };
+
+    let aggregateCallCount = 0;
+    globalThis.__mockExpertsDb = {
+      connect: async () => ({}),
+      find: async (q) => (q._id ? [] : [arpitaDoc]),
+      findOne: async () => null,
+      aggregate: async (pipeline) => {
+        aggregateCallCount += 1;
+        return runFakeAggregate(pipeline);
+      },
+    };
+
+    try {
+      // 1 approved review (plus 1 pending & 1 rejected ignored) -> 5.0 (1 review)
+      const oneEl = await matchedSectionMod.default({ skillId: 'react', locationId: 'pune', intent: 'mentor' });
+      const oneHtml = renderToStaticMarkup(oneEl);
+      assert.ok(oneHtml.includes('5.0 (1 review)'), `Expected "5.0 (1 review)", got: ${oneHtml}`);
+      assert.strictEqual(aggregateCallCount, 1);
+
+      // Add 2 more approved reviews (4 and 4) => (5+4+4)/3 = 4.333... => 4.3 (3 reviews)
+      fakeCollection.push(
+        { expertSlug: 'arpita', rating: 4, status: 'approved' },
+        { expertSlug: 'arpita', rating: 4, status: 'approved' }
+      );
+      aggregateCallCount = 0;
+      const threeEl = await matchedSectionMod.default({ skillId: 'react', locationId: 'pune', intent: 'mentor' });
+      const threeHtml = renderToStaticMarkup(threeEl);
+      assert.ok(threeHtml.includes('4.3 (3 reviews)'), `Expected "4.3 (3 reviews)", got: ${threeHtml}`);
+      assert.strictEqual(aggregateCallCount, 1);
+
+      // Verify buildPublicReviewsSummary also excludes pending/rejected
+      const summary = reviewsHelperMod.buildPublicReviewsSummary([
+        { _id: '1', rating: 5, text: 'Great mentoring experience in live sessions.', status: 'approved', userId: { name: 'Asha P' } },
+        { _id: '2', rating: 4, text: 'Very solid system design walkthrough today.', status: 'approved', userId: { name: 'Karan M' } },
+        { _id: '3', rating: 4, text: 'Clear explanation of React performance profiling.', status: 'approved', userId: { name: 'Neha S' } },
+        { _id: '4', rating: 1, text: 'Pending must be ignored.', status: 'pending', userId: { name: 'Bad P' } },
+        { _id: '5', rating: 1, text: 'Rejected must be ignored.', status: 'rejected', userId: { name: 'Bad R' } },
+      ]);
+      assert.strictEqual(summary.approvedCount, 3);
+      assert.strictEqual(summary.averageRating, 4.3);
+    } finally {
+      delete globalThis.__mockExpertsDb;
+      if (prevFlag === undefined) delete process.env.EXPERTS_MATCHING_ENABLED;
+      else process.env.EXPERTS_MATCHING_ENABLED = prevFlag;
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+    }
+  });
+
+  test('aggregate is called ONCE per getExpertsFor run for N experts', async () => {
+    const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
+    const prevNodeEnv = process.env.NODE_ENV;
+    process.env.EXPERTS_MATCHING_ENABLED = 'true';
+    process.env.NODE_ENV = 'development';
+
+    const docs = [
+      makeExpertDoc('ramkumar', 'Ramkumar Khubchandani'),
+      makeExpertDoc('arpita', 'Arpita Padasali'),
+      makeExpertDoc('neha-dev', 'Neha Kulkarni'),
+    ];
+    const aggregateCalls = [];
+    globalThis.__mockExpertsDb = {
+      connect: async () => ({}),
+      find: async (q) => (q._id ? [] : docs),
+      findOne: async () => null,
+      aggregate: async (pipeline) => {
+        aggregateCalls.push(pipeline);
+        return [
+          { _id: 'ramkumar', count: 2, avg: 5 },
+          { _id: 'neha-dev', count: 1, avg: 4 },
+        ];
+      },
+    };
+
+    try {
+      const experts = await expertsMod.getExpertsFor({ skillId: 'react', locationId: 'pune', intent: 'mentor' });
+      assert.strictEqual(experts.length, 3);
+      assert.strictEqual(aggregateCalls.length, 1, 'Expected exactly ONE ExpertReview.aggregate call for all experts');
+      const inSlugs = aggregateCalls[0][0].$match.expertSlug.$in;
+      assert.ok(inSlugs.includes('ramkumar') && inSlugs.includes('arpita') && inSlugs.includes('neha-dev'));
+      assert.strictEqual(experts.find((e) => e.slug === 'ramkumar').reviewCount, 2);
+      assert.strictEqual(experts.find((e) => e.slug === 'arpita').reviewCount, 0);
+      assert.strictEqual(experts.find((e) => e.slug === 'neha-dev').averageRating, 4);
+    } finally {
+      delete globalThis.__mockExpertsDb;
+      if (prevFlag === undefined) delete process.env.EXPERTS_MATCHING_ENABLED;
+      else process.env.EXPERTS_MATCHING_ENABLED = prevFlag;
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+    }
+  });
+
+  test('Google rating line appears ONLY for slugs in GOOGLE_RATINGS with "on Google" and proper link attributes', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevGoogleUrl = googleRatingsMod.GOOGLE_RATINGS.ramkumar.url;
+    process.env.EXPERTS_MATCHING_ENABLED = 'true';
+    process.env.NODE_ENV = 'development';
+
+    const ramDoc = makeExpertDoc('ramkumar', 'Ramkumar Khubchandani');
+    const arpitaDoc = makeExpertDoc('arpita', 'Arpita Padasali');
+
+    globalThis.__mockExpertsDb = {
+      connect: async () => ({}),
+      find: async (q) => (q._id ? [] : [ramDoc, arpitaDoc]),
+      findOne: async () => null,
+      aggregate: async () => [],
+    };
+
+    try {
+      // With URL set -> renders link with target="_blank" rel="noopener noreferrer nofollow"
+      googleRatingsMod.GOOGLE_RATINGS.ramkumar.url = 'https://share.google/3mpLWkHvvZfR1aPHj';
+      const elWithUrl = await matchedSectionMod.default({ skillId: 'react', locationId: 'pune', intent: 'mentor' });
+      const htmlWithUrl = renderToStaticMarkup(elWithUrl);
+      assert.ok(htmlWithUrl.includes('5.0 on Google · 34 reviews'));
+      assert.ok(htmlWithUrl.includes('rel="noopener noreferrer nofollow"'));
+      assert.ok(htmlWithUrl.includes('target="_blank"'));
+      assert.ok(htmlWithUrl.includes('https://share.google/3mpLWkHvvZfR1aPHj'));
+
+      // Count occurrences: only ONE "on Google" line (for ramkumar, NOT arpita)
+      assert.strictEqual(htmlWithUrl.split('on Google').length - 1, 1);
+
+      // With empty URL -> renders text without Google anchor tag
+      googleRatingsMod.GOOGLE_RATINGS.ramkumar.url = '';
+      const elNoUrl = await matchedSectionMod.default({ skillId: 'react', locationId: 'pune', intent: 'mentor' });
+      const htmlNoUrl = renderToStaticMarkup(elNoUrl);
+      assert.ok(htmlNoUrl.includes('5.0 on Google · 34 reviews'));
+      assert.ok(!htmlNoUrl.includes('share.google'));
+      assert.ok(!htmlNoUrl.includes('nofollow'));
+    } finally {
+      googleRatingsMod.GOOGLE_RATINGS.ramkumar.url = prevGoogleUrl;
+      delete globalThis.__mockExpertsDb;
+      if (prevFlag === undefined) delete process.env.EXPERTS_MATCHING_ENABLED;
+      else process.env.EXPERTS_MATCHING_ENABLED = prevFlag;
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+    }
   });
 });

@@ -909,13 +909,55 @@ export async function getExpertsFor({ skillId, locationId, intent = 'mentor' }) 
           ? ownerExpert
           : null;
 
-      return rankExperts({
+      const ranked = rankExperts({
         candidates: publicCandidates,
         fallbackCandidates: publicFallback,
         targetSkillId: skillId,
         targetLocationId: locationId,
         intent,
         defaultExpert: ownerEligible,
+      });
+
+      if (!Array.isArray(ranked) || ranked.length === 0) {
+        return ranked;
+      }
+
+      const slugs = [...new Set(ranked.map((e) => e?.slug).filter(Boolean))];
+      let statsBySlug = new Map();
+      if (slugs.length > 0) {
+        try {
+          const [{ REVIEW_MIN_COUNT_FOR_AVERAGE }, reviewModelMod] = await Promise.all([
+            import('./expert-reviews.js'),
+            import('../models/ExpertReview.js'),
+          ]);
+          const ExpertReview = reviewModelMod?.default || reviewModelMod;
+          if (ExpertReview && typeof ExpertReview.aggregate === 'function') {
+            const stats = await ExpertReview.aggregate([
+              { $match: { expertSlug: { $in: slugs }, status: 'approved' } },
+              { $group: { _id: '$expertSlug', count: { $sum: 1 }, avg: { $avg: '$rating' } } },
+            ]);
+            if (Array.isArray(stats)) {
+              for (const row of stats) {
+                if (!row?._id) continue;
+                const count = Number(row.count) || 0;
+                const avg =
+                  count >= REVIEW_MIN_COUNT_FOR_AVERAGE && typeof row.avg === 'number'
+                    ? Math.round(row.avg * 10) / 10
+                    : null;
+                statsBySlug.set(row._id, { reviewCount: count, averageRating: avg });
+              }
+            }
+          }
+        } catch (revErr) {
+          console.warn('getExpertsFor review aggregation warning:', revErr?.message || revErr);
+        }
+      }
+
+      return ranked.map((e) => {
+        const stats = statsBySlug.get(e?.slug);
+        return stats
+          ? { ...e, reviewCount: stats.reviewCount, averageRating: stats.averageRating }
+          : { ...e, reviewCount: 0, averageRating: null };
       });
     } catch (err) {
       console.error('getExpertsFor database query error:', err);
@@ -942,7 +984,7 @@ export async function getExpertsFor({ skillId, locationId, intent = 'mentor' }) 
         queryAndRank,
         [`experts-match-${skillId}-${locationId || 'any'}-${intent}`],
         {
-          tags: [`experts:skill:${skillId}`, 'experts:owner'],
+          tags: [`experts:skill:${skillId}`, 'experts:owner', 'experts:reviews'],
           revalidate: 86400,
         }
       );

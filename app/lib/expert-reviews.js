@@ -5,7 +5,7 @@
 
 export const REVIEW_MIN_LENGTH = 30;
 export const REVIEW_MAX_LENGTH = 800;
-export const REVIEW_MIN_COUNT_FOR_AVERAGE = 3;
+export const REVIEW_MIN_COUNT_FOR_AVERAGE = 1;
 export const REVIEW_RATE_LIMIT_PER_HOUR = 3;
 export const REVIEWS_PAGE_SIZE = 10;
 
@@ -151,7 +151,9 @@ export function toPublicReview(doc) {
  * Summarizes approved reviews; hides averageRating unless approvedCount >= REVIEW_MIN_COUNT_FOR_AVERAGE.
  */
 export function buildPublicReviewsSummary(approvedReviews = []) {
-  const validReviews = Array.isArray(approvedReviews) ? approvedReviews : [];
+  const validReviews = Array.isArray(approvedReviews)
+    ? approvedReviews.filter((r) => r && (!r.status || r.status === 'approved'))
+    : [];
   const approvedCount = validReviews.length;
 
   let averageRating = null;
