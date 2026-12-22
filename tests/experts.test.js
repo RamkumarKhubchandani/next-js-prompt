@@ -2888,3 +2888,327 @@ describe('27. Student Reviews, Moderation, Google Link & Static Checks', () => {
     assert.ok(!adminPatchSrc.includes('review.text ='));
   });
 });
+
+// =========================================================================
+// 28. Expert Card & Profile Location Display Rules
+// =========================================================================
+describe('28. Expert Card & Profile Location Display Rules', () => {
+  let locHelperMod;
+  let matchedSectionMod;
+  let expertProfilePageMod;
+
+  before(async () => {
+    const loaderCode = `
+      import fs from 'node:fs';
+      import path from 'node:path';
+      import { createRequire } from 'node:module';
+      import { fileURLToPath, pathToFileURL } from 'node:url';
+
+      const projectRoot = ${JSON.stringify(process.cwd())};
+      const require = createRequire(pathToFileURL(path.join(projectRoot, 'package.json')).href);
+      const Babel = require('@babel/standalone');
+
+      const matchesLocScope = (parent) => {
+        const decoded = decodeURIComponent(parent || '');
+        return (
+          decoded.includes('MatchedExpertsSection.js?suite=28') ||
+          decoded.includes('/app/experts/[slug]/page.js')
+        );
+      };
+
+      export async function resolve(specifier, context, nextResolve) {
+        const parent = context.parentURL || '';
+        if (matchesLocScope(parent)) {
+          if (specifier === 'next/link') return { shortCircuit: true, url: 'mock-loc-28://next-link' };
+          if (specifier === 'next/navigation') return { shortCircuit: true, url: 'mock-loc-28://next-nav' };
+          if (specifier === 'lucide-react') return { shortCircuit: true, url: 'mock-loc-28://lucide' };
+          if (specifier === '@/app/lib/mongodb') return { shortCircuit: true, url: 'mock-loc-28://mongodb' };
+          if (specifier === '@/app/models/MentorApplication') return { shortCircuit: true, url: 'mock-loc-28://mentorapp' };
+          if (specifier === '@/app/models/ExpertReview') return { shortCircuit: true, url: 'mock-loc-28://expertreview' };
+          if (specifier === '@/app/models/User') return { shortCircuit: true, url: 'mock-loc-28://user' };
+          if (specifier === '@/app/components/Header') return { shortCircuit: true, url: 'mock-loc-28://stub' };
+          if (specifier === '@/app/components/Footer') return { shortCircuit: true, url: 'mock-loc-28://stub' };
+          if (specifier === './AdminProfileControls') return { shortCircuit: true, url: 'mock-loc-28://stub' };
+          if (specifier === './StudentReviewsBlock') return { shortCircuit: true, url: 'mock-loc-28://stub' };
+          if (specifier === '@/app/lib/experts') {
+            return { shortCircuit: true, url: pathToFileURL(path.join(projectRoot, 'app/lib/experts.js')).href };
+          }
+          if (specifier === '@/app/lib/expert-location') {
+            return { shortCircuit: true, url: pathToFileURL(path.join(projectRoot, 'app/lib/expert-location.js')).href };
+          }
+          if (specifier === '@/app/lib/expert-reviews') {
+            return { shortCircuit: true, url: pathToFileURL(path.join(projectRoot, 'app/lib/expert-reviews.js')).href };
+          }
+          if (specifier === '@/app/lib/schema-helpers') {
+            return { shortCircuit: true, url: pathToFileURL(path.join(projectRoot, 'app/lib/schema-helpers.js')).href };
+          }
+        }
+        return nextResolve(specifier, context);
+      }
+
+      export async function load(url, context, nextLoad) {
+        if (url === 'mock-loc-28://next-link') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export default function Link({ href, children, prefetch, ...rest }) { return { $$typeof: Symbol.for("react.transitional.element"), type: "a", key: null, props: { href, children, ...rest } }; }',
+          };
+        }
+        if (url === 'mock-loc-28://next-nav') {
+          return { shortCircuit: true, format: 'module', source: 'export function notFound() { throw new Error("NOT_FOUND"); }' };
+        }
+        if (url === 'mock-loc-28://lucide') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'const Icon = () => null; export const ShieldCheck = Icon; export const MapPin = Icon; export const ArrowRight = Icon; export const Clock = Icon; export const Briefcase = Icon; export const GraduationCap = Icon; export const ExternalLink = Icon; export const Award = Icon; export const BookOpen = Icon; export const Code2 = Icon; export const Globe = Icon; export const Home = Icon; export const ArrowLeft = Icon; export const Sparkles = Icon;',
+          };
+        }
+        if (url === 'mock-loc-28://stub') {
+          return { shortCircuit: true, format: 'module', source: 'export function Header() { return null; } export function Footer() { return null; } export default function Stub() { return null; }' };
+        }
+        if (url === 'mock-loc-28://mongodb') {
+          return { shortCircuit: true, format: 'module', source: 'export default async function dbConnect() { return {}; }' };
+        }
+        if (url === 'mock-loc-28://user') {
+          return { shortCircuit: true, format: 'module', source: 'export default {};' };
+        }
+        if (url === 'mock-loc-28://mentorapp') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export default { findOne: () => ({ lean: async () => globalThis.__mockLocDisplayDb?.profileDoc || null }) };',
+          };
+        }
+        if (url === 'mock-loc-28://expertreview') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export default { find: () => ({ populate: () => ({ sort: () => ({ lean: async () => [] }) }) }) };',
+          };
+        }
+        if (
+          decodeURIComponent(url).includes('MatchedExpertsSection.js?suite=28') ||
+          (url.startsWith('file:') && decodeURIComponent(url).endsWith('/app/experts/[slug]/page.js'))
+        ) {
+          const filePath = decodeURIComponent(url).includes('?suite=28')
+            ? path.join(projectRoot, 'app/components/experts/MatchedExpertsSection.js')
+            : fileURLToPath(url);
+          const src = fs.readFileSync(filePath, 'utf8');
+          const out = Babel.transform(src, { presets: [['react', { runtime: 'automatic' }]] });
+          return { shortCircuit: true, format: 'module', source: out.code };
+        }
+        return nextLoad(url, context);
+      }
+    `;
+    register('data:text/javascript,' + encodeURIComponent(loaderCode));
+    locHelperMod = await import('../app/lib/expert-location.js');
+    matchedSectionMod = await import('../app/components/experts/MatchedExpertsSection.js?suite=28');
+    expertProfilePageMod = await import('../app/experts/[slug]/page.js');
+  });
+
+  after(() => {
+    delete globalThis.__mockExpertsDb;
+    delete globalThis.__mockLocDisplayDb;
+  });
+
+  test('London-page card with London expert renders "London" and never "+N cities" or "Home:"', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
+    const prevNodeEnv = process.env.NODE_ENV;
+    process.env.EXPERTS_MATCHING_ENABLED = 'true';
+    process.env.NODE_ENV = 'development';
+
+    const londonDoc = {
+      slug: 'london-dev',
+      displayName: 'Oliver Grant',
+      photoUrl: '',
+      status: 'approved',
+      roles: ['mentor'],
+      published: {
+        locationId: 'london',
+        locationIds: ['london', 'manchester', 'dublin'],
+        timezone: 'Europe/London',
+        skillIds: ['react'],
+        mentor: { headline: 'Staff React Mentor', summary: 'Helping engineers grow.', rate: 18 },
+      },
+    };
+
+    globalThis.__mockExpertsDb = {
+      connect: async () => ({}),
+      find: async (q) => (q._id ? [] : [londonDoc]),
+      findOne: async () => null,
+    };
+
+    try {
+      const element = await matchedSectionMod.default({
+        skillId: 'react',
+        locationId: 'london',
+        intent: 'mentor',
+      });
+      const html = renderToStaticMarkup(element);
+      assert.ok(html.includes('London'), 'Expected "London" in rendered card');
+      assert.ok(!/\+\d+\s+cit(y|ies)/i.test(html), 'Must not render "+N cities"');
+      assert.ok(!html.includes('Home:'), 'Must not render "Home:"');
+    } finally {
+      delete globalThis.__mockExpertsDb;
+      if (prevFlag === undefined) delete process.env.EXPERTS_MATCHING_ENABLED;
+      else process.env.EXPERTS_MATCHING_ENABLED = prevFlag;
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+    }
+  });
+
+  test('Dallas-page card with Pune expert renders "Remote • IST (UTC+5:30)", omits "Pune", and omits "+N cities"', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
+    const prevNodeEnv = process.env.NODE_ENV;
+    process.env.EXPERTS_MATCHING_ENABLED = 'true';
+    process.env.NODE_ENV = 'development';
+
+    const puneDoc = {
+      slug: 'pune-dev',
+      displayName: 'Neha Deshmukh',
+      photoUrl: '',
+      status: 'approved',
+      roles: ['mentor'],
+      published: {
+        locationId: 'pune',
+        locationIds: ['pune', 'mumbai', 'bangalore'],
+        timezone: 'Asia/Kolkata',
+        skillIds: ['react'],
+        mentor: { headline: 'React Architect', summary: 'Live coding and reviews.', rate: 15 },
+      },
+    };
+
+    globalThis.__mockExpertsDb = {
+      connect: async () => ({}),
+      find: async (q) => (q._id ? [] : [puneDoc]),
+      findOne: async () => null,
+    };
+
+    try {
+      const element = await matchedSectionMod.default({
+        skillId: 'react',
+        locationId: 'dallas',
+        intent: 'mentor',
+      });
+      const html = renderToStaticMarkup(element);
+      assert.ok(html.includes('Remote'), 'Expected "Remote" in rendered card');
+      assert.ok(html.includes('IST (UTC+5:30)'), 'Expected timezone label "IST (UTC+5:30)" in rendered card');
+      assert.ok(!html.includes('Pune'), 'City name "Pune" must not appear in Dallas-page card');
+      assert.ok(!/\+\d+\s+cit(y|ies)/i.test(html), 'Must not render "+N cities"');
+
+      // Also verify fallback when timezone is missing -> "Remote" only
+      assert.strictEqual(
+        locHelperMod.formatCardLocationLabel({ location: { id: 'pune', name: 'Pune' }, timezone: '' }, 'dallas'),
+        'Remote'
+      );
+    } finally {
+      delete globalThis.__mockExpertsDb;
+      if (prevFlag === undefined) delete process.env.EXPERTS_MATCHING_ENABLED;
+      else process.env.EXPERTS_MATCHING_ENABLED = prevFlag;
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+    }
+  });
+
+  test('/experts/[slug] profile page omits city when offlineSupport is false and shows city only in offline block when true', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+
+    const baseDoc = {
+      _id: '507f1f77bcf86cd799439022',
+      slug: 'priya-kulkarni',
+      displayName: 'Priya Kulkarni',
+      photoUrl: '',
+      status: 'approved',
+      roles: ['mentor'],
+      published: {
+        displayName: 'Priya Kulkarni',
+        roles: ['mentor'],
+        skillIds: ['react'],
+        locationId: 'pune',
+        locationIds: ['pune', 'mumbai'],
+        timezone: 'Asia/Kolkata',
+        offlineSupport: false,
+        mentor: {
+          headline: 'Senior React Mentor',
+          summary: 'Practical 1-on-1 architecture and interview sessions for frontend engineers.',
+          rate: 15,
+          offlineSupport: false,
+        },
+      },
+    };
+
+    // Case 1: offlineSupport false -> city "Pune" (and "Mumbai") must NOT appear; country + timezone MUST appear
+    globalThis.__mockLocDisplayDb = { profileDoc: baseDoc };
+    const falseEl = await expertProfilePageMod.default({ params: Promise.resolve({ slug: 'priya-kulkarni' }) });
+    const falseHtml = renderToStaticMarkup(falseEl);
+    assert.ok(falseHtml.includes('India • IST (UTC+5:30)'));
+    assert.ok(!falseHtml.includes('Pune'), 'Profile must not render city when offlineSupport is false');
+    assert.ok(!falseHtml.includes('Mumbai'), 'Profile must not render secondary support cities');
+    assert.ok(!falseHtml.includes('addressLocality'), 'JSON-LD must not include addressLocality');
+
+    // Case 2: offlineSupport true -> location line still shows "India • IST (UTC+5:30)", offline block shows "Pune"
+    globalThis.__mockLocDisplayDb = {
+      profileDoc: {
+        ...baseDoc,
+        published: {
+          ...baseDoc.published,
+          offlineSupport: true,
+          mentor: { ...baseDoc.published.mentor, offlineSupport: true },
+        },
+      },
+    };
+    const trueEl = await expertProfilePageMod.default({ params: Promise.resolve({ slug: 'priya-kulkarni' }) });
+    const trueHtml = renderToStaticMarkup(trueEl);
+    assert.ok(trueHtml.includes('India • IST (UTC+5:30)'));
+    assert.ok(
+      trueHtml.includes('Available for offline tutoring &amp; home visits for learners nearby in Pune.') ||
+        trueHtml.includes('Available for offline tutoring & home visits for learners nearby in Pune.'),
+      'Expected offline tutoring block to show city when offlineSupport is true'
+    );
+  });
+
+  test('rankExperts output matches exact deterministic snapshot (ranking/matching unchanged)', () => {
+    const candidates = [
+      {
+        slug: 'global-react',
+        displayName: 'Global React',
+        roles: ['mentor'],
+        skillIds: ['react'],
+        locationIds: ['online'],
+        mentor: { headline: 'Global', summary: 'Summary' },
+      },
+      {
+        slug: 'india-react',
+        displayName: 'India React',
+        roles: ['mentor'],
+        skillIds: ['react'],
+        locationIds: ['pune'],
+        mentor: { headline: 'India', summary: 'Summary' },
+      },
+      {
+        slug: 'city-react',
+        displayName: 'City React',
+        roles: ['mentor'],
+        skillIds: ['react'],
+        locationIds: ['bangalore'],
+        interviewedByOutlineDev: true,
+        mentor: { headline: 'City', summary: 'Summary' },
+      },
+    ];
+
+    const ranked = rankExperts({
+      candidates,
+      targetSkillId: 'react',
+      targetLocationId: 'bangalore',
+      intent: 'mentor',
+    });
+
+    assert.deepStrictEqual(
+      ranked.map((r) => r.slug),
+      ['ramkumar-khubchandani', 'city-react', 'india-react', 'global-react']
+    );
+  });
+});

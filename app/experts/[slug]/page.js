@@ -6,6 +6,7 @@ import ExpertReview from "@/app/models/ExpertReview";
 import User from "@/app/models/User";
 import { toPublicProfile } from "@/app/lib/experts";
 import { buildPublicReviewsSummary } from "@/app/lib/expert-reviews";
+import { formatProfileLocationLine, formatTimezoneLabel } from "@/app/lib/expert-location";
 import { Header } from "@/app/components/Header";
 import { Footer } from "@/app/components/Footer";
 import AdminProfileControls from "./AdminProfileControls";
@@ -148,13 +149,9 @@ export default async function ExpertProfilePage({ params }) {
     ...(sameAs.length > 0 && { sameAs }),
   };
 
-  const supportLocations = Array.isArray(profile.locations)
-    ? profile.locations.filter(
-        (l) => l.id !== profile.location?.id && l.id !== 'online' && l.name
-      )
-    : [];
-
   const hasOfflineSupport = Boolean(profile.offlineSupport || profile.mentor?.offlineSupport);
+  const locationLine = formatProfileLocationLine(profile);
+  const timezoneLabel = formatTimezoneLabel(profile.timezone);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col justify-between selection:bg-brand-primary selection:text-slate-950 font-sans">
@@ -296,13 +293,8 @@ export default async function ExpertProfilePage({ params }) {
                   <MapPin className="w-4.5 h-4.5 text-slate-500 dark:text-slate-400 shrink-0" />
                   <span>
                     <strong className="text-slate-900 dark:text-white font-bold">
-                      {profile.location.name}{profile.location.country && profile.location.country !== 'Global' ? `, ${profile.location.country}` : ''}
+                      {locationLine}
                     </strong>
-                    {supportLocations.length > 0 && (
-                      <span className="text-slate-500 dark:text-slate-400 ml-1">
-                        (Support: {supportLocations.map((l) => l.name).join(', ')})
-                      </span>
-                    )}
                   </span>
                 </div>
 
@@ -333,10 +325,10 @@ export default async function ExpertProfilePage({ params }) {
                       </span>
                     </div>
                   )}
-                  {profile.timezone && (
+                  {timezoneLabel && (
                     <div className="flex items-center gap-2.5">
                       <Clock className="w-4.5 h-4.5 text-slate-500 dark:text-slate-400 shrink-0" />
-                      <span>Timezone: <strong className="text-slate-900 dark:text-white font-bold">{profile.timezone}</strong></span>
+                      <span>Timezone: <strong className="text-slate-900 dark:text-white font-bold">{timezoneLabel}</strong></span>
                     </div>
                   )}
                   {profile.languages?.length > 0 && (

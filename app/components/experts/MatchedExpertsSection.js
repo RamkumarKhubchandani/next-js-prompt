@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ShieldCheck, MapPin, ArrowRight } from 'lucide-react';
 import { getExpertsFor } from '@/app/lib/experts';
+import { formatCardLocationLabel } from '@/app/lib/expert-location';
 
 export default async function MatchedExpertsSection({
   skillId,
@@ -72,34 +73,7 @@ export default async function MatchedExpertsSection({
               (intent === 'mentor' ? expert.mentor?.summary : expert.hire?.summary) ||
               '';
             const rate = roleData?.rate || expert.mentor?.rate || expert.hire?.rate || 30;
-            const primaryLoc = expert.location || { id: 'online', name: 'Online', country: 'Global' };
-            const requestedLocation =
-              locationId && locationId !== 'online'
-                ? expert.locations?.find((l) => l.id === locationId)
-                : null;
-            const extraCities = Array.isArray(expert.locations)
-              ? expert.locations.filter(
-                  (l) => l.id !== primaryLoc.id && l.id !== 'online' && l.id !== requestedLocation?.id
-                )
-              : [];
-
-            let locationLabel = primaryLoc.name || 'Online';
-            if (requestedLocation && requestedLocation.id !== primaryLoc.id) {
-              const reqCountry =
-                requestedLocation.country && requestedLocation.country !== 'Global'
-                  ? `, ${requestedLocation.country}`
-                  : '';
-              locationLabel = `${requestedLocation.name}${reqCountry} • Home: ${primaryLoc.name}`;
-            } else {
-              const homeCountry =
-                primaryLoc.country && primaryLoc.country !== 'Global'
-                  ? `, ${primaryLoc.country}`
-                  : '';
-              locationLabel = `${primaryLoc.name || 'Online'}${homeCountry}`;
-              if (extraCities.length > 0) {
-                locationLabel += ` • +${extraCities.length} ${extraCities.length === 1 ? 'city' : 'cities'}`;
-              }
-            }
+            const locationLabel = formatCardLocationLabel(expert, locationId);
 
             return (
               <div
