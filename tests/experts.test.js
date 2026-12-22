@@ -325,6 +325,7 @@ describe('3. toPublicProfile Protection & Visibility (Zero Private Field Leaks)'
     assert.strictEqual(pub.userId, undefined);
     assert.strictEqual(pub._id, undefined);
     assert.strictEqual(pub.__v, undefined);
+    assert.strictEqual(pub.links.linkedin, undefined);
 
     // Only allowed public fields exist
     assert.strictEqual(pub.slug, 'alice-smith');
@@ -3171,6 +3172,10 @@ describe('28. Expert Card & Profile Location Display Rules', () => {
         locationIds: ['pune', 'mumbai'],
         timezone: 'Asia/Kolkata',
         offlineSupport: false,
+        links: {
+          github: 'https://github.com/priya-kulkarni',
+          linkedin: 'https://linkedin.com/in/priya-kulkarni',
+        },
         mentor: {
           headline: 'Senior React Mentor',
           summary: 'Practical 1-on-1 architecture and interview sessions for frontend engineers.',
@@ -3180,11 +3185,13 @@ describe('28. Expert Card & Profile Location Display Rules', () => {
       },
     };
 
-    // Case 1: offlineSupport false -> city "Pune" (and "Mumbai") must NOT appear; country + timezone MUST appear
+    // Case 1: offlineSupport false -> city "Pune" (and "Mumbai") must NOT appear; country + timezone MUST appear; LinkedIn MUST remain hidden from public page
     globalThis.__mockLocDisplayDb = { profileDoc: baseDoc };
     const falseEl = await expertProfilePageMod.default({ params: Promise.resolve({ slug: 'priya-kulkarni' }) });
     const falseHtml = renderToStaticMarkup(falseEl);
     assert.ok(falseHtml.includes('India • IST (UTC+5:30)'));
+    assert.ok(falseHtml.includes('https://github.com/priya-kulkarni'));
+    assert.ok(!falseHtml.includes('linkedin.com/in/priya-kulkarni'), 'Public profile must hide LinkedIn URL');
     assert.ok(!falseHtml.includes('Pune'), 'Profile must not render city when offlineSupport is false');
     assert.ok(!falseHtml.includes('Mumbai'), 'Profile must not render secondary support cities');
     assert.ok(!falseHtml.includes('addressLocality'), 'JSON-LD must not include addressLocality');

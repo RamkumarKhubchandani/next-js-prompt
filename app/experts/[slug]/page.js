@@ -137,7 +137,7 @@ export default async function ExpertProfilePage({ params }) {
     profile.hire?.headline ||
     "Verified Software Engineer";
 
-  const sameAs = [profile.links?.github, profile.links?.linkedin].filter(Boolean);
+  const sameAs = [profile.links?.github].filter(Boolean);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -339,31 +339,18 @@ export default async function ExpertProfilePage({ params }) {
                   )}
                 </div>
 
-                {/* Links */}
-                {(profile.links?.github || profile.links?.linkedin) && (
+                {/* Links (GitHub public; LinkedIn kept private for admins only) */}
+                {profile.links?.github && (
                   <div className="flex items-center gap-2.5 pt-2">
-                    {profile.links.github && (
-                      <a
-                        href={profile.links.github}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex-1 px-4 py-2.5 rounded-xl text-sm font-bold text-slate-800 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition flex items-center justify-center gap-2 border border-slate-200 dark:border-slate-700"
-                      >
-                        <span>GitHub</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                    )}
-                    {profile.links.linkedin && (
-                      <a
-                        href={profile.links.linkedin}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex-1 px-4 py-2.5 rounded-xl text-sm font-bold text-slate-800 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition flex items-center justify-center gap-2 border border-slate-200 dark:border-slate-700"
-                      >
-                        <span>LinkedIn</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                    )}
+                    <a
+                      href={profile.links.github}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex-1 px-4 py-2.5 rounded-xl text-sm font-bold text-slate-800 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition flex items-center justify-center gap-2 border border-slate-200 dark:border-slate-700"
+                    >
+                      <span>GitHub</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
                   </div>
                 )}
               </div>

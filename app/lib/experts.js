@@ -109,7 +109,6 @@ export function toPublicProfile(doc) {
     languages: Array.isArray(pub.languages) ? pub.languages : [],
     links: {
       github: pub.links?.github || '',
-      linkedin: pub.links?.linkedin || '',
       googleReviewsUrl: pub.links?.googleReviewsUrl || '',
     },
     projects: Array.isArray(pub.projects)

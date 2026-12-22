@@ -273,6 +273,17 @@ export default function AdminMentorsPage() {
                             </span>
                           )}
                           {app.phone && <span>• Phone: {app.phone}</span>}
+                          {(app.draft?.links?.linkedin || app.published?.links?.linkedin || app.linkedin) && (
+                            <a
+                              href={app.draft?.links?.linkedin || app.published?.links?.linkedin || app.linkedin}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-sky-400 hover:underline font-medium"
+                            >
+                              <span>LinkedIn (Private)</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
                           <span>
                             • Applied: {new Date(app.createdAt).toLocaleDateString()}
                           </span>

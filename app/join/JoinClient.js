@@ -2558,7 +2558,7 @@ export default function JoinClient() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-                    LinkedIn Profile URL
+                    LinkedIn Profile URL <span className="text-slate-400 font-normal normal-case">(Private — Admin Only)</span>
                   </label>
                   <input
                     type="url"
