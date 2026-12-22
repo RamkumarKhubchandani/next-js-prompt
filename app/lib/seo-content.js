@@ -100,12 +100,92 @@ export const SKILL_CONTENT = {
         modules: [
             { title: "Playwright Core Selector engine", desc: "Write resilient tests using locators, automatic waiting, assertions, and layout snapshots." },
             { title: "Multi-page & Auth State caching", desc: "Learn how to share browser authentication states across test scripts to save auth overhead." },
-            { title: "CI/CD & Report Dashboarding", desc: "Configure playwight config for parallel execution, headless tests, HTML reports, and trace logs." }
+            { title: "CI/CD & Report Dashboarding", desc: "Configure Playwright config for parallel execution, headless tests, HTML reports, and trace logs." }
         ],
         faq: {
             question: "Why is Playwright considered superior to Selenium for modern testing?",
             answer: "Playwright is built for modern web architectures: 1) It runs out-of-process and communicates over a single WebSocket connection (using Chrome DevTools Protocol), making it much faster than Selenium's HTTP-based WebDriver. 2) It has built-in auto-waiting, which waits for elements to be actionable, resolving flaky selectors. 3) It supports multi-page tab context isolated execution natively without opening a fresh browser instance, saving massive memory and startup time."
-        }
+        },
+        stacks: [
+            {
+                id: "typescript",
+                name: "TypeScript",
+                summary: "Playwright with TypeScript uses the @playwright/test runner, built-in fixtures, and web-first assertions for fast end-to-end suites. Codegen records initial locators, parallel workers speed up CI runs, and the trace viewer lets you step through snapshots on failures.",
+                topics: [
+                    "@playwright/test runner & fixtures",
+                    "Web-first locators & assertions",
+                    "Parallel workers & CI sharding",
+                    "Trace viewer & codegen workflow"
+                ],
+                snippet: [
+                    "import { test, expect } from '@playwright/test';",
+                    "",
+                    "test('dashboard loads after sign in', async ({ page }) => {",
+                    "  await page.goto('https://example.com/login');",
+                    "  await page.getByLabel('Email').fill('dev@example.com');",
+                    "  await page.getByRole('button', { name: 'Sign in' }).click();",
+                    "  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();",
+                    "});"
+                ].join("\n"),
+                bestFor: "Best for frontend and full-stack TypeScript teams sharing tooling and types with their web app."
+            },
+            {
+                id: "python",
+                name: "Python",
+                summary: "The pytest-playwright plugin installs with pip install pytest-playwright followed by playwright install and provides a built-in page fixture for every test. You can use both sync and async Python APIs alongside pytest fixtures and markers.",
+                topics: [
+                    "pip install pytest-playwright & browsers",
+                    "Built-in page fixture in pytest",
+                    "Sync and async Python APIs",
+                    "Web-first expect assertions"
+                ],
+                snippet: [
+                    "from playwright.sync_api import Page, expect",
+                    "",
+                    "def test_dashboard_loads(page: Page):",
+                    "    page.goto('https://example.com/login')",
+                    "    page.get_by_label('Email').fill('qa@example.com')",
+                    "    page.get_by_role('button', { name: 'Sign in' }).click()",
+                    "    expect(page.get_by_role('heading', { name: 'Dashboard' })).to_be_visible()"
+                ].join("\n"),
+                bestFor: "Good for QA teams already on pytest or testing alongside Python backend services."
+            },
+            {
+                id: "java",
+                name: "Java",
+                summary: "Playwright for Java works cleanly with Maven and JUnit 5, using Playwright.create() to manage Browser, BrowserContext, and Page lifecycles. Creating one Playwright instance per thread keeps parallel runs isolated without shared state.",
+                topics: [
+                    "Maven dependency & Playwright.create()",
+                    "Browser, BrowserContext & Page lifecycle",
+                    "JUnit 5 hooks & web-first assertions",
+                    "One Playwright instance per thread"
+                ],
+                snippet: [
+                    "try (Playwright pw = Playwright.create()) {",
+                    "  Browser browser = pw.chromium().launch();",
+                    "  BrowserContext context = browser.newContext();",
+                    "  Page page = context.newPage();",
+                    "  page.navigate(\"https://example.com\");",
+                    "  PlaywrightAssertions.assertThat(page.getByRole(AriaRole.HEADING)).isVisible();",
+                    "}"
+                ].join("\n"),
+                bestFor: "Best for enterprise QA teams transitioning Selenium Java suites into Maven and JUnit 5."
+            }
+        ],
+        extraFaqs: [
+            {
+                question: "Playwright with TypeScript or Python: which should I learn?",
+                answer: "Choose TypeScript with @playwright/test if your app uses React, Next.js, or Node.js or if the target role asks for JavaScript tooling. Choose Python with pytest-playwright if your QA team already runs pytest or maintains Python backend services. Both share auto-waiting locators, codegen, and the trace viewer."
+            },
+            {
+                question: "Can I move from Selenium to Playwright?",
+                answer: "Yes. Most Selenium concepts transfer well, and mentorship covers replacing explicit sleeps and WebDriverWait calls with Playwright auto-waiting locators, web-first assertions, isolated BrowserContexts, and the trace viewer. Suites can be migrated incrementally in TypeScript, Python, or Java."
+            },
+            {
+                question: "Do you teach Playwright with Java?",
+                answer: "Yes. We cover Playwright for Java with Maven, JUnit 5, Playwright.create(), Browser and BrowserContext lifecycles, and running one Playwright instance per thread for parallel suites. You can also check the Playwright with Java training program linked on this page."
+            }
+        ]
     },
     python: {
         description: "Master Python programming, object-oriented design, dynamic scripting, automated testing, data structures, and integrations with standard libraries and frameworks like Django or Flask.",

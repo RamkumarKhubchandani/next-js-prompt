@@ -114,6 +114,13 @@ function StarRating({ count = 5 }) {
     );
 }
 
+function getFirstSentence(text) {
+    if (!text || typeof text !== 'string') return '';
+    const trimmed = text.trim();
+    const match = trimmed.match(/^[^.!?]+[.!?]/);
+    return (match ? match[0] : trimmed).trim();
+}
+
 export function MentorshipLanding({ skill, location, suffix, prefix, currentSlug, matchedExpertsSection, freeGuideSlug = null }) {
     const skillContent = getSkillContent(skill.id);
     const locationContent = getLocationContent(location.id, location.name);
@@ -415,6 +422,83 @@ export function MentorshipLanding({ skill, location, suffix, prefix, currentSlug
                 </div>
             </section>
 
+            {/* Playwright by language (Playwright pages only) */}
+            {skill.id === 'playwright' && Array.isArray(skillContent.stacks) && skillContent.stacks.length > 0 && (
+                <section className="py-20 px-4 bg-white dark:bg-[#080b14] border-t border-slate-200 dark:border-dark-800 transition-colors duration-500">
+                    <div className="max-w-7xl mx-auto">
+                        <div className="text-center mb-12">
+                            <h2 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-white mb-4">
+                                Playwright by language
+                            </h2>
+                            <p className="text-base md:text-lg text-slate-600 dark:text-gray-400 max-w-3xl mx-auto leading-relaxed">
+                                {(() => {
+                                    const firstSentence = getFirstSentence(locationContent.techHubDescription);
+                                    return firstSentence
+                                        ? `Sessions for ${location.name} are arranged in your timezone (${firstSentence})`
+                                        : `Sessions for ${location.name} are arranged in your timezone.`;
+                                })()}
+                            </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            {skillContent.stacks.map((stack) => (
+                                <div
+                                    key={stack.id}
+                                    className="rounded-2xl border border-slate-200 dark:border-dark-700 bg-slate-50 dark:bg-dark-900 p-6 flex flex-col justify-between gap-5 shadow-sm"
+                                >
+                                    <div className="space-y-4 min-w-0">
+                                        <h3 className="text-xl font-bold text-slate-900 dark:text-white">
+                                            {stack.name}
+                                        </h3>
+                                        <p className="text-sm text-slate-600 dark:text-gray-400 leading-relaxed">
+                                            {stack.summary}
+                                        </p>
+                                        <ul className="space-y-1.5 text-sm text-slate-700 dark:text-gray-300 list-disc pl-5">
+                                            {stack.topics.map((topic, idx) => (
+                                                <li key={idx}>{topic}</li>
+                                            ))}
+                                        </ul>
+                                        <pre className="w-full max-w-full overflow-x-auto rounded-xl bg-slate-900 text-slate-100 p-4 text-xs leading-relaxed font-mono">
+                                            <code>{stack.snippet}</code>
+                                        </pre>
+                                    </div>
+                                    <p className="text-xs sm:text-sm font-medium text-slate-700 dark:text-gray-300 pt-3 border-t border-slate-200 dark:border-dark-800">
+                                        {stack.bestFor}
+                                    </p>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="mt-10 pt-6 border-t border-slate-200 dark:border-dark-800 flex flex-wrap items-center justify-center gap-3 text-sm">
+                            <span className="font-semibold text-slate-700 dark:text-gray-300">
+                                Structured training programs:
+                            </span>
+                            <Link
+                                href="/training/playwright-typescript-training"
+                                prefetch={false}
+                                className="px-3.5 py-1.5 rounded-lg bg-slate-100 dark:bg-dark-800 text-slate-800 dark:text-slate-200 hover:text-brand-primary font-semibold transition-colors"
+                            >
+                                Playwright with TypeScript Training
+                            </Link>
+                            <Link
+                                href="/training/playwright-java-training"
+                                prefetch={false}
+                                className="px-3.5 py-1.5 rounded-lg bg-slate-100 dark:bg-dark-800 text-slate-800 dark:text-slate-200 hover:text-brand-primary font-semibold transition-colors"
+                            >
+                                Playwright with Java Training
+                            </Link>
+                            <Link
+                                href="/training"
+                                prefetch={false}
+                                className="px-3.5 py-1.5 rounded-lg bg-slate-100 dark:bg-dark-800 text-slate-800 dark:text-slate-200 hover:text-brand-primary font-semibold transition-colors"
+                            >
+                                All Training Programs
+                            </Link>
+                        </div>
+                    </div>
+                </section>
+            )}
+
             {/* FAQ Section */}
             <section className="py-20 bg-slate-100/70 dark:bg-dark-850 border-t border-slate-200 dark:border-dark-800 transition-colors duration-500">
                 <div className="max-w-4xl mx-auto px-4">
@@ -424,7 +508,10 @@ export function MentorshipLanding({ skill, location, suffix, prefix, currentSlug
                             { q: skillContent.faq.question, a: skillContent.faq.answer },
                             { q: `How does 1-on-1 ${skill.name} mentorship in ${location.name} work?`, a: `You are matched directly with a Senior ${skill.name} mentor. Every session is 100% interactive, featuring live pair programming, architectural design, debugging assistance, and interview preparation.` },
                             { q: "Is the first diagnostic chat free?", a: "Yes. You can chat with your mentor, discuss your blockers or goals, and ensure they are a great fit before committing to paid coaching." },
-                            { q: "Do you provide on-the-job sprint support?", a: "Yes! If you are currently working on a production project and need confidential, senior guidance on tricky bugs or architecture, we offer flexible job support packages." }
+                            { q: "Do you provide on-the-job sprint support?", a: "Yes! If you are currently working on a production project and need confidential, senior guidance on tricky bugs or architecture, we offer flexible job support packages." },
+                            ...(skill.id === 'playwright' && Array.isArray(skillContent.extraFaqs)
+                                ? skillContent.extraFaqs.map((item) => ({ q: item.question, a: item.answer }))
+                                : [])
                         ].map((faq, i) => (
                             <details key={i} className="group faq-item">
                                 <summary className="faq-summary">{faq.q}<span className="text-brand-primary group-open:rotate-180 transition-transform"><ArrowRight size={20} className="rotate-90" /></span></summary>

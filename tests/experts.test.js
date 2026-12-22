@@ -3495,3 +3495,252 @@ describe('29. Expert Card Real Student Ratings & Verified Google Rating Rules', 
     }
   });
 });
+
+// =========================================================================
+// 30. Playwright Multi-Language Content, Byte-Identical Non-Playwright Pages & Sitemap
+// =========================================================================
+describe('30. Playwright Multi-Language Content, Byte-Identical Non-Playwright Pages & Sitemap', () => {
+  let mentorSeoPageMod;
+  let seoContentMod;
+
+  before(async () => {
+    const { register } = await import('node:module');
+    const path = await import('node:path');
+    const { pathToFileURL } = await import('node:url');
+    const rootDir = process.cwd();
+
+    const loaderCode = `
+      import fs from 'node:fs';
+      import path from 'node:path';
+      import { createRequire } from 'node:module';
+      import { fileURLToPath, pathToFileURL } from 'node:url';
+
+      const root = ${JSON.stringify(rootDir)};
+      const require = createRequire(pathToFileURL(path.join(root, 'package.json')).href);
+      const Babel = require('@babel/standalone');
+
+      const STUB_MODS = new Set([
+        '../Header',
+        '../Footer',
+        './MentorshipModalTrigger',
+        './ReviewMarquee',
+        '../public/ProofStrip',
+        '../public/GoogleRatingLine',
+        '../../components/experts/MatchedExpertsSection',
+      ]);
+
+      export async function resolve(specifier, context, nextResolve) {
+        const parent = context.parentURL || '';
+        const isSuite30 =
+          parent.includes('?suite=30') ||
+          decodeURIComponent(parent).includes('/app/mentors/[slug]/page.js') ||
+          parent.includes('/components/mentorship/MentorshipLanding.js');
+
+        if (isSuite30) {
+          if (specifier === 'next/link') return { shortCircuit: true, url: 'mock-pw-30://link' };
+          if (specifier === 'next/dynamic') return { shortCircuit: true, url: 'mock-pw-30://dynamic' };
+          if (specifier === 'next/navigation') return { shortCircuit: true, url: 'mock-pw-30://nav' };
+          if (specifier === 'lucide-react') return { shortCircuit: true, url: 'mock-pw-30://lucide' };
+          if (STUB_MODS.has(specifier)) return { shortCircuit: true, url: 'mock-pw-30://stub' };
+
+          if (specifier.startsWith('@/')) {
+            const target = path.resolve(root, specifier.slice(2));
+            for (const c of [target, target + '.js', target + '.jsx']) {
+              if (fs.existsSync(c)) return { shortCircuit: true, url: pathToFileURL(c).href + '?suite=30' };
+            }
+          }
+          if (specifier.startsWith('.') && parent.startsWith('file:')) {
+            const pf = fileURLToPath(parent.split('?')[0]);
+            const base = path.resolve(path.dirname(pf), specifier);
+            for (const c of [base, base + '.js', base + '.jsx']) {
+              if (fs.existsSync(c) && fs.statSync(c).isFile()) {
+                return { shortCircuit: true, url: pathToFileURL(c).href + '?suite=30' };
+              }
+            }
+          }
+        }
+        return nextResolve(specifier, context);
+      }
+
+      export async function load(url, context, nextLoad) {
+        if (url === 'mock-pw-30://link') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export default function Link({ href, children, prefetch, ...rest }) { return { $$typeof: Symbol.for("react.transitional.element"), type: "a", key: null, props: { href, children, ...rest } }; }',
+          };
+        }
+        if (url === 'mock-pw-30://dynamic') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export default function dynamic(loader, opts) { return function DynamicStub(props) { return opts?.loading ? opts.loading() : null; }; }',
+          };
+        }
+        if (url === 'mock-pw-30://nav') {
+          return { shortCircuit: true, format: 'module', source: 'export function notFound() { throw new Error("NOT_FOUND"); }' };
+        }
+        if (url === 'mock-pw-30://lucide') {
+          const icons = ["ArrowRight","Code","Users","Zap","Globe","MessageSquare","Sparkles","MapPin","Compass","Briefcase","Trophy","ExternalLink"];
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'const I = (p) => null; ' + icons.map(n => 'export const ' + n + ' = I;').join(' '),
+          };
+        }
+        if (url === 'mock-pw-30://stub') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export function Header() { return null; } export function Footer() { return null; } export default function Stub({ children }) { return children || null; }',
+          };
+        }
+
+        if (url.startsWith('file:') && !url.includes('node_modules') && url.includes('?suite=30')) {
+          const cleanUrl = url.split('?')[0];
+          const filePath = fileURLToPath(cleanUrl);
+          if (filePath.endsWith('.js') || filePath.endsWith('.jsx')) {
+            const src = fs.readFileSync(filePath, 'utf8');
+            const out = Babel.transform(src, { presets: [['react', { runtime: 'automatic' }]] });
+            return { shortCircuit: true, format: 'module', source: out.code };
+          }
+        }
+        return nextLoad(url, context);
+      }
+    `;
+    register('data:text/javascript,' + encodeURIComponent(loaderCode));
+    mentorSeoPageMod = await import(pathToFileURL(path.join(rootDir, 'app/mentors/[slug]/page.js')).href + '?suite=30');
+    seoContentMod = await import('../app/lib/seo-content.js');
+  });
+
+  test('seo-content fixes "playwight" typo and defines TypeScript, Python, Java stacks with verified code and no fees/Emtec', async () => {
+    const fs = await import('node:fs');
+    const raw = fs.readFileSync('app/lib/seo-content.js', 'utf8');
+    assert.ok(!raw.includes('playwight'), 'Typo "playwight" must be fixed');
+    assert.ok(raw.includes('Configure Playwright config for parallel execution'));
+
+    const pw = seoContentMod.SKILL_CONTENT.playwright;
+    assert.strictEqual(Array.isArray(pw.stacks), true);
+    assert.strictEqual(pw.stacks.length, 3);
+    assert.deepStrictEqual(pw.stacks.map((s) => s.id), ['typescript', 'python', 'java']);
+
+    for (const stack of pw.stacks) {
+      assert.strictEqual(stack.topics.length, 4, `${stack.id} must have 4 topics`);
+      const lines = stack.snippet.split('\n');
+      assert.ok(lines.length <= 8, `${stack.id} snippet must be <= 8 lines, got ${lines.length}`);
+      assert.ok(typeof stack.summary === 'string' && stack.summary.length > 20);
+      assert.ok(typeof stack.bestFor === 'string' && stack.bestFor.length > 10);
+    }
+
+    const combinedNewText = JSON.stringify({ stacks: pw.stacks, extraFaqs: pw.extraFaqs });
+    for (const banned of ['Emtec', 'emtec', '$', '₹']) {
+      assert.ok(!combinedNewText.includes(banned), `Banned token ${banned} found in Playwright additions`);
+    }
+    assert.ok(!/\bfee\b/i.test(combinedNewText), 'No mention of fee allowed in Playwright additions');
+
+    // Exact facts checks
+    const ts = pw.stacks.find((s) => s.id === 'typescript');
+    assert.ok(ts.snippet.includes("import { test, expect } from '@playwright/test'"));
+    assert.ok(ts.summary.includes('@playwright/test') && ts.summary.includes('fixtures') && ts.summary.includes('parallel workers') && ts.summary.includes('trace viewer') && ts.summary.includes('Codegen'));
+
+    const py = pw.stacks.find((s) => s.id === 'python');
+    assert.ok(py.summary.includes('pytest-playwright') && py.summary.includes('pip install pytest-playwright') && py.summary.includes('playwright install') && py.summary.includes('page fixture'));
+    assert.ok(py.snippet.includes('from playwright.sync_api import Page, expect'));
+    assert.ok(py.snippet.includes('.to_be_visible()'));
+
+    const jv = pw.stacks.find((s) => s.id === 'java');
+    assert.ok(jv.summary.includes('Playwright.create()') && jv.summary.includes('Browser') && jv.summary.includes('BrowserContext') && jv.summary.includes('Page') && jv.summary.includes('JUnit 5') && jv.summary.includes('Maven'));
+    assert.ok(jv.summary.includes('one Playwright instance per thread'));
+    assert.ok(jv.snippet.includes('Playwright.create()'));
+  });
+
+  test('Playwright mentor pages render "Playwright by language", timezone city line, training links, and identical JSON-LD/visible extra FAQs', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const html = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug: 'playwright-mentors-in-pune' } }));
+    const decodeHtml = (s) =>
+      s
+        .replace(/&#x27;/g, "'")
+        .replace(/&quot;/g, '"')
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>');
+    const decodedHtml = decodeHtml(html);
+
+    // Section placement: after Technical Interview Prep and before Frequently Asked Questions
+    const prepIdx = html.indexOf('Technical Interview Prep');
+    const sectionIdx = html.indexOf('Playwright by language');
+    const faqIdx = html.indexOf('Frequently Asked Questions');
+    assert.ok(prepIdx > -1 && sectionIdx > prepIdx && faqIdx > sectionIdx, 'Playwright by language must appear after existing content and before FAQ');
+
+    // Check rendered Playwright-only section has no banned words/symbols
+    const playwrightSectionSlice = decodedHtml.slice(sectionIdx, faqIdx);
+    for (const banned of ['Emtec', 'emtec', '$', '₹']) {
+      assert.ok(!playwrightSectionSlice.includes(banned), `Banned token ${banned} in Playwright section`);
+    }
+    assert.ok(!/\bfee\b/i.test(playwrightSectionSlice));
+
+    // City line reusing locationContent.techHubDescription first sentence
+    const puneFirstSentence = seoContentMod.getLocationContent('pune', 'Pune').techHubDescription.match(/^[^.!?]+[.!?]/)[0];
+    assert.ok(decodedHtml.includes(`Sessions for Pune are arranged in your timezone (${puneFirstSentence})`));
+
+    // Scrollable mobile-safe <pre> snippets and all stack fields
+    assert.ok(html.includes('overflow-x-auto'));
+    for (const stack of seoContentMod.SKILL_CONTENT.playwright.stacks) {
+      assert.ok(decodedHtml.includes(stack.summary));
+      assert.ok(decodedHtml.includes(stack.bestFor));
+      assert.ok(decodedHtml.includes(stack.snippet));
+      for (const topic of stack.topics) {
+        assert.ok(decodedHtml.includes(topic));
+      }
+    }
+
+    // Structured training programs row with exact 3 links and nothing else
+    const trainingRowMatch = html.match(/Structured training programs:<\/span>([\s\S]*?)<\/div>/);
+    assert.ok(trainingRowMatch, 'Expected Structured training programs row');
+    const rowHrefs = Array.from(trainingRowMatch[1].matchAll(/href="([^"]+)"/g)).map((m) => m[1]);
+    assert.deepStrictEqual(rowHrefs, [
+      '/training/playwright-typescript-training',
+      '/training/playwright-java-training',
+      '/training',
+    ]);
+
+    // Extract JSON-LD and check visible FAQ matches FAQPage JSON-LD text identically
+    const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    assert.ok(ldMatch, 'Expected JSON-LD script on page');
+    const ldData = JSON.parse(ldMatch[1]);
+    const faqNode = ldData['@graph'].find((n) => n['@type'] === 'FAQPage');
+    assert.ok(faqNode);
+
+    const expectedExtraQuestions = [
+      'Playwright with TypeScript or Python: which should I learn?',
+      'Can I move from Selenium to Playwright?',
+      'Do you teach Playwright with Java?',
+    ];
+    for (const qText of expectedExtraQuestions) {
+      const ldItem = faqNode.mainEntity.find((item) => item.name === qText);
+      assert.ok(ldItem, `Expected JSON-LD FAQ for "${qText}"`);
+      assert.ok(decodedHtml.includes(`>${qText}<`), `Expected visible FAQ heading for "${qText}"`);
+      assert.ok(decodedHtml.includes(ldItem.acceptedAnswer.text), `Expected matching visible answer for "${qText}"`);
+    }
+  });
+
+  test('non-Playwright skill pages render byte-identical output (3-skill SHA-256 snapshot)', async () => {
+    const { createHash } = await import('node:crypto');
+    const { renderToStaticMarkup } = await import('react-dom/server');
+
+    const expectedSnapshots = {
+      'react-mentors-in-london': 'f84b383ff185379774079383e6305fa705e61bbd0fce30e72dbb29b982fd728f',
+      'nextjs-mentors-in-pune': '2062749dad960b02a46b322ebafdd69fe8a897f4f29716717ea0fda87c654f10',
+      'python-mentors-in-online': '773f7bb5e54f3036e1ed26df094fa87be617a051402fec709a8ac4ca8b9dae73',
+    };
+
+    for (const [slug, expectedHash] of Object.entries(expectedSnapshots)) {
+      const html = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug } }));
+      const actualHash = createHash('sha256').update(html).digest('hex');
+      assert.strictEqual(actualHash, expectedHash, `${slug} HTML changed unexpectedly`);
+      assert.ok(!html.includes('Playwright by language'));
+      assert.ok(!html.includes('Structured training programs'));
+      assert.ok(!html.includes('Playwright with TypeScript or Python: which should I learn?'));
+    }
+  });
+});

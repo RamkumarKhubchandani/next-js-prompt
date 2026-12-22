@@ -96,7 +96,17 @@ function buildGraphSchema({ slug, skill, location, suffix, prefix, skillContent 
                     '@type': 'Answer',
                     'text': `You are paired directly with an experienced ${skill.name} engineer. 1-on-1 sessions led by Ramkumar Khubchandani, 12+ years of industry experience, featuring live coding sessions, code reviews, debugging support, and job interview preparation tailored to your career goals.`
                 }
-            }
+            },
+            ...(skill.id === 'playwright' && Array.isArray(skillContent.extraFaqs)
+                ? skillContent.extraFaqs.map((item) => ({
+                    '@type': 'Question',
+                    'name': item.question,
+                    'acceptedAnswer': {
+                        '@type': 'Answer',
+                        'text': item.answer
+                    }
+                }))
+                : [])
         ]
     };
 
