@@ -1673,6 +1673,7 @@ describe('23. /training Pages, Metadata, JSON-LD, Reviews & Sitemap Coverage', (
     'playwright-java-training',
     'full-stack-mern-training',
     'react-training',
+    'python-fastapi-training',
   ];
 
   before(async () => {
@@ -1833,6 +1834,14 @@ describe('23. /training Pages, Metadata, JSON-LD, Reviews & Sitemap Coverage', (
       assert.ok(links.length > 0);
     }
     assert.deepStrictEqual(trainingData.getRelatedMentorLinks('java'), []);
+
+    // Python & FastAPI program must mark deployment explicitly as Optional
+    const pyProgram = trainingData.getTrainingBySlug('python-fastapi-training');
+    assert.ok(pyProgram);
+    assert.strictEqual(pyProgram.sprints.length, 5);
+    assert.strictEqual(pyProgram.faqs.length, 6);
+    assert.ok(pyProgram.sprints[4].topics.some((t) => t.includes('Optional')));
+    assert.ok(pyProgram.faqs.some((f) => f.answer.includes('Optional')));
   });
 
   test('empty data/google-reviews.json normalizes and renders without crashing or invented text', async () => {
@@ -1864,7 +1873,7 @@ describe('23. /training Pages, Metadata, JSON-LD, Reviews & Sitemap Coverage', (
     assert.ok(htmlWithUrl.includes('View Google Profile'));
   });
 
-  test('sitemap.xml includes /training and all 4 training pages as a strict superset of pre-existing URLs', async () => {
+  test('sitemap.xml includes /training and all 5 training pages as a strict superset of pre-existing URLs (+1)', async () => {
     const entries = await sitemapMod.default();
     const urlSet = new Set(entries.map((e) => e.url));
 
@@ -1876,8 +1885,8 @@ describe('23. /training Pages, Metadata, JSON-LD, Reviews & Sitemap Coverage', (
       );
     }
 
-    // Confirm existing core URLs and mentor/blog subsets remain intact (strict superset: 6906 + 5 = 6911)
-    assert.strictEqual(entries.length, 6911);
+    // Confirm existing core URLs and mentor/blog subsets remain intact (strict superset: 6911 + 1 = 6912)
+    assert.strictEqual(entries.length, 6912);
     assert.ok(urlSet.has('https://www.outlinedev.com/'));
     assert.ok(urlSet.has('https://www.outlinedev.com/full-stack-live-course'));
     assert.ok(urlSet.has('https://www.outlinedev.com/mentors/react-mentors-in-london'));
@@ -3734,18 +3743,10 @@ describe('30. Playwright Multi-Language Content, Byte-Identical Non-Playwright P
     }
   });
 
-  test('non-Playwright, non-training-mapped skill pages render without Playwright content and python stays byte-identical', async () => {
-    const { createHash } = await import('node:crypto');
+  test('non-Playwright, non-training-mapped skill pages render without Playwright or training-row content', async () => {
     const { renderToStaticMarkup } = await import('react-dom/server');
 
-    const pythonHtml = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug: 'python-mentors-in-online' } }));
-    assert.strictEqual(
-      createHash('sha256').update(pythonHtml).digest('hex'),
-      '773f7bb5e54f3036e1ed26df094fa87be617a051402fec709a8ac4ca8b9dae73',
-      'python-mentors-in-online HTML changed unexpectedly'
-    );
-
-    for (const slug of ['python-mentors-in-online', 'vue-mentors-in-london', 'angular-mentors-in-pune']) {
+    for (const slug of ['java-mentors-in-online', 'vue-mentors-in-london', 'angular-mentors-in-pune']) {
       const html = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug } }));
       assert.ok(!html.includes('Playwright by language'));
       assert.ok(!html.includes('Structured training programs'));
@@ -3799,12 +3800,20 @@ describe('31. Training Links Helper & Indexable Mentor Page Links Row', () => {
     assert.ok(pwLinks.length <= 3);
     assert.ok(pwLinks.every((l) => !l.href.includes('?')));
 
-    for (const other of ['python', 'java', 'aws', 'rust', '', null, undefined]) {
+    const pyLinks = trainingLinksMod.getTrainingLinksForSkill('python');
+    assert.deepStrictEqual(pyLinks, [
+      { href: '/training/python-fastapi-training', label: 'Python and FastAPI Training: 1:1' },
+      { href: '/training', label: 'All training programs' },
+    ]);
+    assert.ok(pyLinks.length <= 3);
+    assert.ok(pyLinks.every((l) => !l.href.includes('?')));
+
+    for (const other of ['java', 'aws', 'rust', '', null, undefined]) {
       assert.deepStrictEqual(trainingLinksMod.getTrainingLinksForSkill(other), []);
     }
   });
 
-  test('indexable react, node, and playwright pages render exact training row once with data-source and prefetch={false}', async () => {
+  test('indexable react, node, python, and playwright pages render exact training row once with data-source and prefetch={false}', async () => {
     const fs = await import('node:fs');
     const { renderToStaticMarkup } = await import('react-dom/server');
 
@@ -3829,7 +3838,14 @@ describe('31. Training Links Helper & Indexable Mentor Page Links Row', () => {
     assert.ok(nodeHtml.includes('href="/training"'));
     assert.ok(nodeHtml.includes('data-source="mentor-page:node"'));
 
-    // 3. Playwright page (indexable) -> single row, not duplicated
+    // 3. Python page (indexable) -> links /training/python-fastapi-training
+    const pythonHtml = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug: 'python-mentors-in-online' } }));
+    assert.strictEqual(pythonHtml.split('Structured training programs:').length - 1, 1);
+    assert.ok(pythonHtml.includes('href="/training/python-fastapi-training"'));
+    assert.ok(pythonHtml.includes('href="/training"'));
+    assert.ok(pythonHtml.includes('data-source="mentor-page:python"'));
+
+    // 4. Playwright page (indexable) -> single row, not duplicated
     const pwHtml = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug: 'playwright-mentors-in-pune' } }));
     assert.strictEqual(pwHtml.split('Structured training programs:').length - 1, 1, 'Playwright page must not duplicate training row');
     assert.ok(pwHtml.includes('href="/training/playwright-typescript-training"'));
@@ -3839,16 +3855,16 @@ describe('31. Training Links Helper & Indexable Mentor Page Links Row', () => {
     assert.ok(pwHtml.includes('All training programs'));
   });
 
-  test('python and non-indexable/fallback pages render NO training row', async () => {
+  test('unmapped skills and non-indexable/fallback pages render NO training row', async () => {
     const { renderToStaticMarkup } = await import('react-dom/server');
 
-    // Unmapped skill (python)
-    const pythonHtml = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug: 'python-mentors-in-online' } }));
-    assert.ok(!pythonHtml.includes('Structured training programs'));
-    assert.ok(!pythonHtml.includes('data-source="mentor-page:'));
+    // Unmapped skill (java)
+    const javaHtml = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug: 'java-mentors-in-online' } }));
+    assert.ok(!javaHtml.includes('Structured training programs'));
+    assert.ok(!javaHtml.includes('data-source="mentor-page:'));
 
     // Fallback skill (rust) and fallback location (cairo -> robots noindex)
-    for (const noindexSlug of ['rust-mentors-in-pune', 'react-mentors-in-cairo', 'playwright-mentors-in-cairo']) {
+    for (const noindexSlug of ['rust-mentors-in-pune', 'react-mentors-in-cairo', 'playwright-mentors-in-cairo', 'python-mentors-in-cairo']) {
       const meta = await mentorSeoPageMod.generateMetadata({ params: { slug: noindexSlug } });
       assert.strictEqual(meta.robots?.index, false, `${noindexSlug} must be noindex`);
       const html = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug: noindexSlug } }));

@@ -34,6 +34,13 @@ export function getTrainingLinksForSkill(skillId) {
         label: 'Playwright with Java Training',
       },
     ];
+  } else if (id === 'python') {
+    links = [
+      {
+        href: '/training/python-fastapi-training',
+        label: 'Python and FastAPI Training: 1:1',
+      },
+    ];
   }
 
   if (links.length === 0) {

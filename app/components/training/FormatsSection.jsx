@@ -2,7 +2,7 @@ import React from 'react';
 import { User, Users } from 'lucide-react';
 import { TRAINING_FORMATS } from '@/app/lib/training-data';
 
-export default function FormatsSection() {
+export default function FormatsSection({ program = null }) {
   return (
     <section className="py-20 px-4 sm:px-6 lg:px-8 bg-white dark:bg-dark-900 border-b border-slate-200 dark:border-dark-800">
       <div className="max-w-7xl mx-auto">
@@ -13,6 +13,11 @@ export default function FormatsSection() {
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300">
             Both formats follow the same hands-on curriculum and include pull-request reviews on your project code.
           </p>
+          {program?.primaryFormatNote && (
+            <p className="text-sm font-semibold text-emerald-700 dark:text-brand-primary">
+              {program.primaryFormatNote}
+            </p>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
