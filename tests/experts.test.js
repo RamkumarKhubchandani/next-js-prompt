@@ -3808,7 +3808,7 @@ describe('31. Training Links Helper & Indexable Mentor Page Links Row', () => {
     assert.ok(pyLinks.length <= 3);
     assert.ok(pyLinks.every((l) => !l.href.includes('?')));
 
-    for (const other of ['java', 'aws', 'rust', '', null, undefined]) {
+    for (const other of ['ai', 'django', 'java', 'aws', 'rust', '', null, undefined]) {
       assert.deepStrictEqual(trainingLinksMod.getTrainingLinksForSkill(other), []);
     }
   });
@@ -3830,6 +3830,7 @@ describe('31. Training Links Helper & Indexable Mentor Page Links Row', () => {
     assert.ok(reactHtml.includes('href="/training"'));
     assert.ok(reactHtml.includes('data-source="mentor-page:react"'));
     assert.ok(!reactHtml.includes('/training/react-training?'));
+    assert.ok(!reactHtml.includes('/training/python-fastapi-training'));
 
     // 2. Node page (indexable)
     const nodeHtml = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug: 'node-mentors-in-pune' } }));
@@ -3837,12 +3838,15 @@ describe('31. Training Links Helper & Indexable Mentor Page Links Row', () => {
     assert.ok(nodeHtml.includes('href="/training/full-stack-mern-training"'));
     assert.ok(nodeHtml.includes('href="/training"'));
     assert.ok(nodeHtml.includes('data-source="mentor-page:node"'));
+    assert.ok(!nodeHtml.includes('/training/python-fastapi-training'));
 
     // 3. Python page (indexable) -> links /training/python-fastapi-training
     const pythonHtml = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug: 'python-mentors-in-online' } }));
     assert.strictEqual(pythonHtml.split('Structured training programs:').length - 1, 1);
     assert.ok(pythonHtml.includes('href="/training/python-fastapi-training"'));
+    assert.ok(pythonHtml.includes('Python and FastAPI Training: 1:1'));
     assert.ok(pythonHtml.includes('href="/training"'));
+    assert.ok(pythonHtml.includes('All training programs'));
     assert.ok(pythonHtml.includes('data-source="mentor-page:python"'));
 
     // 4. Playwright page (indexable) -> single row, not duplicated
@@ -3853,6 +3857,7 @@ describe('31. Training Links Helper & Indexable Mentor Page Links Row', () => {
     assert.ok(pwHtml.includes('href="/training"'));
     assert.ok(pwHtml.includes('data-source="mentor-page:playwright"'));
     assert.ok(pwHtml.includes('All training programs'));
+    assert.ok(!pwHtml.includes('/training/python-fastapi-training'));
   });
 
   test('unmapped skills and non-indexable/fallback pages render NO training row', async () => {
