@@ -145,8 +145,8 @@ export const SKILL_CONTENT = {
                     "def test_dashboard_loads(page: Page):",
                     "    page.goto('https://example.com/login')",
                     "    page.get_by_label('Email').fill('qa@example.com')",
-                    "    page.get_by_role('button', { name: 'Sign in' }).click()",
-                    "    expect(page.get_by_role('heading', { name: 'Dashboard' })).to_be_visible()"
+                    "    page.get_by_role('button', name=\"Sign in\").click()",
+                    "    expect(page.get_by_role('heading', name=\"Dashboard\")).to_be_visible()"
                 ].join("\n"),
                 bestFor: "Good for QA teams already on pytest or testing alongside Python backend services."
             },

@@ -3653,7 +3653,10 @@ describe('30. Playwright Multi-Language Content, Byte-Identical Non-Playwright P
     const py = pw.stacks.find((s) => s.id === 'python');
     assert.ok(py.summary.includes('pytest-playwright') && py.summary.includes('pip install pytest-playwright') && py.summary.includes('playwright install') && py.summary.includes('page fixture'));
     assert.ok(py.snippet.includes('from playwright.sync_api import Page, expect'));
+    assert.ok(py.snippet.includes('name="Sign in"'));
+    assert.ok(py.snippet.includes('name="Dashboard"'));
     assert.ok(py.snippet.includes('.to_be_visible()'));
+    assert.ok(!py.snippet.includes('{') && !py.snippet.includes('}'), 'Python snippet must contain no { or }');
 
     const jv = pw.stacks.find((s) => s.id === 'java');
     assert.ok(jv.summary.includes('Playwright.create()') && jv.summary.includes('Browser') && jv.summary.includes('BrowserContext') && jv.summary.includes('Page') && jv.summary.includes('JUnit 5') && jv.summary.includes('Maven'));
