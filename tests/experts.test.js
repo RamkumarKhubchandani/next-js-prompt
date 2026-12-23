@@ -3734,23 +3734,125 @@ describe('30. Playwright Multi-Language Content, Byte-Identical Non-Playwright P
     }
   });
 
-  test('non-Playwright skill pages render byte-identical output (3-skill SHA-256 snapshot)', async () => {
+  test('non-Playwright, non-training-mapped skill pages render without Playwright content and python stays byte-identical', async () => {
     const { createHash } = await import('node:crypto');
     const { renderToStaticMarkup } = await import('react-dom/server');
 
-    const expectedSnapshots = {
-      'react-mentors-in-london': 'f84b383ff185379774079383e6305fa705e61bbd0fce30e72dbb29b982fd728f',
-      'nextjs-mentors-in-pune': '2062749dad960b02a46b322ebafdd69fe8a897f4f29716717ea0fda87c654f10',
-      'python-mentors-in-online': '773f7bb5e54f3036e1ed26df094fa87be617a051402fec709a8ac4ca8b9dae73',
-    };
+    const pythonHtml = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug: 'python-mentors-in-online' } }));
+    assert.strictEqual(
+      createHash('sha256').update(pythonHtml).digest('hex'),
+      '773f7bb5e54f3036e1ed26df094fa87be617a051402fec709a8ac4ca8b9dae73',
+      'python-mentors-in-online HTML changed unexpectedly'
+    );
 
-    for (const [slug, expectedHash] of Object.entries(expectedSnapshots)) {
+    for (const slug of ['python-mentors-in-online', 'vue-mentors-in-london', 'angular-mentors-in-pune']) {
       const html = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug } }));
-      const actualHash = createHash('sha256').update(html).digest('hex');
-      assert.strictEqual(actualHash, expectedHash, `${slug} HTML changed unexpectedly`);
       assert.ok(!html.includes('Playwright by language'));
       assert.ok(!html.includes('Structured training programs'));
       assert.ok(!html.includes('Playwright with TypeScript or Python: which should I learn?'));
+    }
+  });
+});
+
+// =========================================================================
+// 31. Training Links Helper & Indexable Mentor Page Links Row
+// =========================================================================
+describe('31. Training Links Helper & Indexable Mentor Page Links Row', () => {
+  let trainingLinksMod;
+  let mentorSeoPageMod;
+
+  before(async () => {
+    const path = await import('node:path');
+    const { pathToFileURL } = await import('node:url');
+    trainingLinksMod = await import('../app/lib/training-links.js');
+    // Reuses ?suite=30 loader registered in Suite 30
+    mentorSeoPageMod = await import(pathToFileURL(path.join(process.cwd(), 'app/mentors/[slug]/page.js')).href + '?suite=30');
+  });
+
+  test('getTrainingLinksForSkill maps all supported skills accurately with max 3 links and no query strings', () => {
+    for (const id of ['react', 'nextjs', 'redux', 'zustand']) {
+      const links = trainingLinksMod.getTrainingLinksForSkill(id);
+      assert.deepStrictEqual(links, [
+        { href: '/training/react-training', label: 'React Training: 1:1 and group' },
+        { href: '/training', label: 'All training programs' },
+      ]);
+      assert.ok(links.length <= 3);
+      assert.ok(links.every((l) => !l.href.includes('?')));
+    }
+
+    for (const id of ['node', 'mongodb', 'fullstack', 'web-development', 'javascript', 'typescript']) {
+      const links = trainingLinksMod.getTrainingLinksForSkill(id);
+      assert.deepStrictEqual(links, [
+        { href: '/training/full-stack-mern-training', label: 'Full Stack MERN Training: 1:1 and group' },
+        { href: '/training', label: 'All training programs' },
+      ]);
+      assert.ok(links.length <= 3);
+      assert.ok(links.every((l) => !l.href.includes('?')));
+    }
+
+    const pwLinks = trainingLinksMod.getTrainingLinksForSkill('playwright');
+    assert.deepStrictEqual(pwLinks, [
+      { href: '/training/playwright-typescript-training', label: 'Playwright with TypeScript Training' },
+      { href: '/training/playwright-java-training', label: 'Playwright with Java Training' },
+      { href: '/training', label: 'All training programs' },
+    ]);
+    assert.ok(pwLinks.length <= 3);
+    assert.ok(pwLinks.every((l) => !l.href.includes('?')));
+
+    for (const other of ['python', 'java', 'aws', 'rust', '', null, undefined]) {
+      assert.deepStrictEqual(trainingLinksMod.getTrainingLinksForSkill(other), []);
+    }
+  });
+
+  test('indexable react, node, and playwright pages render exact training row once with data-source and prefetch={false}', async () => {
+    const fs = await import('node:fs');
+    const { renderToStaticMarkup } = await import('react-dom/server');
+
+    const landingSrc = fs.readFileSync('app/components/mentorship/MentorshipLanding.js', 'utf8');
+    assert.ok(landingSrc.includes('prefetch={false}'));
+    assert.ok(landingSrc.includes('data-source={`mentor-page:${skill.id}`}'));
+
+    // 1. React page (indexable)
+    const reactHtml = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug: 'react-mentors-in-london' } }));
+    assert.strictEqual(reactHtml.split('Structured training programs:').length - 1, 1);
+    assert.ok(reactHtml.indexOf('Technical Interview Prep') < reactHtml.indexOf('Structured training programs:'));
+    assert.ok(reactHtml.indexOf('Structured training programs:') < reactHtml.indexOf('Frequently Asked Questions'));
+    assert.ok(reactHtml.includes('href="/training/react-training"'));
+    assert.ok(reactHtml.includes('href="/training"'));
+    assert.ok(reactHtml.includes('data-source="mentor-page:react"'));
+    assert.ok(!reactHtml.includes('/training/react-training?'));
+
+    // 2. Node page (indexable)
+    const nodeHtml = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug: 'node-mentors-in-pune' } }));
+    assert.strictEqual(nodeHtml.split('Structured training programs:').length - 1, 1);
+    assert.ok(nodeHtml.includes('href="/training/full-stack-mern-training"'));
+    assert.ok(nodeHtml.includes('href="/training"'));
+    assert.ok(nodeHtml.includes('data-source="mentor-page:node"'));
+
+    // 3. Playwright page (indexable) -> single row, not duplicated
+    const pwHtml = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug: 'playwright-mentors-in-pune' } }));
+    assert.strictEqual(pwHtml.split('Structured training programs:').length - 1, 1, 'Playwright page must not duplicate training row');
+    assert.ok(pwHtml.includes('href="/training/playwright-typescript-training"'));
+    assert.ok(pwHtml.includes('href="/training/playwright-java-training"'));
+    assert.ok(pwHtml.includes('href="/training"'));
+    assert.ok(pwHtml.includes('data-source="mentor-page:playwright"'));
+    assert.ok(pwHtml.includes('All training programs'));
+  });
+
+  test('python and non-indexable/fallback pages render NO training row', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+
+    // Unmapped skill (python)
+    const pythonHtml = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug: 'python-mentors-in-online' } }));
+    assert.ok(!pythonHtml.includes('Structured training programs'));
+    assert.ok(!pythonHtml.includes('data-source="mentor-page:'));
+
+    // Fallback skill (rust) and fallback location (cairo -> robots noindex)
+    for (const noindexSlug of ['rust-mentors-in-pune', 'react-mentors-in-cairo', 'playwright-mentors-in-cairo']) {
+      const meta = await mentorSeoPageMod.generateMetadata({ params: { slug: noindexSlug } });
+      assert.strictEqual(meta.robots?.index, false, `${noindexSlug} must be noindex`);
+      const html = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug: noindexSlug } }));
+      assert.ok(!html.includes('Structured training programs'), `${noindexSlug} must not render training links row`);
     }
   });
 });

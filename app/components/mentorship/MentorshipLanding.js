@@ -21,6 +21,7 @@ import {
 import MentorshipModalTrigger from './MentorshipModalTrigger';
 import ReviewMarquee from './ReviewMarquee';
 import { getSkillContent, getLocationContent } from '../../lib/seo-content';
+import { getTrainingLinksForSkill } from '../../lib/training-links';
 import { REAL_REVIEWS, GOOGLE_RATING } from '../../lib/reviews';
 import ProofStrip from '../public/ProofStrip';
 import GoogleRatingLine from '../public/GoogleRatingLine';
@@ -125,6 +126,34 @@ export function MentorshipLanding({ skill, location, suffix, prefix, currentSlug
     const skillContent = getSkillContent(skill.id);
     const locationContent = getLocationContent(location.id, location.name);
     const matchingHireSlug = HIRE_SLUG_MAP[skill.id];
+    const isIndexablePage = !skillContent.isFallback && !locationContent.isFallback;
+    const trainingLinks = isIndexablePage ? getTrainingLinksForSkill(skill.id) : [];
+
+    const trainingLinksRow =
+        trainingLinks.length > 0 ? (
+            <div
+                className={
+                    skill.id === 'playwright'
+                        ? 'mt-10 pt-6 border-t border-slate-200 dark:border-dark-800 flex flex-wrap items-center justify-center gap-3 text-sm'
+                        : 'flex flex-wrap items-center justify-center gap-3 text-sm'
+                }
+            >
+                <span className="font-semibold text-slate-700 dark:text-gray-300">
+                    Structured training programs:
+                </span>
+                {trainingLinks.map((item) => (
+                    <Link
+                        key={item.href}
+                        href={item.href}
+                        prefetch={false}
+                        data-source={`mentor-page:${skill.id}`}
+                        className="px-3.5 py-1.5 rounded-lg bg-slate-100 dark:bg-dark-800 text-slate-800 dark:text-slate-200 hover:text-brand-primary font-semibold transition-colors"
+                    >
+                        {item.label}
+                    </Link>
+                ))}
+            </div>
+        ) : null;
 
     const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -469,32 +498,15 @@ export function MentorshipLanding({ skill, location, suffix, prefix, currentSlug
                             ))}
                         </div>
 
-                        <div className="mt-10 pt-6 border-t border-slate-200 dark:border-dark-800 flex flex-wrap items-center justify-center gap-3 text-sm">
-                            <span className="font-semibold text-slate-700 dark:text-gray-300">
-                                Structured training programs:
-                            </span>
-                            <Link
-                                href="/training/playwright-typescript-training"
-                                prefetch={false}
-                                className="px-3.5 py-1.5 rounded-lg bg-slate-100 dark:bg-dark-800 text-slate-800 dark:text-slate-200 hover:text-brand-primary font-semibold transition-colors"
-                            >
-                                Playwright with TypeScript Training
-                            </Link>
-                            <Link
-                                href="/training/playwright-java-training"
-                                prefetch={false}
-                                className="px-3.5 py-1.5 rounded-lg bg-slate-100 dark:bg-dark-800 text-slate-800 dark:text-slate-200 hover:text-brand-primary font-semibold transition-colors"
-                            >
-                                Playwright with Java Training
-                            </Link>
-                            <Link
-                                href="/training"
-                                prefetch={false}
-                                className="px-3.5 py-1.5 rounded-lg bg-slate-100 dark:bg-dark-800 text-slate-800 dark:text-slate-200 hover:text-brand-primary font-semibold transition-colors"
-                            >
-                                All Training Programs
-                            </Link>
-                        </div>
+                        {trainingLinksRow}
+                    </div>
+                </section>
+            )}
+
+            {skill.id !== 'playwright' && trainingLinksRow && (
+                <section className="py-10 px-4 bg-white dark:bg-[#080b14] border-t border-slate-200 dark:border-dark-800 transition-colors duration-500">
+                    <div className="max-w-7xl mx-auto">
+                        {trainingLinksRow}
                     </div>
                 </section>
             )}
