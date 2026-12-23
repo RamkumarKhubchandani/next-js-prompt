@@ -229,14 +229,34 @@ export default function AdminMentorsPage() {
                       </div>
 
                       <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="text-base font-bold text-white">
-                            {app.displayName || app.userId?.name || "Developer"}
+                            {app.slug ? (
+                              <Link
+                                href={`/experts/${app.slug}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                prefetch={false}
+                                className="hover:text-emerald-400 transition-colors"
+                              >
+                                {app.displayName || app.userId?.name || "Developer"}
+                              </Link>
+                            ) : (
+                              app.displayName || app.userId?.name || "Developer"
+                            )}
                           </h3>
                           {app.slug && (
-                            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-950 text-slate-400 border border-slate-800">
-                              /{app.slug}
-                            </span>
+                            <Link
+                              href={`/experts/${app.slug}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              prefetch={false}
+                              title={`Open public profile /experts/${app.slug}`}
+                              className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded bg-slate-950 text-emerald-400 hover:text-emerald-300 border border-slate-800 hover:border-emerald-700 transition-colors"
+                            >
+                              <span>/experts/{app.slug}</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </Link>
                           )}
                           {app.interviewedAt && (
                             <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-emerald-950 text-emerald-300 border border-emerald-800 flex items-center gap-1">
@@ -253,6 +273,17 @@ export default function AdminMentorsPage() {
                             </span>
                           )}
                           {app.phone && <span>• Phone: {app.phone}</span>}
+                          {(app.draft?.links?.linkedin || app.published?.links?.linkedin || app.linkedin) && (
+                            <a
+                              href={app.draft?.links?.linkedin || app.published?.links?.linkedin || app.linkedin}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-sky-400 hover:underline font-medium"
+                            >
+                              <span>LinkedIn (Private)</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
                           <span>
                             • Applied: {new Date(app.createdAt).toLocaleDateString()}
                           </span>

@@ -325,6 +325,7 @@ describe('3. toPublicProfile Protection & Visibility (Zero Private Field Leaks)'
     assert.strictEqual(pub.userId, undefined);
     assert.strictEqual(pub._id, undefined);
     assert.strictEqual(pub.__v, undefined);
+    assert.strictEqual(pub.links.linkedin, undefined);
 
     // Only allowed public fields exist
     assert.strictEqual(pub.slug, 'alice-smith');
@@ -1672,6 +1673,7 @@ describe('23. /training Pages, Metadata, JSON-LD, Reviews & Sitemap Coverage', (
     'playwright-java-training',
     'full-stack-mern-training',
     'react-training',
+    'python-fastapi-training',
   ];
 
   before(async () => {
@@ -1832,6 +1834,14 @@ describe('23. /training Pages, Metadata, JSON-LD, Reviews & Sitemap Coverage', (
       assert.ok(links.length > 0);
     }
     assert.deepStrictEqual(trainingData.getRelatedMentorLinks('java'), []);
+
+    // Python & FastAPI program must mark deployment explicitly as Optional
+    const pyProgram = trainingData.getTrainingBySlug('python-fastapi-training');
+    assert.ok(pyProgram);
+    assert.strictEqual(pyProgram.sprints.length, 5);
+    assert.strictEqual(pyProgram.faqs.length, 6);
+    assert.ok(pyProgram.sprints[4].topics.some((t) => t.includes('Optional')));
+    assert.ok(pyProgram.faqs.some((f) => f.answer.includes('Optional')));
   });
 
   test('empty data/google-reviews.json normalizes and renders without crashing or invented text', async () => {
@@ -1863,7 +1873,7 @@ describe('23. /training Pages, Metadata, JSON-LD, Reviews & Sitemap Coverage', (
     assert.ok(htmlWithUrl.includes('View Google Profile'));
   });
 
-  test('sitemap.xml includes /training and all 4 training pages as a strict superset of pre-existing URLs', async () => {
+  test('sitemap.xml includes /training and all 5 training pages as a strict superset of pre-existing URLs (+1)', async () => {
     const entries = await sitemapMod.default();
     const urlSet = new Set(entries.map((e) => e.url));
 
@@ -1875,8 +1885,8 @@ describe('23. /training Pages, Metadata, JSON-LD, Reviews & Sitemap Coverage', (
       );
     }
 
-    // Confirm existing core URLs and mentor/blog subsets remain intact (strict superset: 6906 + 5 = 6911)
-    assert.strictEqual(entries.length, 6911);
+    // Confirm existing core URLs and mentor/blog subsets remain intact (strict superset: 6911 + 1 = 6912)
+    assert.strictEqual(entries.length, 6912);
     assert.ok(urlSet.has('https://www.outlinedev.com/'));
     assert.ok(urlSet.has('https://www.outlinedev.com/full-stack-live-course'));
     assert.ok(urlSet.has('https://www.outlinedev.com/mentors/react-mentors-in-london'));
@@ -1955,6 +1965,9 @@ describe('25. Default Expert Matching, Empty DB, Cap=4 & Error Fallback', () => 
           if (specifier === '../models/MentorApplication.js') {
             return { shortCircuit: true, url: 'mock-default-expert://mentorapp' };
           }
+          if (specifier === '../models/ExpertReview.js') {
+            return { shortCircuit: true, url: 'mock-default-expert://expertreview' };
+          }
         }
         if (context.parentURL && context.parentURL.endsWith('/MatchedExpertsSection.js')) {
           if (specifier === 'next/link') {
@@ -1993,6 +2006,26 @@ describe('25. Default Expert Matching, Empty DB, Cap=4 & Error Fallback', () => 
                   };
                   return chain;
                 },
+                findOne(query) {
+                  return {
+                    async lean() {
+                      return (await globalThis.__mockExpertsDb?.findOne?.(query)) || null;
+                    },
+                  };
+                },
+              };
+            \`,
+          };
+        }
+        if (url === 'mock-default-expert://expertreview') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: \`
+              export default {
+                async aggregate(pipeline) {
+                  return (await globalThis.__mockExpertsDb?.aggregate?.(pipeline)) || [];
+                },
               };
             \`,
           };
@@ -2008,7 +2041,7 @@ describe('25. Default Expert Matching, Empty DB, Cap=4 & Error Fallback', () => 
           return {
             shortCircuit: true,
             format: 'module',
-            source: 'export const ShieldCheck = () => null; export const MapPin = () => null; export const ArrowRight = () => null;',
+            source: 'export const ShieldCheck = () => null; export const MapPin = () => null; export const ArrowRight = () => null; export const Star = () => null;',
           };
         }
         if (url.startsWith('file:') && url.endsWith('/MatchedExpertsSection.js')) {
@@ -2080,50 +2113,67 @@ describe('25. Default Expert Matching, Empty DB, Cap=4 & Error Fallback', () => 
     }
   });
 
-  test('flag on with 5 mock community experts: max 3 DB experts returned, no static default, no duplicate slugs', async () => {
+  test('flag on with live owner (ramkumar) + 5 mock community experts: owner first even on other skills, max 4 cards, no duplicate slugs', async () => {
     const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
     const prevNodeEnv = process.env.NODE_ENV;
     process.env.EXPERTS_MATCHING_ENABLED = 'true';
     process.env.NODE_ENV = 'development';
 
-    const makeMockDoc = (slug, displayName) => ({
+    const makeMockDoc = (slug, displayName, skillIds = ['react', 'playwright', 'nodejs']) => ({
       slug,
       displayName,
       photoUrl: '',
       status: 'approved',
       roles: ['mentor', 'hire'],
       published: {
-        location: { id: 'pune', name: 'Pune', country: 'India' },
-        locations: [{ id: 'pune', name: 'Pune', country: 'India' }],
-        skillIds: ['react', 'playwright', 'nodejs'],
+        locationId: 'pune',
+        locationIds: ['pune'],
+        skillIds,
         mentor: { headline: 'Mentor', summary: 'Summary text', rate: 15 },
       },
     });
 
+    const ownerDoc = makeMockDoc('ramkumar', 'Ramkumar Khubchandani', ['javascript', 'react']);
     const fiveCommunityDocs = [
-      makeMockDoc('ramkumar', 'Ramkumar Khubchandani'),
+      makeMockDoc('ramkumar', 'Ramkumar Khubchandani', ['javascript', 'react']),
       makeMockDoc('expert-one', 'Expert One'),
       makeMockDoc('expert-two', 'Expert Two'),
       makeMockDoc('expert-three', 'Expert Three'),
       makeMockDoc('expert-four', 'Expert Four'),
-      makeMockDoc('ramkumar', 'Ramkumar Duplicate'),
+      makeMockDoc('expert-five', 'Expert Five'),
     ];
 
     globalThis.__mockExpertsDb = {
       connect: async () => ({}),
       find: async (query) => (query._id ? [] : fiveCommunityDocs),
+      findOne: async (query) => (query.slug === 'ramkumar' ? ownerDoc : null),
     };
 
     try {
       const result = await expertsMod.getExpertsFor({
-        skillId: 'react',
+        skillId: 'playwright',
         locationId: 'pune',
         intent: 'mentor',
       });
-      assert.strictEqual(result.length, 3);
+      assert.strictEqual(result.length, 4);
+      assert.strictEqual(result[0].slug, 'ramkumar');
       assert.ok(!result.some((e) => e.slug === 'ramkumar-khubchandani'));
       const slugs = result.map((e) => e.slug);
-      assert.strictEqual(new Set(slugs).size, 3);
+      assert.strictEqual(new Set(slugs).size, 4);
+
+      // When owner profile is absent/hidden, returns up to 3 community experts
+      globalThis.__mockExpertsDb = {
+        connect: async () => ({}),
+        find: async (query) => (query._id ? [] : fiveCommunityDocs.slice(1)),
+        findOne: async () => null,
+      };
+      const noOwnerResult = await expertsMod.getExpertsFor({
+        skillId: 'playwright',
+        locationId: 'pune',
+        intent: 'mentor',
+      });
+      assert.strictEqual(noOwnerResult.length, 3);
+      assert.ok(!noOwnerResult.some((e) => e.slug === 'ramkumar-khubchandani'));
     } finally {
       delete globalThis.__mockExpertsDb;
       if (prevFlag === undefined) delete process.env.EXPERTS_MATCHING_ENABLED;
@@ -2378,6 +2428,9 @@ describe('27. Student Reviews, Moderation, Google Link & Static Checks', () => {
           }
           if (specifier === '@/app/lib/expert-reviews') {
             return { shortCircuit: true, url: pathToFileURL(path.join(projectRoot, 'app/lib/expert-reviews.js')).href };
+          }
+          if (specifier === '@/app/lib/google-ratings') {
+            return { shortCircuit: true, url: pathToFileURL(path.join(projectRoot, 'app/lib/google-ratings.js')).href };
           }
         }
         return nextResolve(specifier, context);
@@ -2697,7 +2750,7 @@ describe('27. Student Reviews, Moderation, Google Link & Static Checks', () => {
     assert.strictEqual(res.status, 200);
     const data = await res.json();
     assert.strictEqual(data.approvedCount, 1);
-    assert.strictEqual(data.averageRating, null);
+    assert.strictEqual(data.averageRating, 5);
     assert.strictEqual(data.reviews.length, 1);
     assert.strictEqual(data.reviews[0].reviewerName, 'Priya V.');
     assert.strictEqual(data.reviews[0].verifiedStudent, true);
@@ -2760,12 +2813,13 @@ describe('27. Student Reviews, Moderation, Google Link & Static Checks', () => {
     }
   });
 
-  test('StudentReviewsBlock hides average when approvedCount < 3, shows at >= 3, and renders Google button without numbers', async () => {
+  test('StudentReviewsBlock shows average from 1 review (REVIEW_MIN_COUNT_FOR_AVERAGE = 1), hides stars at 0, and shows Google rating only for ramkumar', async () => {
     const React = (await import('react')).default;
     const { renderToStaticMarkup } = await import('react-dom/server');
     const StudentReviewsBlock = reviewsBlockMod.default;
+    assert.strictEqual(reviewsHelperMod.REVIEW_MIN_COUNT_FOR_AVERAGE, 1);
 
-    // Case 0: zero reviews -> "No reviews yet", no stars
+    // Case 0: zero reviews -> "No reviews yet", no student stars, no "New" badge
     const zeroHtml = renderToStaticMarkup(
       React.createElement(StudentReviewsBlock, {
         expertSlug: 'arjun-sharma',
@@ -2777,51 +2831,53 @@ describe('27. Student Reviews, Moderation, Google Link & Static Checks', () => {
     );
     assert.ok(zeroHtml.includes('No reviews yet'));
     assert.ok(!zeroHtml.includes('out of 5'));
+    assert.ok(!zeroHtml.includes('on Google'));
 
-    // Case 2 (< 3): shows individual reviews + notice, hides average
-    const twoReviews = [
+    // Case 1 (= 1): shows "5.0 (1 review)" and stars
+    const oneReview = [
       { _id: '1', rating: 5, text: 'Great session one with clear debugging walkthrough.', userId: { name: 'Asha Patel' }, verifiedStudent: true },
-      { _id: '2', rating: 4, text: 'Very helpful architecture review and career tips.', userId: { name: 'Karan Mehta' }, verifiedStudent: false },
     ];
-    const twoSummary = reviewsHelperMod.buildPublicReviewsSummary(twoReviews);
-    assert.strictEqual(twoSummary.averageRating, null);
+    const oneSummary = reviewsHelperMod.buildPublicReviewsSummary(oneReview);
+    assert.strictEqual(oneSummary.averageRating, 5);
 
-    const twoHtml = renderToStaticMarkup(
+    const oneHtml = renderToStaticMarkup(
       React.createElement(StudentReviewsBlock, {
         expertSlug: 'arjun-sharma',
         expertName: 'Arjun Sharma',
-        ...twoSummary,
+        ...oneSummary,
       })
     );
-    assert.ok(twoHtml.includes('Reviews are collected from students who worked with this mentor'));
-    assert.ok(!twoHtml.includes('Average rating'));
-    assert.ok(twoHtml.includes('Asha P.'));
-    assert.ok(twoHtml.includes('Verified student'));
+    assert.ok(oneHtml.includes('5.0 (1 review)'));
+    assert.ok(oneHtml.includes('Average rating 5.0 out of 5 from 1 review'));
+    assert.ok(oneHtml.includes('Asha P.'));
+    assert.ok(oneHtml.includes('Verified student'));
 
-    // Case 3 (>= 3): shows computed average + star row + optional Google link with no numbers
+    // Case 3 (5, 4, 4 -> 4.3): shows "4.3 (3 reviews)" + Google rating line ONLY for ramkumar
     const threeReviews = [
-      ...twoReviews,
-      { _id: '3', rating: 5, text: 'Solid mentorship for production TypeScript refactoring.', userId: { name: 'Neha Singh' }, verifiedStudent: true },
+      { _id: '1', rating: 5, text: 'Great session one with clear debugging walkthrough.', userId: { name: 'Asha Patel' }, verifiedStudent: true },
+      { _id: '2', rating: 4, text: 'Very helpful architecture review and career tips.', userId: { name: 'Karan Mehta' }, verifiedStudent: false },
+      { _id: '3', rating: 4, text: 'Solid mentorship for production TypeScript refactoring.', userId: { name: 'Neha Singh' }, verifiedStudent: true },
     ];
     const threeSummary = reviewsHelperMod.buildPublicReviewsSummary(threeReviews);
-    assert.strictEqual(threeSummary.averageRating, 4.7);
+    assert.strictEqual(threeSummary.averageRating, 4.3);
 
     const threeHtml = renderToStaticMarkup(
       React.createElement(StudentReviewsBlock, {
-        expertSlug: 'arjun-sharma',
-        expertName: 'Arjun Sharma',
+        expertSlug: 'ramkumar',
+        expertName: 'Ramkumar Khubchandani',
         ...threeSummary,
         googleReviewsUrl: 'https://share.google/example-reviews',
       })
     );
-    assert.ok(threeHtml.includes('4.7'));
-    assert.ok(threeHtml.includes('(3 reviews)'));
+    assert.ok(threeHtml.includes('4.3 (3 reviews)'));
+    assert.ok(threeHtml.includes('5.0 on Google · 34 reviews'));
     assert.ok(threeHtml.includes('Read reviews on Google'));
     assert.ok(threeHtml.includes('https://share.google/example-reviews'));
   });
 
-  test('/experts/[slug]/page.js remains static (revalidate=2592000, no session/cookies/Review JSON-LD) and grep confirms no hardcoded/admin/env ratings', async () => {
+  test('/experts/[slug]/page.js remains static, no AggregateRating/Review JSON-LD, and grep allows static ratings ONLY in app/lib/google-ratings.js', async () => {
     const fs = await import('node:fs');
+    const googleRatingsMod = await import('../app/lib/google-ratings.js');
 
     const expertPageSrc = fs.readFileSync('app/experts/[slug]/page.js', 'utf8');
     assert.ok(expertPageSrc.includes('revalidate = 2592000'));
@@ -2831,15 +2887,27 @@ describe('27. Student Reviews, Moderation, Google Link & Static Checks', () => {
     assert.ok(!expertPageSrc.includes('AggregateRating'));
     assert.ok(!expertPageSrc.includes('"@type": "Review"') && !expertPageSrc.includes("'@type': 'Review'"));
 
+    // Validate GOOGLE_RATINGS schema in app/lib/google-ratings.js
+    const entries = Object.entries(googleRatingsMod.GOOGLE_RATINGS || {});
+    assert.ok(entries.length >= 1, 'Expected at least ramkumar in GOOGLE_RATINGS');
+    for (const [slug, entry] of entries) {
+      assert.ok(typeof entry.asOf === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(entry.asOf), `${slug} must have valid asOf date`);
+      assert.ok(typeof entry.rating === 'number' && entry.rating > 0 && entry.rating <= 5, `${slug} rating must be > 0`);
+      assert.ok(typeof entry.count === 'number' && entry.count > 0, `${slug} count must be > 0`);
+    }
+
     const filesToAudit = [
       'app/models/ExpertReview.js',
       'app/lib/expert-reviews.js',
+      'app/lib/experts.js',
+      'app/lib/default-expert.js',
       'app/api/experts/[slug]/reviews/route.js',
       'app/api/admin/reviews/route.js',
       'app/api/admin/reviews/[id]/route.js',
       'app/admin/reviews/page.js',
       'app/admin/mentors/page.js',
       'app/api/admin/mentors/update-status/route.js',
+      'app/components/experts/MatchedExpertsSection.js',
       'app/experts/[slug]/StudentReviewsBlock.jsx',
       'app/experts/[slug]/WriteReviewButton.jsx',
       'app/experts/[slug]/page.js',
@@ -2849,6 +2917,7 @@ describe('27. Student Reviews, Moderation, Google Link & Static Checks', () => {
       /process\.env\.[A-Z0-9_]*RATING/i,
       /useState\s*\(\s*[1-5]\s*\)/,
       /(?:defaultRating|adminRating|overrideRating|presetRating)\s*[:=]/i,
+      /(?:averageRating|rating|reviewCount)\s*[:=]\s*[1-9](?:\.\d+)?/,
     ];
 
     for (const file of filesToAudit) {
@@ -2856,11 +2925,955 @@ describe('27. Student Reviews, Moderation, Google Link & Static Checks', () => {
       for (const rx of forbiddenPatterns) {
         assert.ok(!rx.test(content), `Forbidden rating pattern ${rx} found in ${file}`);
       }
+      assert.ok(!content.includes('AggregateRating'), `AggregateRating must not appear in ${file}`);
+      assert.ok(!content.includes('"@type": "Review"') && !content.includes("'@type':'Review'"), `Review JSON-LD must not appear in ${file}`);
     }
 
     // Also confirm admin review moderation PATCH ignores rating/text in body
     const adminPatchSrc = fs.readFileSync('app/api/admin/reviews/[id]/route.js', 'utf8');
     assert.ok(!adminPatchSrc.includes('review.rating ='));
     assert.ok(!adminPatchSrc.includes('review.text ='));
+  });
+});
+
+// =========================================================================
+// 28. Expert Card & Profile Location Display Rules
+// =========================================================================
+describe('28. Expert Card & Profile Location Display Rules', () => {
+  let locHelperMod;
+  let matchedSectionMod;
+  let expertProfilePageMod;
+
+  before(async () => {
+    const loaderCode = `
+      import fs from 'node:fs';
+      import path from 'node:path';
+      import { createRequire } from 'node:module';
+      import { fileURLToPath, pathToFileURL } from 'node:url';
+
+      const projectRoot = ${JSON.stringify(process.cwd())};
+      const require = createRequire(pathToFileURL(path.join(projectRoot, 'package.json')).href);
+      const Babel = require('@babel/standalone');
+
+      const matchesLocScope = (parent) => {
+        const decoded = decodeURIComponent(parent || '');
+        return (
+          decoded.includes('MatchedExpertsSection.js?suite=28') ||
+          decoded.includes('/app/experts/[slug]/page.js')
+        );
+      };
+
+      export async function resolve(specifier, context, nextResolve) {
+        const parent = context.parentURL || '';
+        if (matchesLocScope(parent)) {
+          if (specifier === 'next/link') return { shortCircuit: true, url: 'mock-loc-28://next-link' };
+          if (specifier === 'next/navigation') return { shortCircuit: true, url: 'mock-loc-28://next-nav' };
+          if (specifier === 'lucide-react') return { shortCircuit: true, url: 'mock-loc-28://lucide' };
+          if (specifier === '@/app/lib/mongodb') return { shortCircuit: true, url: 'mock-loc-28://mongodb' };
+          if (specifier === '@/app/models/MentorApplication') return { shortCircuit: true, url: 'mock-loc-28://mentorapp' };
+          if (specifier === '@/app/models/ExpertReview') return { shortCircuit: true, url: 'mock-loc-28://expertreview' };
+          if (specifier === '@/app/models/User') return { shortCircuit: true, url: 'mock-loc-28://user' };
+          if (specifier === '@/app/components/Header') return { shortCircuit: true, url: 'mock-loc-28://stub' };
+          if (specifier === '@/app/components/Footer') return { shortCircuit: true, url: 'mock-loc-28://stub' };
+          if (specifier === './AdminProfileControls') return { shortCircuit: true, url: 'mock-loc-28://stub' };
+          if (specifier === './StudentReviewsBlock') return { shortCircuit: true, url: 'mock-loc-28://stub' };
+          if (specifier === '@/app/lib/experts') {
+            return { shortCircuit: true, url: pathToFileURL(path.join(projectRoot, 'app/lib/experts.js')).href };
+          }
+          if (specifier === '@/app/lib/expert-location') {
+            return { shortCircuit: true, url: pathToFileURL(path.join(projectRoot, 'app/lib/expert-location.js')).href };
+          }
+          if (specifier === '@/app/lib/expert-reviews') {
+            return { shortCircuit: true, url: pathToFileURL(path.join(projectRoot, 'app/lib/expert-reviews.js')).href };
+          }
+          if (specifier === '@/app/lib/google-ratings') {
+            return { shortCircuit: true, url: pathToFileURL(path.join(projectRoot, 'app/lib/google-ratings.js')).href };
+          }
+          if (specifier === '@/app/lib/schema-helpers') {
+            return { shortCircuit: true, url: pathToFileURL(path.join(projectRoot, 'app/lib/schema-helpers.js')).href };
+          }
+        }
+        return nextResolve(specifier, context);
+      }
+
+      export async function load(url, context, nextLoad) {
+        if (url === 'mock-loc-28://next-link') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export default function Link({ href, children, prefetch, ...rest }) { return { $$typeof: Symbol.for("react.transitional.element"), type: "a", key: null, props: { href, children, ...rest } }; }',
+          };
+        }
+        if (url === 'mock-loc-28://next-nav') {
+          return { shortCircuit: true, format: 'module', source: 'export function notFound() { throw new Error("NOT_FOUND"); }' };
+        }
+        if (url === 'mock-loc-28://lucide') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'const Icon = () => null; export const ShieldCheck = Icon; export const MapPin = Icon; export const ArrowRight = Icon; export const Clock = Icon; export const Briefcase = Icon; export const GraduationCap = Icon; export const ExternalLink = Icon; export const Award = Icon; export const BookOpen = Icon; export const Code2 = Icon; export const Globe = Icon; export const Home = Icon; export const ArrowLeft = Icon; export const Sparkles = Icon; export const Star = Icon;',
+          };
+        }
+        if (url === 'mock-loc-28://stub') {
+          return { shortCircuit: true, format: 'module', source: 'export function Header() { return null; } export function Footer() { return null; } export default function Stub() { return null; }' };
+        }
+        if (url === 'mock-loc-28://mongodb') {
+          return { shortCircuit: true, format: 'module', source: 'export default async function dbConnect() { return {}; }' };
+        }
+        if (url === 'mock-loc-28://user') {
+          return { shortCircuit: true, format: 'module', source: 'export default {};' };
+        }
+        if (url === 'mock-loc-28://mentorapp') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export default { findOne: () => ({ lean: async () => globalThis.__mockLocDisplayDb?.profileDoc || null }) };',
+          };
+        }
+        if (url === 'mock-loc-28://expertreview') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export default { find: () => ({ populate: () => ({ sort: () => ({ lean: async () => [] }) }) }) };',
+          };
+        }
+        if (
+          decodeURIComponent(url).includes('MatchedExpertsSection.js?suite=28') ||
+          (url.startsWith('file:') && decodeURIComponent(url).endsWith('/app/experts/[slug]/page.js'))
+        ) {
+          const filePath = decodeURIComponent(url).includes('?suite=28')
+            ? path.join(projectRoot, 'app/components/experts/MatchedExpertsSection.js')
+            : fileURLToPath(url);
+          const src = fs.readFileSync(filePath, 'utf8');
+          const out = Babel.transform(src, { presets: [['react', { runtime: 'automatic' }]] });
+          return { shortCircuit: true, format: 'module', source: out.code };
+        }
+        return nextLoad(url, context);
+      }
+    `;
+    register('data:text/javascript,' + encodeURIComponent(loaderCode));
+    locHelperMod = await import('../app/lib/expert-location.js');
+    matchedSectionMod = await import('../app/components/experts/MatchedExpertsSection.js?suite=28');
+    expertProfilePageMod = await import('../app/experts/[slug]/page.js');
+  });
+
+  after(() => {
+    delete globalThis.__mockExpertsDb;
+    delete globalThis.__mockLocDisplayDb;
+  });
+
+  test('London-page card with London expert renders "London" and never "+N cities" or "Home:"', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
+    const prevNodeEnv = process.env.NODE_ENV;
+    process.env.EXPERTS_MATCHING_ENABLED = 'true';
+    process.env.NODE_ENV = 'development';
+
+    const londonDoc = {
+      slug: 'london-dev',
+      displayName: 'Oliver Grant',
+      photoUrl: '',
+      status: 'approved',
+      roles: ['mentor'],
+      published: {
+        locationId: 'london',
+        locationIds: ['london', 'manchester', 'dublin'],
+        timezone: 'Europe/London',
+        skillIds: ['react'],
+        mentor: { headline: 'Staff React Mentor', summary: 'Helping engineers grow.', rate: 18 },
+      },
+    };
+
+    globalThis.__mockExpertsDb = {
+      connect: async () => ({}),
+      find: async (q) => (q._id ? [] : [londonDoc]),
+      findOne: async () => null,
+    };
+
+    try {
+      const element = await matchedSectionMod.default({
+        skillId: 'react',
+        locationId: 'london',
+        intent: 'mentor',
+      });
+      const html = renderToStaticMarkup(element);
+      assert.ok(html.includes('London'), 'Expected "London" in rendered card');
+      assert.ok(!/\+\d+\s+cit(y|ies)/i.test(html), 'Must not render "+N cities"');
+      assert.ok(!html.includes('Home:'), 'Must not render "Home:"');
+    } finally {
+      delete globalThis.__mockExpertsDb;
+      if (prevFlag === undefined) delete process.env.EXPERTS_MATCHING_ENABLED;
+      else process.env.EXPERTS_MATCHING_ENABLED = prevFlag;
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+    }
+  });
+
+  test('Dallas-page card with Pune expert renders "Remote • IST (UTC+5:30)", omits "Pune", and omits "+N cities"', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
+    const prevNodeEnv = process.env.NODE_ENV;
+    process.env.EXPERTS_MATCHING_ENABLED = 'true';
+    process.env.NODE_ENV = 'development';
+
+    const puneDoc = {
+      slug: 'pune-dev',
+      displayName: 'Neha Deshmukh',
+      photoUrl: '',
+      status: 'approved',
+      roles: ['mentor'],
+      published: {
+        locationId: 'pune',
+        locationIds: ['pune', 'mumbai', 'bangalore'],
+        timezone: 'Asia/Kolkata',
+        skillIds: ['react'],
+        mentor: { headline: 'React Architect', summary: 'Live coding and reviews.', rate: 15 },
+      },
+    };
+
+    globalThis.__mockExpertsDb = {
+      connect: async () => ({}),
+      find: async (q) => (q._id ? [] : [puneDoc]),
+      findOne: async () => null,
+    };
+
+    try {
+      const element = await matchedSectionMod.default({
+        skillId: 'react',
+        locationId: 'dallas',
+        intent: 'mentor',
+      });
+      const html = renderToStaticMarkup(element);
+      assert.ok(html.includes('Remote'), 'Expected "Remote" in rendered card');
+      assert.ok(html.includes('IST (UTC+5:30)'), 'Expected timezone label "IST (UTC+5:30)" in rendered card');
+      assert.ok(!html.includes('Pune'), 'City name "Pune" must not appear in Dallas-page card');
+      assert.ok(!/\+\d+\s+cit(y|ies)/i.test(html), 'Must not render "+N cities"');
+
+      // Also verify fallback when timezone is missing -> "Remote" only
+      assert.strictEqual(
+        locHelperMod.formatCardLocationLabel({ location: { id: 'pune', name: 'Pune' }, timezone: '' }, 'dallas'),
+        'Remote'
+      );
+    } finally {
+      delete globalThis.__mockExpertsDb;
+      if (prevFlag === undefined) delete process.env.EXPERTS_MATCHING_ENABLED;
+      else process.env.EXPERTS_MATCHING_ENABLED = prevFlag;
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+    }
+  });
+
+  test('/experts/[slug] profile page omits city when offlineSupport is false and shows city only in offline block when true', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+
+    const baseDoc = {
+      _id: '507f1f77bcf86cd799439022',
+      slug: 'priya-kulkarni',
+      displayName: 'Priya Kulkarni',
+      photoUrl: '',
+      status: 'approved',
+      roles: ['mentor'],
+      published: {
+        displayName: 'Priya Kulkarni',
+        roles: ['mentor'],
+        skillIds: ['react'],
+        locationId: 'pune',
+        locationIds: ['pune', 'mumbai'],
+        timezone: 'Asia/Kolkata',
+        offlineSupport: false,
+        links: {
+          github: 'https://github.com/priya-kulkarni',
+          linkedin: 'https://linkedin.com/in/priya-kulkarni',
+        },
+        mentor: {
+          headline: 'Senior React Mentor',
+          summary: 'Practical 1-on-1 architecture and interview sessions for frontend engineers.',
+          rate: 15,
+          offlineSupport: false,
+        },
+      },
+    };
+
+    // Case 1: offlineSupport false -> city "Pune" (and "Mumbai") must NOT appear; country + timezone MUST appear; LinkedIn MUST remain hidden from public page
+    globalThis.__mockLocDisplayDb = { profileDoc: baseDoc };
+    const falseEl = await expertProfilePageMod.default({ params: Promise.resolve({ slug: 'priya-kulkarni' }) });
+    const falseHtml = renderToStaticMarkup(falseEl);
+    assert.ok(falseHtml.includes('India • IST (UTC+5:30)'));
+    assert.ok(falseHtml.includes('https://github.com/priya-kulkarni'));
+    assert.ok(!falseHtml.includes('linkedin.com/in/priya-kulkarni'), 'Public profile must hide LinkedIn URL');
+    assert.ok(!falseHtml.includes('Pune'), 'Profile must not render city when offlineSupport is false');
+    assert.ok(!falseHtml.includes('Mumbai'), 'Profile must not render secondary support cities');
+    assert.ok(!falseHtml.includes('addressLocality'), 'JSON-LD must not include addressLocality');
+
+    // Case 2: offlineSupport true -> location line still shows "India • IST (UTC+5:30)", offline block shows "Pune"
+    globalThis.__mockLocDisplayDb = {
+      profileDoc: {
+        ...baseDoc,
+        published: {
+          ...baseDoc.published,
+          offlineSupport: true,
+          mentor: { ...baseDoc.published.mentor, offlineSupport: true },
+        },
+      },
+    };
+    const trueEl = await expertProfilePageMod.default({ params: Promise.resolve({ slug: 'priya-kulkarni' }) });
+    const trueHtml = renderToStaticMarkup(trueEl);
+    assert.ok(trueHtml.includes('India • IST (UTC+5:30)'));
+    assert.ok(
+      trueHtml.includes('Available for offline tutoring &amp; home visits for learners nearby in Pune.') ||
+        trueHtml.includes('Available for offline tutoring & home visits for learners nearby in Pune.'),
+      'Expected offline tutoring block to show city when offlineSupport is true'
+    );
+  });
+
+  test('rankExperts output matches exact deterministic snapshot (ranking/matching unchanged)', () => {
+    const candidates = [
+      {
+        slug: 'global-react',
+        displayName: 'Global React',
+        roles: ['mentor'],
+        skillIds: ['react'],
+        locationIds: ['online'],
+        mentor: { headline: 'Global', summary: 'Summary' },
+      },
+      {
+        slug: 'india-react',
+        displayName: 'India React',
+        roles: ['mentor'],
+        skillIds: ['react'],
+        locationIds: ['pune'],
+        mentor: { headline: 'India', summary: 'Summary' },
+      },
+      {
+        slug: 'city-react',
+        displayName: 'City React',
+        roles: ['mentor'],
+        skillIds: ['react'],
+        locationIds: ['bangalore'],
+        interviewedByOutlineDev: true,
+        mentor: { headline: 'City', summary: 'Summary' },
+      },
+    ];
+
+    const ranked = rankExperts({
+      candidates,
+      targetSkillId: 'react',
+      targetLocationId: 'bangalore',
+      intent: 'mentor',
+    });
+
+    assert.deepStrictEqual(
+      ranked.map((r) => r.slug),
+      ['ramkumar-khubchandani', 'city-react', 'india-react', 'global-react']
+    );
+  });
+});
+
+// =========================================================================
+// 29. Expert Card Real Student Ratings & Verified Google Rating Rules
+// =========================================================================
+describe('29. Expert Card Real Student Ratings & Verified Google Rating Rules', () => {
+  let expertsMod;
+  let matchedSectionMod;
+  let googleRatingsMod;
+  let reviewsHelperMod;
+
+  before(async () => {
+    expertsMod = await import('../app/lib/experts.js');
+    matchedSectionMod = await import('../app/components/experts/MatchedExpertsSection.js?suite=28');
+    googleRatingsMod = await import('../app/lib/google-ratings.js');
+    reviewsHelperMod = await import('../app/lib/expert-reviews.js');
+  });
+
+  function makeExpertDoc(slug, displayName, city = 'pune') {
+    return {
+      slug,
+      displayName,
+      photoUrl: '',
+      status: 'approved',
+      roles: ['mentor'],
+      published: {
+        locationId: city,
+        locationIds: [city],
+        timezone: 'Asia/Kolkata',
+        skillIds: ['react'],
+        mentor: { headline: 'Senior React Mentor', summary: 'Hands-on code review and prep.', rate: 15 },
+      },
+    };
+  }
+
+  test('0 approved reviews renders no student star row and no "New" badge on card', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
+    const prevNodeEnv = process.env.NODE_ENV;
+    process.env.EXPERTS_MATCHING_ENABLED = 'true';
+    process.env.NODE_ENV = 'development';
+
+    const arpitaDoc = makeExpertDoc('arpita', 'Arpita Padasali');
+    globalThis.__mockExpertsDb = {
+      connect: async () => ({}),
+      find: async (q) => (q._id ? [] : [arpitaDoc]),
+      findOne: async () => null,
+      aggregate: async () => [],
+    };
+
+    try {
+      const el = await matchedSectionMod.default({ skillId: 'react', locationId: 'pune', intent: 'mentor' });
+      const html = renderToStaticMarkup(el);
+      assert.ok(html.includes('Arpita Padasali'));
+      assert.ok(!html.includes('Average rating'), 'Must not render student stars at 0 reviews');
+      assert.ok(!html.includes('out of 5'), 'Must not render rating aria-label at 0 reviews');
+      assert.ok(!html.includes('>New<'), 'Must not render "New" badge at 0 reviews');
+      assert.ok(!html.includes('on Google'), 'arpita is not in GOOGLE_RATINGS');
+      assert.ok(!html.includes('AggregateRating') && !html.includes('"@type":"Review"') && !html.includes('"@type": "Review"'));
+    } finally {
+      delete globalThis.__mockExpertsDb;
+      if (prevFlag === undefined) delete process.env.EXPERTS_MATCHING_ENABLED;
+      else process.env.EXPERTS_MATCHING_ENABLED = prevFlag;
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+    }
+  });
+
+  test('1 approved review of rating 5 renders "5.0 (1 review)" and 3 approved reviews (5,4,4) renders "4.3 (3 reviews)"', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
+    const prevNodeEnv = process.env.NODE_ENV;
+    process.env.EXPERTS_MATCHING_ENABLED = 'true';
+    process.env.NODE_ENV = 'development';
+
+    const arpitaDoc = makeExpertDoc('arpita', 'Arpita Padasali');
+
+    // Mock collection simulates Mongo aggregation filtering status === 'approved' only
+    const fakeCollection = [
+      { expertSlug: 'arpita', rating: 5, status: 'approved' },
+      { expertSlug: 'arpita', rating: 1, status: 'pending' },
+      { expertSlug: 'arpita', rating: 1, status: 'rejected' },
+    ];
+
+    const runFakeAggregate = (pipeline) => {
+      const matchStage = pipeline.find((s) => s.$match)?.$match || {};
+      const slugIn = matchStage.expertSlug?.$in || [];
+      const reqStatus = matchStage.status;
+      assert.strictEqual(reqStatus, 'approved', 'Aggregation must filter status === approved');
+      const grouped = new Map();
+      for (const row of fakeCollection) {
+        if (!slugIn.includes(row.expertSlug)) continue;
+        if (row.status !== reqStatus) continue;
+        const cur = grouped.get(row.expertSlug) || { count: 0, sum: 0 };
+        cur.count += 1;
+        cur.sum += row.rating;
+        grouped.set(row.expertSlug, cur);
+      }
+      return Array.from(grouped.entries()).map(([slug, g]) => ({
+        _id: slug,
+        count: g.count,
+        avg: g.sum / g.count,
+      }));
+    };
+
+    let aggregateCallCount = 0;
+    globalThis.__mockExpertsDb = {
+      connect: async () => ({}),
+      find: async (q) => (q._id ? [] : [arpitaDoc]),
+      findOne: async () => null,
+      aggregate: async (pipeline) => {
+        aggregateCallCount += 1;
+        return runFakeAggregate(pipeline);
+      },
+    };
+
+    try {
+      // 1 approved review (plus 1 pending & 1 rejected ignored) -> 5.0 (1 review)
+      const oneEl = await matchedSectionMod.default({ skillId: 'react', locationId: 'pune', intent: 'mentor' });
+      const oneHtml = renderToStaticMarkup(oneEl);
+      assert.ok(oneHtml.includes('5.0 (1 review)'), `Expected "5.0 (1 review)", got: ${oneHtml}`);
+      assert.strictEqual(aggregateCallCount, 1);
+
+      // Add 2 more approved reviews (4 and 4) => (5+4+4)/3 = 4.333... => 4.3 (3 reviews)
+      fakeCollection.push(
+        { expertSlug: 'arpita', rating: 4, status: 'approved' },
+        { expertSlug: 'arpita', rating: 4, status: 'approved' }
+      );
+      aggregateCallCount = 0;
+      const threeEl = await matchedSectionMod.default({ skillId: 'react', locationId: 'pune', intent: 'mentor' });
+      const threeHtml = renderToStaticMarkup(threeEl);
+      assert.ok(threeHtml.includes('4.3 (3 reviews)'), `Expected "4.3 (3 reviews)", got: ${threeHtml}`);
+      assert.strictEqual(aggregateCallCount, 1);
+
+      // Verify buildPublicReviewsSummary also excludes pending/rejected
+      const summary = reviewsHelperMod.buildPublicReviewsSummary([
+        { _id: '1', rating: 5, text: 'Great mentoring experience in live sessions.', status: 'approved', userId: { name: 'Asha P' } },
+        { _id: '2', rating: 4, text: 'Very solid system design walkthrough today.', status: 'approved', userId: { name: 'Karan M' } },
+        { _id: '3', rating: 4, text: 'Clear explanation of React performance profiling.', status: 'approved', userId: { name: 'Neha S' } },
+        { _id: '4', rating: 1, text: 'Pending must be ignored.', status: 'pending', userId: { name: 'Bad P' } },
+        { _id: '5', rating: 1, text: 'Rejected must be ignored.', status: 'rejected', userId: { name: 'Bad R' } },
+      ]);
+      assert.strictEqual(summary.approvedCount, 3);
+      assert.strictEqual(summary.averageRating, 4.3);
+    } finally {
+      delete globalThis.__mockExpertsDb;
+      if (prevFlag === undefined) delete process.env.EXPERTS_MATCHING_ENABLED;
+      else process.env.EXPERTS_MATCHING_ENABLED = prevFlag;
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+    }
+  });
+
+  test('aggregate is called ONCE per getExpertsFor run for N experts', async () => {
+    const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
+    const prevNodeEnv = process.env.NODE_ENV;
+    process.env.EXPERTS_MATCHING_ENABLED = 'true';
+    process.env.NODE_ENV = 'development';
+
+    const docs = [
+      makeExpertDoc('ramkumar', 'Ramkumar Khubchandani'),
+      makeExpertDoc('arpita', 'Arpita Padasali'),
+      makeExpertDoc('neha-dev', 'Neha Kulkarni'),
+    ];
+    const aggregateCalls = [];
+    globalThis.__mockExpertsDb = {
+      connect: async () => ({}),
+      find: async (q) => (q._id ? [] : docs),
+      findOne: async () => null,
+      aggregate: async (pipeline) => {
+        aggregateCalls.push(pipeline);
+        return [
+          { _id: 'ramkumar', count: 2, avg: 5 },
+          { _id: 'neha-dev', count: 1, avg: 4 },
+        ];
+      },
+    };
+
+    try {
+      const experts = await expertsMod.getExpertsFor({ skillId: 'react', locationId: 'pune', intent: 'mentor' });
+      assert.strictEqual(experts.length, 3);
+      assert.strictEqual(aggregateCalls.length, 1, 'Expected exactly ONE ExpertReview.aggregate call for all experts');
+      const inSlugs = aggregateCalls[0][0].$match.expertSlug.$in;
+      assert.ok(inSlugs.includes('ramkumar') && inSlugs.includes('arpita') && inSlugs.includes('neha-dev'));
+      assert.strictEqual(experts.find((e) => e.slug === 'ramkumar').reviewCount, 2);
+      assert.strictEqual(experts.find((e) => e.slug === 'arpita').reviewCount, 0);
+      assert.strictEqual(experts.find((e) => e.slug === 'neha-dev').averageRating, 4);
+    } finally {
+      delete globalThis.__mockExpertsDb;
+      if (prevFlag === undefined) delete process.env.EXPERTS_MATCHING_ENABLED;
+      else process.env.EXPERTS_MATCHING_ENABLED = prevFlag;
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+    }
+  });
+
+  test('Google rating line appears ONLY for slugs in GOOGLE_RATINGS with "on Google" and proper link attributes', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevGoogleUrl = googleRatingsMod.GOOGLE_RATINGS.ramkumar.url;
+    process.env.EXPERTS_MATCHING_ENABLED = 'true';
+    process.env.NODE_ENV = 'development';
+
+    const ramDoc = makeExpertDoc('ramkumar', 'Ramkumar Khubchandani');
+    const arpitaDoc = makeExpertDoc('arpita', 'Arpita Padasali');
+
+    globalThis.__mockExpertsDb = {
+      connect: async () => ({}),
+      find: async (q) => (q._id ? [] : [ramDoc, arpitaDoc]),
+      findOne: async () => null,
+      aggregate: async () => [],
+    };
+
+    try {
+      // With URL set -> renders link with target="_blank" rel="noopener noreferrer nofollow"
+      googleRatingsMod.GOOGLE_RATINGS.ramkumar.url = 'https://share.google/3mpLWkHvvZfR1aPHj';
+      const elWithUrl = await matchedSectionMod.default({ skillId: 'react', locationId: 'pune', intent: 'mentor' });
+      const htmlWithUrl = renderToStaticMarkup(elWithUrl);
+      assert.ok(htmlWithUrl.includes('5.0 on Google · 34 reviews'));
+      assert.ok(htmlWithUrl.includes('rel="noopener noreferrer nofollow"'));
+      assert.ok(htmlWithUrl.includes('target="_blank"'));
+      assert.ok(htmlWithUrl.includes('https://share.google/3mpLWkHvvZfR1aPHj'));
+
+      // Count occurrences: only ONE "on Google" line (for ramkumar, NOT arpita)
+      assert.strictEqual(htmlWithUrl.split('on Google').length - 1, 1);
+
+      // With empty URL -> renders text without Google anchor tag
+      googleRatingsMod.GOOGLE_RATINGS.ramkumar.url = '';
+      const elNoUrl = await matchedSectionMod.default({ skillId: 'react', locationId: 'pune', intent: 'mentor' });
+      const htmlNoUrl = renderToStaticMarkup(elNoUrl);
+      assert.ok(htmlNoUrl.includes('5.0 on Google · 34 reviews'));
+      assert.ok(!htmlNoUrl.includes('share.google'));
+      assert.ok(!htmlNoUrl.includes('nofollow'));
+    } finally {
+      googleRatingsMod.GOOGLE_RATINGS.ramkumar.url = prevGoogleUrl;
+      delete globalThis.__mockExpertsDb;
+      if (prevFlag === undefined) delete process.env.EXPERTS_MATCHING_ENABLED;
+      else process.env.EXPERTS_MATCHING_ENABLED = prevFlag;
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+    }
+  });
+});
+
+// =========================================================================
+// 30. Playwright Multi-Language Content, Byte-Identical Non-Playwright Pages & Sitemap
+// =========================================================================
+describe('30. Playwright Multi-Language Content, Byte-Identical Non-Playwright Pages & Sitemap', () => {
+  let mentorSeoPageMod;
+  let seoContentMod;
+
+  before(async () => {
+    const { register } = await import('node:module');
+    const path = await import('node:path');
+    const { pathToFileURL } = await import('node:url');
+    const rootDir = process.cwd();
+
+    const loaderCode = `
+      import fs from 'node:fs';
+      import path from 'node:path';
+      import { createRequire } from 'node:module';
+      import { fileURLToPath, pathToFileURL } from 'node:url';
+
+      const root = ${JSON.stringify(rootDir)};
+      const require = createRequire(pathToFileURL(path.join(root, 'package.json')).href);
+      const Babel = require('@babel/standalone');
+
+      const STUB_MODS = new Set([
+        '../Header',
+        '../Footer',
+        './MentorshipModalTrigger',
+        './ReviewMarquee',
+        '../public/ProofStrip',
+        '../public/GoogleRatingLine',
+        '../../components/experts/MatchedExpertsSection',
+      ]);
+
+      export async function resolve(specifier, context, nextResolve) {
+        const parent = context.parentURL || '';
+        const isSuite30 =
+          parent.includes('?suite=30') ||
+          decodeURIComponent(parent).includes('/app/mentors/[slug]/page.js') ||
+          parent.includes('/components/mentorship/MentorshipLanding.js');
+
+        if (isSuite30) {
+          if (specifier === 'next/link') return { shortCircuit: true, url: 'mock-pw-30://link' };
+          if (specifier === 'next/dynamic') return { shortCircuit: true, url: 'mock-pw-30://dynamic' };
+          if (specifier === 'next/navigation') return { shortCircuit: true, url: 'mock-pw-30://nav' };
+          if (specifier === 'lucide-react') return { shortCircuit: true, url: 'mock-pw-30://lucide' };
+          if (STUB_MODS.has(specifier)) return { shortCircuit: true, url: 'mock-pw-30://stub' };
+
+          if (specifier.startsWith('@/')) {
+            const target = path.resolve(root, specifier.slice(2));
+            for (const c of [target, target + '.js', target + '.jsx']) {
+              if (fs.existsSync(c)) return { shortCircuit: true, url: pathToFileURL(c).href + '?suite=30' };
+            }
+          }
+          if (specifier.startsWith('.') && parent.startsWith('file:')) {
+            const pf = fileURLToPath(parent.split('?')[0]);
+            const base = path.resolve(path.dirname(pf), specifier);
+            for (const c of [base, base + '.js', base + '.jsx']) {
+              if (fs.existsSync(c) && fs.statSync(c).isFile()) {
+                return { shortCircuit: true, url: pathToFileURL(c).href + '?suite=30' };
+              }
+            }
+          }
+        }
+        return nextResolve(specifier, context);
+      }
+
+      export async function load(url, context, nextLoad) {
+        if (url === 'mock-pw-30://link') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export default function Link({ href, children, prefetch, ...rest }) { return { $$typeof: Symbol.for("react.transitional.element"), type: "a", key: null, props: { href, children, ...rest } }; }',
+          };
+        }
+        if (url === 'mock-pw-30://dynamic') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export default function dynamic(loader, opts) { return function DynamicStub(props) { return opts?.loading ? opts.loading() : null; }; }',
+          };
+        }
+        if (url === 'mock-pw-30://nav') {
+          return { shortCircuit: true, format: 'module', source: 'export function notFound() { throw new Error("NOT_FOUND"); }' };
+        }
+        if (url === 'mock-pw-30://lucide') {
+          const icons = ["ArrowRight","Code","Users","Zap","Globe","MessageSquare","Sparkles","MapPin","Compass","Briefcase","Trophy","ExternalLink"];
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'const I = (p) => null; ' + icons.map(n => 'export const ' + n + ' = I;').join(' '),
+          };
+        }
+        if (url === 'mock-pw-30://stub') {
+          return {
+            shortCircuit: true,
+            format: 'module',
+            source: 'export function Header() { return null; } export function Footer() { return null; } export default function Stub({ children }) { return children || null; }',
+          };
+        }
+
+        if (url.startsWith('file:') && !url.includes('node_modules') && url.includes('?suite=30')) {
+          const cleanUrl = url.split('?')[0];
+          const filePath = fileURLToPath(cleanUrl);
+          if (filePath.endsWith('.js') || filePath.endsWith('.jsx')) {
+            const src = fs.readFileSync(filePath, 'utf8');
+            const out = Babel.transform(src, { presets: [['react', { runtime: 'automatic' }]] });
+            return { shortCircuit: true, format: 'module', source: out.code };
+          }
+        }
+        return nextLoad(url, context);
+      }
+    `;
+    register('data:text/javascript,' + encodeURIComponent(loaderCode));
+    mentorSeoPageMod = await import(pathToFileURL(path.join(rootDir, 'app/mentors/[slug]/page.js')).href + '?suite=30');
+    seoContentMod = await import('../app/lib/seo-content.js');
+  });
+
+  test('seo-content fixes "playwight" typo and defines TypeScript, Python, Java stacks with verified code and no fees/Emtec', async () => {
+    const fs = await import('node:fs');
+    const raw = fs.readFileSync('app/lib/seo-content.js', 'utf8');
+    assert.ok(!raw.includes('playwight'), 'Typo "playwight" must be fixed');
+    assert.ok(raw.includes('Configure Playwright config for parallel execution'));
+
+    const pw = seoContentMod.SKILL_CONTENT.playwright;
+    assert.strictEqual(Array.isArray(pw.stacks), true);
+    assert.strictEqual(pw.stacks.length, 3);
+    assert.deepStrictEqual(pw.stacks.map((s) => s.id), ['typescript', 'python', 'java']);
+
+    for (const stack of pw.stacks) {
+      assert.strictEqual(stack.topics.length, 4, `${stack.id} must have 4 topics`);
+      const lines = stack.snippet.split('\n');
+      assert.ok(lines.length <= 8, `${stack.id} snippet must be <= 8 lines, got ${lines.length}`);
+      assert.ok(typeof stack.summary === 'string' && stack.summary.length > 20);
+      assert.ok(typeof stack.bestFor === 'string' && stack.bestFor.length > 10);
+    }
+
+    const combinedNewText = JSON.stringify({ stacks: pw.stacks, extraFaqs: pw.extraFaqs });
+    for (const banned of ['Emtec', 'emtec', '$', '₹']) {
+      assert.ok(!combinedNewText.includes(banned), `Banned token ${banned} found in Playwright additions`);
+    }
+    assert.ok(!/\bfee\b/i.test(combinedNewText), 'No mention of fee allowed in Playwright additions');
+
+    // Exact facts checks
+    const ts = pw.stacks.find((s) => s.id === 'typescript');
+    assert.ok(ts.snippet.includes("import { test, expect } from '@playwright/test'"));
+    assert.ok(ts.summary.includes('@playwright/test') && ts.summary.includes('fixtures') && ts.summary.includes('parallel workers') && ts.summary.includes('trace viewer') && ts.summary.includes('Codegen'));
+
+    const py = pw.stacks.find((s) => s.id === 'python');
+    assert.ok(py.summary.includes('pytest-playwright') && py.summary.includes('pip install pytest-playwright') && py.summary.includes('playwright install') && py.summary.includes('page fixture'));
+    assert.ok(py.snippet.includes('from playwright.sync_api import Page, expect'));
+    assert.ok(py.snippet.includes('name="Sign in"'));
+    assert.ok(py.snippet.includes('name="Dashboard"'));
+    assert.ok(py.snippet.includes('.to_be_visible()'));
+    assert.ok(!py.snippet.includes('{') && !py.snippet.includes('}'), 'Python snippet must contain no { or }');
+
+    const jv = pw.stacks.find((s) => s.id === 'java');
+    assert.ok(jv.summary.includes('Playwright.create()') && jv.summary.includes('Browser') && jv.summary.includes('BrowserContext') && jv.summary.includes('Page') && jv.summary.includes('JUnit 5') && jv.summary.includes('Maven'));
+    assert.ok(jv.summary.includes('one Playwright instance per thread'));
+    assert.ok(jv.snippet.includes('Playwright.create()'));
+  });
+
+  test('Playwright mentor pages render "Playwright by language", timezone city line, training links, and identical JSON-LD/visible extra FAQs', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const html = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug: 'playwright-mentors-in-pune' } }));
+    const decodeHtml = (s) =>
+      s
+        .replace(/&#x27;/g, "'")
+        .replace(/&quot;/g, '"')
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>');
+    const decodedHtml = decodeHtml(html);
+
+    // Section placement: after Technical Interview Prep and before Frequently Asked Questions
+    const prepIdx = html.indexOf('Technical Interview Prep');
+    const sectionIdx = html.indexOf('Playwright by language');
+    const faqIdx = html.indexOf('Frequently Asked Questions');
+    assert.ok(prepIdx > -1 && sectionIdx > prepIdx && faqIdx > sectionIdx, 'Playwright by language must appear after existing content and before FAQ');
+
+    // Check rendered Playwright-only section has no banned words/symbols
+    const playwrightSectionSlice = decodedHtml.slice(sectionIdx, faqIdx);
+    for (const banned of ['Emtec', 'emtec', '$', '₹']) {
+      assert.ok(!playwrightSectionSlice.includes(banned), `Banned token ${banned} in Playwright section`);
+    }
+    assert.ok(!/\bfee\b/i.test(playwrightSectionSlice));
+
+    // City line reusing locationContent.techHubDescription first sentence
+    const puneFirstSentence = seoContentMod.getLocationContent('pune', 'Pune').techHubDescription.match(/^[^.!?]+[.!?]/)[0];
+    assert.ok(decodedHtml.includes(`Sessions for Pune are arranged in your timezone (${puneFirstSentence})`));
+
+    // Scrollable mobile-safe <pre> snippets and all stack fields
+    assert.ok(html.includes('overflow-x-auto'));
+    for (const stack of seoContentMod.SKILL_CONTENT.playwright.stacks) {
+      assert.ok(decodedHtml.includes(stack.summary));
+      assert.ok(decodedHtml.includes(stack.bestFor));
+      assert.ok(decodedHtml.includes(stack.snippet));
+      for (const topic of stack.topics) {
+        assert.ok(decodedHtml.includes(topic));
+      }
+    }
+
+    // Structured training programs row with exact 3 links and nothing else
+    const trainingRowMatch = html.match(/Structured training programs:<\/span>([\s\S]*?)<\/div>/);
+    assert.ok(trainingRowMatch, 'Expected Structured training programs row');
+    const rowHrefs = Array.from(trainingRowMatch[1].matchAll(/href="([^"]+)"/g)).map((m) => m[1]);
+    assert.deepStrictEqual(rowHrefs, [
+      '/training/playwright-typescript-training',
+      '/training/playwright-java-training',
+      '/training',
+    ]);
+
+    // Extract JSON-LD and check visible FAQ matches FAQPage JSON-LD text identically
+    const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    assert.ok(ldMatch, 'Expected JSON-LD script on page');
+    const ldData = JSON.parse(ldMatch[1]);
+    const faqNode = ldData['@graph'].find((n) => n['@type'] === 'FAQPage');
+    assert.ok(faqNode);
+
+    const expectedExtraQuestions = [
+      'Playwright with TypeScript or Python: which should I learn?',
+      'Can I move from Selenium to Playwright?',
+      'Do you teach Playwright with Java?',
+    ];
+    for (const qText of expectedExtraQuestions) {
+      const ldItem = faqNode.mainEntity.find((item) => item.name === qText);
+      assert.ok(ldItem, `Expected JSON-LD FAQ for "${qText}"`);
+      assert.ok(decodedHtml.includes(`>${qText}<`), `Expected visible FAQ heading for "${qText}"`);
+      assert.ok(decodedHtml.includes(ldItem.acceptedAnswer.text), `Expected matching visible answer for "${qText}"`);
+    }
+  });
+
+  test('non-Playwright, non-training-mapped skill pages render without Playwright or training-row content', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+
+    for (const slug of ['java-mentors-in-online', 'vue-mentors-in-london', 'angular-mentors-in-pune']) {
+      const html = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug } }));
+      assert.ok(!html.includes('Playwright by language'));
+      assert.ok(!html.includes('Structured training programs'));
+      assert.ok(!html.includes('Playwright with TypeScript or Python: which should I learn?'));
+    }
+  });
+});
+
+// =========================================================================
+// 31. Training Links Helper & Indexable Mentor Page Links Row
+// =========================================================================
+describe('31. Training Links Helper & Indexable Mentor Page Links Row', () => {
+  let trainingLinksMod;
+  let mentorSeoPageMod;
+
+  before(async () => {
+    const path = await import('node:path');
+    const { pathToFileURL } = await import('node:url');
+    trainingLinksMod = await import('../app/lib/training-links.js');
+    // Reuses ?suite=30 loader registered in Suite 30
+    mentorSeoPageMod = await import(pathToFileURL(path.join(process.cwd(), 'app/mentors/[slug]/page.js')).href + '?suite=30');
+  });
+
+  test('getTrainingLinksForSkill maps all supported skills accurately with max 3 links and no query strings', () => {
+    for (const id of ['react', 'nextjs', 'redux', 'zustand']) {
+      const links = trainingLinksMod.getTrainingLinksForSkill(id);
+      assert.deepStrictEqual(links, [
+        { href: '/training/react-training', label: 'React Training: 1:1 and group' },
+        { href: '/training', label: 'All training programs' },
+      ]);
+      assert.ok(links.length <= 3);
+      assert.ok(links.every((l) => !l.href.includes('?')));
+    }
+
+    for (const id of ['node', 'mongodb', 'fullstack', 'web-development', 'javascript', 'typescript']) {
+      const links = trainingLinksMod.getTrainingLinksForSkill(id);
+      assert.deepStrictEqual(links, [
+        { href: '/training/full-stack-mern-training', label: 'Full Stack MERN Training: 1:1 and group' },
+        { href: '/training', label: 'All training programs' },
+      ]);
+      assert.ok(links.length <= 3);
+      assert.ok(links.every((l) => !l.href.includes('?')));
+    }
+
+    const pwLinks = trainingLinksMod.getTrainingLinksForSkill('playwright');
+    assert.deepStrictEqual(pwLinks, [
+      { href: '/training/playwright-typescript-training', label: 'Playwright with TypeScript Training' },
+      { href: '/training/playwright-java-training', label: 'Playwright with Java Training' },
+      { href: '/training', label: 'All training programs' },
+    ]);
+    assert.ok(pwLinks.length <= 3);
+    assert.ok(pwLinks.every((l) => !l.href.includes('?')));
+
+    const pyLinks = trainingLinksMod.getTrainingLinksForSkill('python');
+    assert.deepStrictEqual(pyLinks, [
+      { href: '/training/python-fastapi-training', label: 'Python and FastAPI Training: 1:1' },
+      { href: '/training', label: 'All training programs' },
+    ]);
+    assert.ok(pyLinks.length <= 3);
+    assert.ok(pyLinks.every((l) => !l.href.includes('?')));
+
+    for (const other of ['ai', 'django', 'java', 'aws', 'rust', '', null, undefined]) {
+      assert.deepStrictEqual(trainingLinksMod.getTrainingLinksForSkill(other), []);
+    }
+  });
+
+  test('indexable react, node, python, and playwright pages render exact training row once with data-source and prefetch={false}', async () => {
+    const fs = await import('node:fs');
+    const { renderToStaticMarkup } = await import('react-dom/server');
+
+    const landingSrc = fs.readFileSync('app/components/mentorship/MentorshipLanding.js', 'utf8');
+    assert.ok(landingSrc.includes('prefetch={false}'));
+    assert.ok(landingSrc.includes('data-source={`mentor-page:${skill.id}`}'));
+
+    // 1. React page (indexable)
+    const reactHtml = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug: 'react-mentors-in-london' } }));
+    assert.strictEqual(reactHtml.split('Structured training programs:').length - 1, 1);
+    assert.ok(reactHtml.indexOf('Technical Interview Prep') < reactHtml.indexOf('Structured training programs:'));
+    assert.ok(reactHtml.indexOf('Structured training programs:') < reactHtml.indexOf('Frequently Asked Questions'));
+    assert.ok(reactHtml.includes('href="/training/react-training"'));
+    assert.ok(reactHtml.includes('href="/training"'));
+    assert.ok(reactHtml.includes('data-source="mentor-page:react"'));
+    assert.ok(!reactHtml.includes('/training/react-training?'));
+    assert.ok(!reactHtml.includes('/training/python-fastapi-training'));
+
+    // 2. Node page (indexable)
+    const nodeHtml = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug: 'node-mentors-in-pune' } }));
+    assert.strictEqual(nodeHtml.split('Structured training programs:').length - 1, 1);
+    assert.ok(nodeHtml.includes('href="/training/full-stack-mern-training"'));
+    assert.ok(nodeHtml.includes('href="/training"'));
+    assert.ok(nodeHtml.includes('data-source="mentor-page:node"'));
+    assert.ok(!nodeHtml.includes('/training/python-fastapi-training'));
+
+    // 3. Python page (indexable) -> links /training/python-fastapi-training
+    const pythonHtml = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug: 'python-mentors-in-online' } }));
+    assert.strictEqual(pythonHtml.split('Structured training programs:').length - 1, 1);
+    assert.ok(pythonHtml.includes('href="/training/python-fastapi-training"'));
+    assert.ok(pythonHtml.includes('Python and FastAPI Training: 1:1'));
+    assert.ok(pythonHtml.includes('href="/training"'));
+    assert.ok(pythonHtml.includes('All training programs'));
+    assert.ok(pythonHtml.includes('data-source="mentor-page:python"'));
+
+    // 4. Playwright page (indexable) -> single row, not duplicated
+    const pwHtml = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug: 'playwright-mentors-in-pune' } }));
+    assert.strictEqual(pwHtml.split('Structured training programs:').length - 1, 1, 'Playwright page must not duplicate training row');
+    assert.ok(pwHtml.includes('href="/training/playwright-typescript-training"'));
+    assert.ok(pwHtml.includes('href="/training/playwright-java-training"'));
+    assert.ok(pwHtml.includes('href="/training"'));
+    assert.ok(pwHtml.includes('data-source="mentor-page:playwright"'));
+    assert.ok(pwHtml.includes('All training programs'));
+    assert.ok(!pwHtml.includes('/training/python-fastapi-training'));
+  });
+
+  test('unmapped skills and non-indexable/fallback pages render NO training row', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+
+    // Unmapped skill (java)
+    const javaHtml = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug: 'java-mentors-in-online' } }));
+    assert.ok(!javaHtml.includes('Structured training programs'));
+    assert.ok(!javaHtml.includes('data-source="mentor-page:'));
+
+    // Fallback skill (rust) and fallback location (cairo -> robots noindex)
+    for (const noindexSlug of ['rust-mentors-in-pune', 'react-mentors-in-cairo', 'playwright-mentors-in-cairo', 'python-mentors-in-cairo']) {
+      const meta = await mentorSeoPageMod.generateMetadata({ params: { slug: noindexSlug } });
+      assert.strictEqual(meta.robots?.index, false, `${noindexSlug} must be noindex`);
+      const html = renderToStaticMarkup(mentorSeoPageMod.default({ params: { slug: noindexSlug } }));
+      assert.ok(!html.includes('Structured training programs'), `${noindexSlug} must not render training links row`);
+    }
   });
 });

@@ -535,6 +535,109 @@ export const TRAINING_PROGRAMS = [
       },
     ],
   },
+  {
+    slug: 'python-fastapi-training',
+    skillId: 'python',
+    skillLabel: 'Python & FastAPI',
+    shortName: 'Python & FastAPI Training',
+    h1: 'Python and FastAPI Training with AI Agents | 1:1',
+    metaTitle: 'Python & FastAPI Training with AI Agents | 1:1',
+    metaDescription: '1:1 live Python and FastAPI training: modern Python, SQLite, REST APIs with JWT, Cursor AI workflow and AI agents with tool calling.',
+    tagline: 'Backend APIs, SQLite & AI Agents',
+    summary: 'Build a complete, secured REST API in Python with FastAPI, then add AI tooling and agents on top, with a mentor reviewing your code.',
+    primaryFormatNote: 'Primary format: 1-on-1 live mentoring built for personal pace (small-group classes are also available on request).',
+    heroBullets: [
+      '1-on-1 live mentoring built for personal pace (small-group on request)',
+      'Modern Python typing, async endpoints, and SQLite parameterized queries',
+      'FastAPI REST service with Pydantic v2, JWT auth, Cursor rules, and AI agents',
+      'Code review on every sprint milestone plus interview preparation',
+    ],
+    outcomes: [
+      'Write clean modern Python with type hints and async workflows.',
+      'Store and query data with SQLite safely using parameterized queries.',
+      'Build and secure a FastAPI service with JWT authentication and clean response models.',
+      'Use Cursor and LLM tool calling to build features faster and connect an AI agent to your own API.',
+    ],
+    interviewPrepLine: 'Primary format: 1-on-1 live (small-group sessions available on request). Includes technical interview practice on Python internals, SQL injection defense, async FastAPI design, and tool-calling agents.',
+    sprints: [
+      {
+        number: 1,
+        title: 'Modern Python Core and Programming Foundations',
+        topics: [
+          'Variables and I/O, primitive types and conversion, operators, if/elif/else, and for/while loops with break/continue/pass',
+          'Lists, tuples, dictionaries, sets, comprehensions, functions (positional, keyword, *args, **kwargs), scope, and lambdas',
+          'Type annotations (Optional, Union, Literal, list[str], dict[str, Any]), classes, __init__, inheritance, @dataclass, and async def/await with the event loop',
+        ],
+        build: 'Build a small command-line task tracker structured cleanly with dataclasses and type hints.',
+      },
+      {
+        number: 2,
+        title: 'Data Handling, File Formats and SQLite',
+        topics: [
+          'Files using the with-open context manager, CSV read/write (csv.reader, DictReader, DictWriter), and JSON (loads, dumps, indent)',
+          'Cleaning and reshaping records reliably before storing them',
+          'SQLite via the standard sqlite3 module: creating tables, SQL CRUD, parameterized queries to prevent SQL injection, commit, and rollback',
+        ],
+        build: 'Build an import tool that loads CSV records into SQLite safely and exports clean JSON.',
+      },
+      {
+        number: 3,
+        title: 'REST APIs with FastAPI and JWT Security',
+        topics: [
+          'ASGI with uvicorn and reload, GET/POST/PUT/PATCH/DELETE routes, path/query parameters, Swagger UI (/docs), and ReDoc (/redoc)',
+          'Pydantic v2 models with Field() constraints, response_model to avoid leaking fields such as password hashes, HTTPException, and status codes (200, 201, 400, 404)',
+          'Password hashing (pwdlib or bcrypt) and JWT login protected with OAuth2PasswordBearer',
+        ],
+        build: 'Build a secured tasks API with user accounts, hashed passwords, and JWT authentication.',
+      },
+      {
+        number: 4,
+        title: 'AI-Assisted API Development with Cursor',
+        topics: [
+          'Writing .cursorrules for project conventions covering FastAPI, SQLModel, async patterns, and typing',
+          'Scaffolding feature modules (models, schemas, routes) from plain-English requirements with the Cursor agent while always reviewing AI output yourself',
+          'Refactoring blocking code into async endpoints and generating clear OpenAPI docstrings and endpoint descriptions',
+        ],
+        build: 'Extend your FastAPI modules using project .cursorrules and carefully reviewed pull requests.',
+      },
+      {
+        number: 5,
+        title: 'AI Agents and Tool Calling',
+        topics: [
+          'LLM tool (function) calling so a model chooses and calls your FastAPI endpoints with valid arguments',
+          'Model Context Protocol (MCP) fundamentals and configuring an MCP server cleanly',
+          'Optional (depending on your setup and cloud access): deploying the containerized API and agent runner to a free-tier cloud host such as Render or Google Cloud Run',
+        ],
+        build: 'Connect a tool-calling AI agent to your FastAPI service (plus an Optional free-tier cloud deployment walkthrough).',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Do I need programming experience before joining Python and FastAPI training?',
+        answer: 'No. Sprint 1 starts from variables, loops, data structures, and functions cleanly. Developers who already know programming move faster through the early topics and spend extra time on async FastAPI architecture, SQLite modeling, and agent tooling.',
+      },
+      {
+        question: 'Why FastAPI rather than Django or Flask for Python APIs?',
+        answer: 'FastAPI gives you native async support over ASGI alongside standard Python type hints and Pydantic v2 validation, generating interactive Swagger UI and OpenAPI docs automatically. Django suits larger all-in-one web apps that want a built-in ORM and admin site, while Flask is a minimal sync-first microframework where schema validation and docs rely on third-party extensions.',
+      },
+      {
+        question: 'Do I need a paid AI or Cursor account for the AI modules?',
+        answer: 'That depends on the plan each learner chooses to use. Your mentor demonstrates how to work with free-tier options where available, without promising any specific third-party quota or access.',
+      },
+      {
+        question: 'Is cloud deployment included in this training?',
+        answer: 'Deployment in Sprint 5 is Optional and depends on your container setup and cloud account access. When your environment is ready, we walk through deploying the API and agent runner to a free-tier host such as Render or Google Cloud Run.',
+      },
+      {
+        question: 'Can I use this training for job interviews and workplace job support?',
+        answer: 'Yes. Mention interview prep or workplace support in your enquiry form and ask our team during the demo call so your sessions cover relevant Python, FastAPI, SQL, and AI agent scenarios.',
+      },
+      {
+        question: 'Which timezones do you arrange live sessions in?',
+        answer: 'We arrange sessions in your timezone across US East, US West, Canada, UK and Ireland, Europe, UAE and Gulf, India, Singapore, and Australia. Check the Timezones section (#timezones) on this page or share your local window in the enquiry form.',
+      },
+    ],
+  },
 ];
 
 export function getTrainingBySlug(slug) {

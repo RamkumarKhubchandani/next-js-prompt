@@ -58,7 +58,7 @@ export default function TrainingLanding({
       <CurriculumSection program={program} />
 
       {/* 4. Formats: 1:1 vs Small Group */}
-      <FormatsSection />
+      <FormatsSection program={program} />
 
       {/* 5. Timezone Coverage Table */}
       <TimezoneSection />

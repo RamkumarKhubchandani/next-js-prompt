@@ -109,7 +109,6 @@ export function toPublicProfile(doc) {
     languages: Array.isArray(pub.languages) ? pub.languages : [],
     links: {
       github: pub.links?.github || '',
-      linkedin: pub.links?.linkedin || '',
       googleReviewsUrl: pub.links?.googleReviewsUrl || '',
     },
     projects: Array.isArray(pub.projects)
@@ -838,6 +837,8 @@ export function rankExperts({
   return result;
 }
 
+export const OWNER_EXPERT_SLUG = 'ramkumar';
+
 /**
  * Cached expert matching query.
  * Controlled by EXPERTS_MATCHING_ENABLED environment variable (default false).
@@ -881,13 +882,81 @@ export async function getExpertsFor({ skillId, locationId, intent = 'mentor' }) 
       const publicCandidates = docs.map(toPublicProfile).filter(Boolean);
       const publicFallback = fallbackDocs.map(toPublicProfile).filter(Boolean);
 
-      return rankExperts({
+      // Keep the site owner's live DB profile visible first across skill/location pages
+      let ownerExpert =
+        publicCandidates.find((c) => c.slug === OWNER_EXPERT_SLUG) ||
+        publicFallback.find((c) => c.slug === OWNER_EXPERT_SLUG) ||
+        null;
+
+      if (!ownerExpert && typeof MentorApplication.findOne === 'function') {
+        const ownerDoc = await MentorApplication.findOne({
+          slug: OWNER_EXPERT_SLUG,
+          status: { $nin: ['hidden', 'rejected'] },
+          published: { $ne: null },
+          roles: intent,
+        }).lean();
+        ownerExpert = toPublicProfile(ownerDoc);
+      }
+
+      const ownerEligible =
+        ownerExpert &&
+        Array.isArray(ownerExpert.roles) &&
+        ownerExpert.roles.includes(intent) &&
+        (intent === 'mentor'
+          ? Boolean(ownerExpert.mentor?.headline || ownerExpert.mentor?.summary)
+          : Boolean(ownerExpert.hire?.headline || ownerExpert.hire?.summary))
+          ? ownerExpert
+          : null;
+
+      const ranked = rankExperts({
         candidates: publicCandidates,
         fallbackCandidates: publicFallback,
         targetSkillId: skillId,
         targetLocationId: locationId,
         intent,
-        defaultExpert: null,
+        defaultExpert: ownerEligible,
+      });
+
+      if (!Array.isArray(ranked) || ranked.length === 0) {
+        return ranked;
+      }
+
+      const slugs = [...new Set(ranked.map((e) => e?.slug).filter(Boolean))];
+      let statsBySlug = new Map();
+      if (slugs.length > 0) {
+        try {
+          const [{ REVIEW_MIN_COUNT_FOR_AVERAGE }, reviewModelMod] = await Promise.all([
+            import('./expert-reviews.js'),
+            import('../models/ExpertReview.js'),
+          ]);
+          const ExpertReview = reviewModelMod?.default || reviewModelMod;
+          if (ExpertReview && typeof ExpertReview.aggregate === 'function') {
+            const stats = await ExpertReview.aggregate([
+              { $match: { expertSlug: { $in: slugs }, status: 'approved' } },
+              { $group: { _id: '$expertSlug', count: { $sum: 1 }, avg: { $avg: '$rating' } } },
+            ]);
+            if (Array.isArray(stats)) {
+              for (const row of stats) {
+                if (!row?._id) continue;
+                const count = Number(row.count) || 0;
+                const avg =
+                  count >= REVIEW_MIN_COUNT_FOR_AVERAGE && typeof row.avg === 'number'
+                    ? Math.round(row.avg * 10) / 10
+                    : null;
+                statsBySlug.set(row._id, { reviewCount: count, averageRating: avg });
+              }
+            }
+          }
+        } catch (revErr) {
+          console.warn('getExpertsFor review aggregation warning:', revErr?.message || revErr);
+        }
+      }
+
+      return ranked.map((e) => {
+        const stats = statsBySlug.get(e?.slug);
+        return stats
+          ? { ...e, reviewCount: stats.reviewCount, averageRating: stats.averageRating }
+          : { ...e, reviewCount: 0, averageRating: null };
       });
     } catch (err) {
       console.error('getExpertsFor database query error:', err);
@@ -914,7 +983,7 @@ export async function getExpertsFor({ skillId, locationId, intent = 'mentor' }) 
         queryAndRank,
         [`experts-match-${skillId}-${locationId || 'any'}-${intent}`],
         {
-          tags: [`experts:skill:${skillId}`],
+          tags: [`experts:skill:${skillId}`, 'experts:owner', 'experts:reviews'],
           revalidate: 86400,
         }
       );

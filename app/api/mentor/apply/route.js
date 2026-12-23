@@ -29,6 +29,12 @@ import nodemailer from 'nodemailer';
 
 async function revalidateProfileMutation({ skillIds, slug, previousSlug = '' }) {
   await revalidateExpertSkillTags(skillIds);
+  if (slug === 'ramkumar' || previousSlug === 'ramkumar') {
+    try {
+      const { revalidateTag } = await import('next/cache');
+      revalidateTag('experts:owner');
+    } catch {}
+  }
   await revalidateExpertProfilePath(slug);
   if (previousSlug && previousSlug !== slug) {
     await revalidateExpertProfilePath(previousSlug);

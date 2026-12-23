@@ -152,6 +152,7 @@ export default async function sitemap() {
     { url: "/training/playwright-java-training", changeFrequency: "weekly", priority: 0.9 },
     { url: "/training/full-stack-mern-training", changeFrequency: "weekly", priority: 0.9 },
     { url: "/training/react-training", changeFrequency: "weekly", priority: 0.9 },
+    { url: "/training/python-fastapi-training", changeFrequency: "weekly", priority: 0.9 },
     { url: "/hire/react-developer", changeFrequency: "weekly", priority: 0.8 },
     { url: "/hire/nextjs-developer", changeFrequency: "weekly", priority: 0.8 },
     { url: "/hire/full-stack-developer", changeFrequency: "weekly", priority: 0.8 },
