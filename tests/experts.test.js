@@ -3170,6 +3170,94 @@ describe('28. Expert Card & Profile Location Display Rules', () => {
     }
   });
 
+  test('renders at most 8 skill chips (matched first, then saved order) plus "+4 more" for 12 skills, and 5 chips without "+N more" for 5 skills', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
+    const prevNodeEnv = process.env.NODE_ENV;
+    process.env.EXPERTS_MATCHING_ENABLED = 'true';
+    process.env.NODE_ENV = 'development';
+
+    const twelveSkillsDoc = {
+      slug: 'twelve-skills-dev',
+      displayName: 'Kavya Nair',
+      photoUrl: '',
+      status: 'approved',
+      roles: ['mentor'],
+      published: {
+        locationId: 'online',
+        locationIds: ['online'],
+        timezone: 'Asia/Kolkata',
+        skillIds: [
+          'javascript',
+          'typescript',
+          'react',
+          'nextjs',
+          'vue',
+          'angular',
+          'svelte',
+          'html-css',
+          'node',
+          'mongodb',
+          'playwright',
+          'python',
+        ],
+        mentor: { headline: '12 Skill Mentor', summary: 'Full-stack and Python mentor.', rate: 20 },
+      },
+    };
+
+    const fiveSkillsDoc = {
+      slug: 'five-skills-dev',
+      displayName: 'Rohan Joshi',
+      photoUrl: '',
+      status: 'approved',
+      roles: ['mentor'],
+      published: {
+        locationId: 'online',
+        locationIds: ['online'],
+        timezone: 'Asia/Kolkata',
+        skillIds: ['javascript', 'react', 'node', 'sql', 'python'],
+        mentor: { headline: '5 Skill Mentor', summary: 'Backend and Python mentor.', rate: 18 },
+      },
+    };
+
+    try {
+      // 1. 12 skills -> 8 skill chips (Python first, followed by first 7 saved skills) + "+4 more"
+      globalThis.__mockExpertsDb = {
+        connect: async () => ({}),
+        find: async (q) => (q._id ? [] : [twelveSkillsDoc]),
+        findOne: async () => null,
+      };
+      const el12 = await matchedSectionMod.default({ skillId: 'python', locationId: 'online', intent: 'mentor' });
+      const html12 = renderToStaticMarkup(el12);
+      const chipMatches12 = html12.match(/rounded-lg text-xs font-semibold/g) || [];
+      assert.strictEqual(chipMatches12.length, 9, 'Expected 8 skill chips + 1 "+4 more" chip');
+      assert.ok(html12.includes('>+4 more</span>'));
+      assert.ok(html12.indexOf('>Python<') < html12.indexOf('>JavaScript<'));
+      for (const hiddenLabel of ['Node.js', 'MongoDB', 'Playwright']) {
+        assert.ok(!html12.includes(`>${hiddenLabel}<`), `${hiddenLabel} should be behind +4 more`);
+      }
+
+      // 2. 5 skills -> 5 chips (Python first) and NO "+N more"
+      globalThis.__mockExpertsDb = {
+        connect: async () => ({}),
+        find: async (q) => (q._id ? [] : [fiveSkillsDoc]),
+        findOne: async () => null,
+      };
+      const el5 = await matchedSectionMod.default({ skillId: 'python', locationId: 'online', intent: 'mentor' });
+      const html5 = renderToStaticMarkup(el5);
+      const chipMatches5 = html5.match(/rounded-lg text-xs font-semibold/g) || [];
+      assert.strictEqual(chipMatches5.length, 5, 'Expected exact 5 skill chips');
+      assert.ok(!/\+\d+\s+more/.test(html5), 'Must not render +N more when <= 8 skills');
+      assert.ok(html5.indexOf('>Python<') < html5.indexOf('>JavaScript<'));
+    } finally {
+      delete globalThis.__mockExpertsDb;
+      if (prevFlag === undefined) delete process.env.EXPERTS_MATCHING_ENABLED;
+      else process.env.EXPERTS_MATCHING_ENABLED = prevFlag;
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+    }
+  });
+
   test('/experts/[slug] profile page omits city when offlineSupport is false and shows city only in offline block when true', async () => {
     const { renderToStaticMarkup } = await import('react-dom/server');
 

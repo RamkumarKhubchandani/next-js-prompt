@@ -208,10 +208,10 @@ export default async function MatchedExpertsSection({
                     </p>
                   )}
 
-                  {/* Skill Chips (matched skill first, all skills visible) */}
+                  {/* Skill Chips (matched skill first, up to 8 chips + "+N more" if > 8) */}
                   {orderedSkills.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 mb-6 pt-1">
-                      {orderedSkills.map((sk) => (
+                      {orderedSkills.slice(0, 8).map((sk) => (
                         <span
                           key={sk.id}
                           className={
@@ -223,6 +223,11 @@ export default async function MatchedExpertsSection({
                           {sk.name}
                         </span>
                       ))}
+                      {orderedSkills.length > 8 && (
+                        <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80 group-hover:border-emerald-500/30 transition-colors">
+                          {`+${orderedSkills.length - 8} more`}
+                        </span>
+                      )}
                     </div>
                   )}
                 </div>
