@@ -3109,7 +3109,7 @@ describe('28. Expert Card & Profile Location Display Rules', () => {
     }
   });
 
-  test('Dallas-page card with Pune expert renders "Remote • IST (UTC+5:30)", omits "Pune", and omits "+N cities"', async () => {
+  test('Dallas-page card with Pune expert renders "Remote", omits "Pune", omits UTC/timezones, and shows all skills with matched skill first', async () => {
     const { renderToStaticMarkup } = await import('react-dom/server');
     const prevFlag = process.env.EXPERTS_MATCHING_ENABLED;
     const prevNodeEnv = process.env.NODE_ENV;
@@ -3126,8 +3126,8 @@ describe('28. Expert Card & Profile Location Display Rules', () => {
         locationId: 'pune',
         locationIds: ['pune', 'mumbai', 'bangalore'],
         timezone: 'Asia/Kolkata',
-        skillIds: ['react'],
-        mentor: { headline: 'React Architect', summary: 'Live coding and reviews.', rate: 15 },
+        skillIds: ['javascript', 'typescript', 'react', 'nextjs', 'vue', 'angular', 'node', 'python'],
+        mentor: { headline: 'Python & React Architect', summary: 'Live coding and reviews.', rate: 15 },
       },
     };
 
@@ -3139,19 +3139,26 @@ describe('28. Expert Card & Profile Location Display Rules', () => {
 
     try {
       const element = await matchedSectionMod.default({
-        skillId: 'react',
+        skillId: 'python',
         locationId: 'dallas',
         intent: 'mentor',
       });
       const html = renderToStaticMarkup(element);
       assert.ok(html.includes('Remote'), 'Expected "Remote" in rendered card');
-      assert.ok(html.includes('IST (UTC+5:30)'), 'Expected timezone label "IST (UTC+5:30)" in rendered card');
+      assert.ok(!html.includes('IST'), 'Timezone label "IST" must not appear on card');
+      assert.ok(!html.includes('UTC'), 'Timezone label "UTC" must not appear on card');
       assert.ok(!html.includes('Pune'), 'City name "Pune" must not appear in Dallas-page card');
       assert.ok(!/\+\d+\s+cit(y|ies)/i.test(html), 'Must not render "+N cities"');
 
-      // Also verify fallback when timezone is missing -> "Remote" only
+      // All 8 skills must appear (not clipped to 6), and Python (8th in DB) must appear BEFORE JavaScript (1st in DB)
+      for (const label of ['JavaScript', 'TypeScript', 'React', 'Next.js', 'Vue.js', 'Angular', 'Node.js', 'Python']) {
+        assert.ok(html.includes(label), `Expected skill "${label}" on card`);
+      }
+      assert.ok(html.indexOf('>Python<') < html.indexOf('>JavaScript<'), 'Matched skill must appear first on card');
+
+      // Also verify Remote-only return even when timezone is UTC
       assert.strictEqual(
-        locHelperMod.formatCardLocationLabel({ location: { id: 'pune', name: 'Pune' }, timezone: '' }, 'dallas'),
+        locHelperMod.formatCardLocationLabel({ location: { id: 'pune', name: 'Pune' }, timezone: 'UTC' }, 'dallas'),
         'Remote'
       );
     } finally {
