@@ -77,7 +77,7 @@ export function isRealCityLocationId(locationId) {
 /**
  * Computes the location display label for an expert card in MatchedExpertsSection:
  * - Shows requested city name (e.g. "London") ONLY if requestedLocationId is a real city served by the expert.
- * - Otherwise shows "Remote • <timezone label>" (or "Remote" if no timezone is set).
+ * - Otherwise shows "Remote" (no timezone suffix on cards to avoid confusion).
  */
 export function formatCardLocationLabel(expert, requestedLocationId) {
   const reqId = typeof requestedLocationId === 'string' ? requestedLocationId.trim().toLowerCase() : '';
@@ -100,8 +100,7 @@ export function formatCardLocationLabel(expert, requestedLocationId) {
     }
   }
 
-  const tzLabel = formatTimezoneLabel(expert?.timezone);
-  return tzLabel ? `Remote • ${tzLabel}` : 'Remote';
+  return 'Remote';
 }
 
 /**

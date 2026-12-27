@@ -76,6 +76,13 @@ export default async function MatchedExpertsSection({
               '';
             const rate = roleData?.rate || expert.mentor?.rate || expert.hire?.rate || 30;
             const locationLabel = formatCardLocationLabel(expert, locationId);
+            const orderedSkills = Array.isArray(expert.skills)
+              ? [...expert.skills].sort((a, b) => {
+                  if (a.id === skillId && b.id !== skillId) return -1;
+                  if (b.id === skillId && a.id !== skillId) return 1;
+                  return 0;
+                })
+              : [];
             const hasStudentRating =
               typeof expert.reviewCount === 'number' &&
               expert.reviewCount >= REVIEW_MIN_COUNT_FOR_AVERAGE &&
@@ -201,17 +208,26 @@ export default async function MatchedExpertsSection({
                     </p>
                   )}
 
-                  {/* Skill Chips */}
-                  {Array.isArray(expert.skills) && expert.skills.length > 0 && (
+                  {/* Skill Chips (matched skill first, up to 8 chips + "+N more" if > 8) */}
+                  {orderedSkills.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 mb-6 pt-1">
-                      {expert.skills.slice(0, 6).map((sk) => (
+                      {orderedSkills.slice(0, 8).map((sk) => (
                         <span
                           key={sk.id}
-                          className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80 group-hover:border-emerald-500/30 transition-colors"
+                          className={
+                            sk.id === skillId
+                              ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80 transition-colors'
+                              : 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80 group-hover:border-emerald-500/30 transition-colors'
+                          }
                         >
                           {sk.name}
                         </span>
                       ))}
+                      {orderedSkills.length > 8 && (
+                        <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80 group-hover:border-emerald-500/30 transition-colors">
+                          {`+${orderedSkills.length - 8} more`}
+                        </span>
+                      )}
                     </div>
                   )}
                 </div>
