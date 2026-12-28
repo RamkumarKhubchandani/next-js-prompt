@@ -91,9 +91,11 @@ import { viteInterviewQuestions } from './vite-interview-questions';
 import { svelte5BestPractices } from './svelte-5-best-practices';
 import { nodejsTypescriptMongodbRestApiTutorial } from './nodejs-typescript-mongodb-rest-api-tutorial';
 import { javascriptInterviewQuestionsFundamentals } from './javascript-interview-questions-fundamentals';
+import { javascriptInterviewQuestionsIntermediate } from './javascript-interview-questions-intermediate';
 
 const STATIC_TUTORIALS = [
   javascriptInterviewQuestionsFundamentals,
+  javascriptInterviewQuestionsIntermediate,
   nodejsTypescriptMongodbRestApiTutorial,
   svelte5BestPractices,
   viteInterviewQuestions,

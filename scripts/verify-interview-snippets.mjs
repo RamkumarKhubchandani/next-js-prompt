@@ -68,6 +68,7 @@ async function verifyFile(filePath) {
     totalBlocks: 0,
     runCount: 0,
     passedCount: 0,
+    eventLoopChecked: [],
     skipped: [],
     failures: [],
   };
@@ -96,6 +97,9 @@ async function verifyFile(filePath) {
       continue;
     }
 
+    const isEventLoop = getAttr(preAttrs, 'data-event-loop') === 'true' || getAttr(codeAttrs, 'data-event-loop') === 'true';
+    const runsRequired = isEventLoop ? 3 : 1;
+
     results.runCount += 1;
     const code = decodeHtmlEntities(rawHtmlCode);
     const expectedOutput = extractExpectedOutput(code);
@@ -108,35 +112,57 @@ async function verifyFile(filePath) {
       continue;
     }
 
-    const child = spawnSync(process.execPath, ['--input-type=module'], {
-      input: code,
-      encoding: 'utf8',
-      timeout: 5000,
-    });
-
-    if (child.error) {
-      results.failures.push({
-        questionId,
-        error: `Execution error: ${child.error.message}`,
+    const outputs = [];
+    let blockFailed = false;
+    for (let runIdx = 0; runIdx < runsRequired; runIdx += 1) {
+      const child = spawnSync(process.execPath, ['--input-type=module'], {
+        input: code,
+        encoding: 'utf8',
+        timeout: 5000,
       });
-      continue;
+
+      if (child.error) {
+        results.failures.push({
+          questionId,
+          error: `Run ${runIdx + 1}/${runsRequired} execution error: ${child.error.message}`,
+        });
+        blockFailed = true;
+        break;
+      }
+
+      if (child.status !== 0) {
+        results.failures.push({
+          questionId,
+          error: `Run ${runIdx + 1}/${runsRequired} non-zero exit (${child.status}): ${(child.stderr || '').trim()}`,
+        });
+        blockFailed = true;
+        break;
+      }
+
+      const actualOutput = (child.stdout || '').replace(/\r\n/g, '\n').trimEnd();
+      if (actualOutput !== expectedOutput) {
+        results.failures.push({
+          questionId,
+          error: `Run ${runIdx + 1}/${runsRequired} output mismatch.\n  Expected: ${JSON.stringify(expectedOutput)}\n  Actual:   ${JSON.stringify(actualOutput)}`,
+        });
+        blockFailed = true;
+        break;
+      }
+      outputs.push(actualOutput);
     }
 
-    if (child.status !== 0) {
-      results.failures.push({
-        questionId,
-        error: `Non-zero exit (${child.status}): ${(child.stderr || '').trim()}`,
-      });
-      continue;
-    }
+    if (blockFailed) continue;
 
-    const actualOutput = (child.stdout || '').replace(/\r\n/g, '\n').trimEnd();
-    if (actualOutput !== expectedOutput) {
-      results.failures.push({
-        questionId,
-        error: `Output mismatch.\n  Expected: ${JSON.stringify(expectedOutput)}\n  Actual:   ${JSON.stringify(actualOutput)}`,
-      });
-      continue;
+    if (isEventLoop) {
+      const allIdentical = outputs.every((out) => out === outputs[0]);
+      if (!allIdentical) {
+        results.failures.push({
+          questionId,
+          error: 'Event-loop snippet produced non-deterministic output across 3 runs',
+        });
+        continue;
+      }
+      results.eventLoopChecked.push(questionId);
     }
 
     results.passedCount += 1;
@@ -169,6 +195,9 @@ async function main() {
     console.log(`\nFile: ${res.file}`);
     console.log(`  Blocks found: ${res.totalBlocks}`);
     console.log(`  Blocks run:   ${res.runCount} (passed: ${res.passedCount}, failed: ${res.failures.length})`);
+    if (res.eventLoopChecked.length > 0) {
+      console.log(`  Event-loop 3x deterministic: ${res.eventLoopChecked.join(', ')}`);
+    }
     console.log(`  Skipped (no-run): ${res.skipped.length}`);
     for (const s of res.skipped) {
       console.log(`    - ${s.questionId}: ${s.reason}`);

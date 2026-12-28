@@ -1,10 +1,13 @@
+const LAST_UPDATED = "December 28, 2026";
+const PUBLISHED_AT = "2026-12-28T18:20:00+05:30";
+
 export const javascriptInterviewQuestionsFundamentals = {
   title: "30 JavaScript Fundamentals Interview Questions (Part 1)",
   description:
     "30 essential JavaScript fundamentals questions on scope, closures, this binding, coercion, arrays, and prototypes with code examples.",
   slug: "javascript-interview-questions-fundamentals",
-  publishedAt: "2026-12-28T18:20:00+05:30",
-  createdAt: "2026-12-28T18:20:00+05:30",
+  publishedAt: PUBLISHED_AT,
+  createdAt: PUBLISHED_AT,
   type: "static",
   author: "Ramkumar Khubchandani",
   readTime: "28 min read",
@@ -43,8 +46,8 @@ export const javascriptInterviewQuestionsFundamentals = {
           "30 essential JavaScript fundamentals questions on scope, closures, this binding, coercion, arrays, and prototypes with code examples.",
         image:
           "https://images.unsplash.com/photo-1555066931-4365d14bab8c?q=80&w=2564&auto=format&fit=crop",
-        datePublished: "2026-12-28T18:20:00+05:30",
-        dateModified: "2026-12-28T18:20:00+05:30",
+        datePublished: PUBLISHED_AT,
+        dateModified: PUBLISHED_AT,
         author: {
           "@type": "Person",
           name: "Ramkumar Khubchandani",
@@ -120,7 +123,7 @@ export const javascriptInterviewQuestionsFundamentals = {
   <div class="space-y-12 font-sans text-slate-800 dark:text-slate-200">
     <header class="border-l-8 border-amber-500 bg-amber-50/70 dark:bg-amber-950/20 p-6 md:p-8 rounded-r-2xl shadow-sm">
       <div class="flex flex-wrap items-center gap-3 text-xs font-mono uppercase tracking-wider text-amber-800 dark:text-amber-300 mb-3">
-        <span>Last updated: December 28, 2026</span>
+        <span>Last updated: \${LAST_UPDATED}</span>
         <span>•</span>
         <span>Reading time: 28 min</span>
         <span>•</span>
@@ -140,15 +143,15 @@ export const javascriptInterviewQuestionsFundamentals = {
           <span class="font-bold text-slate-900 dark:text-white block mb-1">3-Part JavaScript Bank Series:</span>
           <ul class="space-y-1 text-slate-600 dark:text-slate-300 list-none pl-0 m-0">
             <li>• <strong>Part 1 (This Page):</strong> Fundamentals (<code>JS-001</code>–<code>JS-030</code>)</li>
-            <li>• <strong>Part 2 (Next in series):</strong> Intermediate — <code>javascript-interview-questions-intermediate</code> (<code>JS-031</code>–<code>JS-065</code>)</li>
-            <li>• <strong>Part 3 (Planned):</strong> Advanced &amp; Debugging — <code>javascript-interview-questions-advanced</code> (<code>JS-066</code>–<code>JS-100</code>)</li>
+            <li>• <strong>Part 2 (Next):</strong> <a href="/blogs/javascript-interview-questions-intermediate" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">35 Intermediate JS Interview Questions (JS-031–JS-065)</a></li>
+            <li>• <strong>Part 3 (Planned):</strong> Advanced &amp; Debugging (<code>JS-066</code>–<code>JS-100</code>)</li>
           </ul>
         </div>
         <div>
-          <span class="font-bold text-slate-900 dark:text-white block mb-1">Interactive &amp; Series Hubs:</span>
+          <span class="font-bold text-slate-900 dark:text-white block mb-1">Interactive Practice:</span>
           <ul class="space-y-1 text-slate-600 dark:text-slate-300 list-none pl-0 m-0">
             <li>• <a href="/interview/javascript" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">Live Interactive JavaScript Interview Hub (/interview/javascript)</a></li>
-            <li>• <strong>Pillar Guide (Planned):</strong> <code>javascript-interview-questions</code> (100-question index)</li>
+            <li>• <strong>Series Hub:</strong> Planned after Part 3 ships</li>
             <li>• <strong>Top 10 Most Asked in Part 1:</strong> Badged inline below</li>
           </ul>
         </div>
@@ -487,6 +490,35 @@ console.log('let:', letResults.map((fn) =&gt; fn()).join(','));
 // Expected output:
 // var: 3,3,3
 // let: 0,1,2</code></pre>
+        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono border border-slate-800"><code class="language-javascript">const timerVar = [];
+const timerLet = [];
+let remaining = 6;
+
+function flushWhenReady() {
+  remaining -= 1;
+  if (remaining === 0) {
+    console.log('setTimeout var:', timerVar.join(','));
+    console.log('setTimeout let:', timerLet.join(','));
+  }
+}
+
+for (var i = 0; i &lt; 3; i++) {
+  setTimeout(() =&gt; {
+    timerVar.push(i);
+    flushWhenReady();
+  }, 0);
+}
+
+for (let j = 0; j &lt; 3; j++) {
+  setTimeout(() =&gt; {
+    timerLet.push(j);
+    flushWhenReady();
+  }, 0);
+}
+
+// Expected output:
+// setTimeout var: 3,3,3
+// setTimeout let: 0,1,2</code></pre>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
           <div class="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900">
             <strong class="block text-blue-900 dark:text-blue-300 mb-1">What the interviewer is checking</strong>
@@ -1813,7 +1845,10 @@ try {
         <p class="text-sm text-slate-300 leading-relaxed m-0">
           Once you can explain closures, <code>this</code> binding precedence, prototypes, and <code>Object.groupBy</code> / <code>structuredClone</code> cold, test yourself on the live interactive quiz hub or reinforce these fundamentals through structured project work with an engineering mentor.
         </p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm pt-2">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm pt-2">
+          <a href="/blogs/javascript-interview-questions-intermediate" class="block p-3.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 font-semibold text-amber-200 transition">
+            Next: Part 2 (JS-031–JS-065) →
+          </a>
           <a href="/interview/javascript" class="block p-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 font-semibold text-amber-300 transition">
             Practice Interactive JS Interview Hub →
           </a>
@@ -1829,7 +1864,7 @@ try {
             <a href="/mentors/javascript-mentors-in-usa" class="underline text-amber-200 hover:text-white">JavaScript Mentors in USA</a>
           </div>
           <p class="text-slate-400 m-0 pt-1">
-            Upcoming parts in this 100-question series: <code>javascript-interview-questions-intermediate</code> (Part 2: Event Loop, Promises, Modules &amp; Fetch) and <code>javascript-interview-questions-advanced</code> (Part 3: Proxy, WeakMap, Memory Leaks &amp; Debugging) anchored under the <code>javascript-interview-questions</code> pillar hub.
+            Upcoming Part 3 (<code>JS-066</code>–<code>JS-100</code> on Proxy, WeakMap, Memory Leaks &amp; Debugging) and the 100-question pillar hub will be linked here once published.
           </p>
         </div>
       </div>

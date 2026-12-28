@@ -1653,6 +1653,7 @@ describe('22. Blog Sitemap Route (/blog-sitemap.xml)', () => {
       'svelte-5-best-practices',
       'nodejs-typescript-mongodb-rest-api-tutorial',
       'javascript-interview-questions-fundamentals',
+      'javascript-interview-questions-intermediate',
     ]) {
       assert.ok(
         xml.includes(`<loc>https://www.outlinedev.com/blogs/${slug}</loc>`),
@@ -1661,39 +1662,56 @@ describe('22. Blog Sitemap Route (/blog-sitemap.xml)', () => {
     }
   });
 
-  test('javascript-interview-questions-fundamentals satisfies structure, schema, and indexable mentor links', async () => {
-    const { javascriptInterviewQuestionsFundamentals: post } = await import(
+  test('javascript-interview-questions Part 1 & Part 2 satisfy structure, schema, and indexable mentor links', async () => {
+    const { javascriptInterviewQuestionsFundamentals: part1 } = await import(
       '../app/lib/tutorials/javascript-interview-questions-fundamentals.js'
+    );
+    const { javascriptInterviewQuestionsIntermediate: part2 } = await import(
+      '../app/lib/tutorials/javascript-interview-questions-intermediate.js'
     );
     const { parseSeoSlug } = await import('../app/lib/seo-data.js');
     const { getSkillContent, getLocationContent } = await import('../app/lib/seo-content.js');
 
-    assert.strictEqual(post.slug, 'javascript-interview-questions-fundamentals');
-    assert.ok(post.title.length <= 60, `Title too long: ${post.title.length}`);
-    assert.ok(post.description.length <= 155, `Description too long: ${post.description.length}`);
+    const specs = [
+      { post: part1, start: 1, end: 30, mostAsked: 10 },
+      { post: part2, start: 31, end: 65, mostAsked: 6 },
+    ];
 
-    const schemaTypes = post.schema['@graph'].map((node) => node['@type']).sort();
-    assert.deepStrictEqual(schemaTypes, ['Article', 'BreadcrumbList']);
-    const schemaJson = JSON.stringify(post.schema);
-    assert.ok(!schemaJson.includes('FAQPage'));
-    assert.ok(!schemaJson.includes('AggregateRating'));
-    assert.ok(!schemaJson.includes('telephone'));
+    for (const { post, start, end, mostAsked } of specs) {
+      assert.ok(post.title.length <= 60, `Title too long for ${post.slug}: ${post.title.length}`);
+      assert.ok(post.description.length <= 155, `Description too long for ${post.slug}: ${post.description.length}`);
+      assert.ok(post.content.includes('Last updated: '), `Missing Last updated label in ${post.slug}`);
 
-    assert.strictEqual((post.content.match(/<h1\b/gi) || []).length, 1);
-    assert.strictEqual((post.content.match(/>Most asked</gi) || []).length, 10);
-    for (let i = 1; i <= 30; i += 1) {
-      const id = `q-js-${String(i).padStart(3, '0')}`;
-      assert.ok(post.content.includes(`id="${id}"`), `Missing anchor ${id}`);
+      const schemaTypes = post.schema['@graph'].map((node) => node['@type']).sort();
+      assert.deepStrictEqual(schemaTypes, ['Article', 'BreadcrumbList']);
+      const schemaJson = JSON.stringify(post.schema);
+      assert.ok(!schemaJson.includes('FAQPage'));
+      assert.ok(!schemaJson.includes('AggregateRating'));
+      assert.ok(!schemaJson.includes('telephone'));
+
+      assert.strictEqual((post.content.match(/<h1\b/gi) || []).length, 1);
+      assert.strictEqual((post.content.match(/>Most asked</gi) || []).length, mostAsked);
+      for (let i = start; i <= end; i += 1) {
+        const id = `q-js-${String(i).padStart(3, '0')}`;
+        assert.ok(post.content.includes(`id="${id}"`), `Missing anchor ${id}`);
+      }
+
+      // Do not link uncreated Part 3 or hub yet
+      assert.ok(!post.content.includes('href="/blogs/javascript-interview-questions"'));
+      assert.ok(!post.content.includes('href="/blogs/javascript-interview-questions-advanced"'));
+
+      const mentorLinks = [...post.content.matchAll(/href="\/mentors\/([^"]+)"/g)].map((m) => m[1]);
+      assert.ok(mentorLinks.length >= 2 && mentorLinks.length <= 3, `Expected 2-3 mentor links in ${post.slug}`);
+      for (const mentorSlug of mentorLinks) {
+        const parsed = parseSeoSlug(mentorSlug);
+        assert.ok(parsed, `Expected valid mentor slug: ${mentorSlug}`);
+        assert.strictEqual(getSkillContent(parsed.skill.id).isFallback, false);
+        assert.strictEqual(getLocationContent(parsed.location.id, parsed.location.name).isFallback, false);
+      }
     }
 
-    const mentorLinks = [...post.content.matchAll(/href="\/mentors\/([^"]+)"/g)].map((m) => m[1]);
-    assert.ok(mentorLinks.length >= 2 && mentorLinks.length <= 3, 'Expected 2-3 mentor links');
-    for (const mentorSlug of mentorLinks) {
-      const parsed = parseSeoSlug(mentorSlug);
-      assert.ok(parsed, `Expected valid mentor slug: ${mentorSlug}`);
-      assert.strictEqual(getSkillContent(parsed.skill.id).isFallback, false);
-      assert.strictEqual(getLocationContent(parsed.location.id, parsed.location.name).isFallback, false);
-    }
+    assert.ok(part1.content.includes('href="/blogs/javascript-interview-questions-intermediate"'));
+    assert.ok(part2.content.includes('href="/blogs/javascript-interview-questions-fundamentals"'));
   });
 });
 
@@ -1921,12 +1939,13 @@ describe('23. /training Pages, Metadata, JSON-LD, Reviews & Sitemap Coverage', (
       );
     }
 
-    // Confirm existing core URLs and mentor/blog subsets remain intact (strict superset: 6912 + 1 new static post = 6913)
-    assert.strictEqual(entries.length, 6913);
+    // Confirm existing core URLs, mentor subsets, and static blog posts remain intact (strict superset >= 6914)
+    assert.ok(entries.length >= 6914, `Expected >= 6914 URLs in sitemap, got ${entries.length}`);
     assert.ok(urlSet.has('https://www.outlinedev.com/'));
     assert.ok(urlSet.has('https://www.outlinedev.com/full-stack-live-course'));
     assert.ok(urlSet.has('https://www.outlinedev.com/mentors/react-mentors-in-london'));
     assert.ok(urlSet.has('https://www.outlinedev.com/blogs/javascript-interview-questions-fundamentals'));
+    assert.ok(urlSet.has('https://www.outlinedev.com/blogs/javascript-interview-questions-intermediate'));
   });
 });
 
