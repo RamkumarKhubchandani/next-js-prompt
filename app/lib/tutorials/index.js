@@ -90,8 +90,10 @@ import { webpackInterviewQuestions } from './webpack-interview-questions';
 import { viteInterviewQuestions } from './vite-interview-questions';
 import { svelte5BestPractices } from './svelte-5-best-practices';
 import { nodejsTypescriptMongodbRestApiTutorial } from './nodejs-typescript-mongodb-rest-api-tutorial';
+import { javascriptInterviewQuestionsFundamentals } from './javascript-interview-questions-fundamentals';
 
 const STATIC_TUTORIALS = [
+  javascriptInterviewQuestionsFundamentals,
   nodejsTypescriptMongodbRestApiTutorial,
   svelte5BestPractices,
   viteInterviewQuestions,
