@@ -1,5 +1,6 @@
 # Omit intentionally public / non-secret values (canonical site URL, public
-# contact address, GA4 measurement ID, and booking URL) from Netlify's
-# build-output secrets scanner while keeping scanning active for real secrets.
+# contact/sender emails, GA4 measurement ID, Google Business URL, booking URL,
+# and Cloudinary cloud name) from Netlify's build-output secrets scanner while
+# keeping scanning active for all private credentials, passwords, and API keys.
 [build.environment]
-  SECRETS_SCAN_OMIT_KEYS = "NEXTAUTH_URL,HIRE_INQUIRY_TO,NEXT_PUBLIC_GA_MEASUREMENT_ID,NEXT_PUBLIC_BOOKING_URL"
+  SECRETS_SCAN_OMIT_KEYS = "NEXTAUTH_URL,HIRE_INQUIRY_TO,CONTACT_FORM_TO,ADMIN_EMAIL,EMAIL_USER,EMAIL_FROM,EMAIL_SERVER_USER,CLOUDINARY_CLOUD_NAME,NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,NEXT_PUBLIC_GA_MEASUREMENT_ID,NEXT_PUBLIC_GOOGLE_PROFILE_URL,NEXT_PUBLIC_BOOKING_URL"
