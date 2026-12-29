@@ -140,18 +140,19 @@ export const javascriptInterviewQuestionsFundamentals = {
       </p>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs bg-white/80 dark:bg-slate-900/70 p-4 rounded-xl border border-amber-200 dark:border-amber-800/50">
         <div>
-          <span class="font-bold text-slate-900 dark:text-white block mb-1">3-Part JavaScript Bank Series:</span>
+          <span class="font-bold text-slate-900 dark:text-white block mb-1">Part of the JavaScript Interview Bank:</span>
           <ul class="space-y-1 text-slate-600 dark:text-slate-300 list-none pl-0 m-0">
+            <li>• <strong>Series Hub:</strong> <a href="/blogs/javascript-interview-questions" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">100 JavaScript Interview Questions &amp; Top 20</a></li>
             <li>• <strong>Part 1 (This Page):</strong> Fundamentals (<code>JS-001</code>–<code>JS-030</code>)</li>
-            <li>• <strong>Part 2 (Next):</strong> <a href="/blogs/javascript-interview-questions-intermediate" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">35 Intermediate JS Interview Questions (JS-031–JS-065)</a></li>
-            <li>• <strong>Part 3 (Planned):</strong> Advanced &amp; Debugging (<code>JS-066</code>–<code>JS-100</code>)</li>
+            <li>• <strong>Next (Part 2):</strong> <a href="/blogs/javascript-interview-questions-intermediate" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">35 Intermediate JS Interview Questions (JS-031–JS-065)</a></li>
+            <li>• <strong>Part 3:</strong> <a href="/blogs/javascript-interview-questions-advanced" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">35 Advanced &amp; Debugging Questions (JS-066–JS-100)</a></li>
           </ul>
         </div>
         <div>
           <span class="font-bold text-slate-900 dark:text-white block mb-1">Interactive Practice:</span>
           <ul class="space-y-1 text-slate-600 dark:text-slate-300 list-none pl-0 m-0">
             <li>• <a href="/interview/javascript" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">Live Interactive JavaScript Interview Hub (/interview/javascript)</a></li>
-            <li>• <strong>Series Hub:</strong> Planned after Part 3 ships</li>
+            <li>• <a href="/blogs/javascript-interview-questions#top-20-most-asked" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">Top 20 Most Asked Quick Revision</a></li>
             <li>• <strong>Top 10 Most Asked in Part 1:</strong> Badged inline below</li>
           </ul>
         </div>
@@ -1864,7 +1865,7 @@ try {
             <a href="/mentors/javascript-mentors-in-usa" class="underline text-amber-200 hover:text-white">JavaScript Mentors in USA</a>
           </div>
           <p class="text-slate-400 m-0 pt-1">
-            Upcoming Part 3 (<code>JS-066</code>–<code>JS-100</code> on Proxy, WeakMap, Memory Leaks &amp; Debugging) and the 100-question pillar hub will be linked here once published.
+            Part of the <a href="/blogs/javascript-interview-questions" class="underline text-amber-200 hover:text-white">JavaScript Interview Bank Hub</a> • Skip ahead to <a href="/blogs/javascript-interview-questions-advanced" class="underline text-amber-200 hover:text-white">Part 3: Advanced &amp; Debugging (JS-066–JS-100)</a>.
           </p>
         </div>
       </div>

@@ -790,7 +790,7 @@ Verified in `app/lib/tutorials/index.js` and `app/interview/javascript`:
     - **What the interviewer is checking:** Identifying interleaved DOM style writes followed by forced synchronous layout reads (`offsetHeight`, `getBoundingClientRect`), plus INP responsiveness impact.
     - **A common wrong answer:** Blaming network latency for main-thread jank during animations/typing, or forcing layout inside every loop iteration.
     - **Coding example:** yes
-    - **Compatibility:** `scheduler.yield()` is non-universal (Chrome 129+, Edge 129+, Firefox 142+, not supported in Safari or Node.js); Long Tasks / INP diagnostics target **Chromium-based** performance tooling; use feature detection with `setTimeout` fallback (verified 2026-12-28 via MDN / CanIUse).
+    - **Compatibility:** `scheduler.yield()` is **Chromium-only / non-universal** (`Chrome/Edge 129+`, Firefox 142+ recent, absent in Safari and Node.js); Long Tasks API (`PerformanceObserver` `'longtask'`) & INP tooling target **Chromium-based** browsers — always guard `'yield' in (globalThis.scheduler || {})` and fall back to `setTimeout` / `MessageChannel` (verified 2026-12-28 via MDN / CanIUse).
 
 85. **`JS-085`**
     - **Question:** Why do consistent object shapes (initializing all properties in constructors/factories in the same order rather than adding/deleting fields dynamically) improve JS engine optimization?

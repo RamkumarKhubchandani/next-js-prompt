@@ -7,13 +7,16 @@ import { pathToFileURL } from 'node:url';
 const ROOT = process.cwd();
 const TUTORIALS_DIR = path.join(ROOT, 'app', 'lib', 'tutorials');
 
+const HTML_ENTITIES = {
+  '&lt;': '<',
+  '&gt;': '>',
+  '&amp;': '&',
+  '&quot;': '"',
+  '&#39;': "'",
+};
+
 function decodeHtmlEntities(text) {
-  return text
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
+  return text.replace(/&(lt|gt|amp|quot|#39);/g, (m) => HTML_ENTITIES[m] ?? m);
 }
 
 function getAttr(attrString, name) {
@@ -49,7 +52,7 @@ async function resolveTargetFiles(cliArgs) {
   }
   const entries = fs.readdirSync(TUTORIALS_DIR);
   return entries
-    .filter((name) => /^javascript-interview-questions-.*\.js$/.test(name))
+    .filter((name) => /^javascript-interview-questions(?:-[^.]+)?\.js$/.test(name))
     .sort()
     .map((name) => path.join(TUTORIALS_DIR, name));
 }

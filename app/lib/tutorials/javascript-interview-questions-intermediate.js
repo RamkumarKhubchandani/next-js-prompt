@@ -144,11 +144,12 @@ export const javascriptInterviewQuestionsIntermediate = {
       </p>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs bg-white/80 dark:bg-slate-900/70 p-4 rounded-xl border border-indigo-200 dark:border-indigo-800/50">
         <div>
-          <span class="font-bold text-slate-900 dark:text-white block mb-1">Series Navigation:</span>
+          <span class="font-bold text-slate-900 dark:text-white block mb-1">Part of the JavaScript Interview Bank:</span>
           <ul class="space-y-1 text-slate-600 dark:text-slate-300 list-none pl-0 m-0">
-            <li>• <strong>Previous:</strong> <a href="/blogs/javascript-interview-questions-fundamentals" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">Part 1 — 30 JavaScript Fundamentals (JS-001–JS-030)</a></li>
+            <li>• <strong>Series Hub:</strong> <a href="/blogs/javascript-interview-questions" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">100 JavaScript Interview Questions &amp; Top 20</a></li>
+            <li>• <strong>Previous (Part 1):</strong> <a href="/blogs/javascript-interview-questions-fundamentals" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">30 JavaScript Fundamentals (JS-001–JS-030)</a></li>
             <li>• <strong>Part 2 (This Page):</strong> Intermediate JavaScript (<code>JS-031</code>–<code>JS-065</code>)</li>
-            <li>• <strong>Part 3 (Planned):</strong> Advanced &amp; Debugging (<code>JS-066</code>–<code>JS-100</code>)</li>
+            <li>• <strong>Next (Part 3):</strong> <a href="/blogs/javascript-interview-questions-advanced" class="text-blue-700 dark:text-blue-400 font-semibold hover:underline">35 Advanced &amp; Debugging Questions (JS-066–JS-100)</a></li>
           </ul>
         </div>
         <div>
@@ -2181,8 +2182,8 @@ try {
           <a href="/blogs/javascript-interview-questions-fundamentals" class="block p-3.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 font-semibold text-indigo-200 transition">
             ← Previous: Part 1 (JS-001–JS-030)
           </a>
-          <a href="/interview/javascript" class="block p-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 font-semibold text-amber-300 transition">
-            Practice Interactive JS Interview Hub →
+          <a href="/blogs/javascript-interview-questions-advanced" class="block p-3.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 font-semibold text-rose-200 transition">
+            Next: Part 3 (JS-066–JS-100) →
           </a>
           <a href="/training/full-stack-mern-training" class="block p-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 font-semibold text-cyan-300 transition">
             Full Stack MERN Training (1:1 &amp; Group) →
@@ -2196,7 +2197,7 @@ try {
             <a href="/mentors/javascript-mentors-in-usa" class="underline text-indigo-200 hover:text-white">JavaScript Mentors in USA</a>
           </div>
           <p class="text-slate-400 m-0 pt-1">
-            Coming in Part 3 (<code>JS-066</code>–<code>JS-100</code>): <code>Proxy</code>/<code>Reflect</code>, <code>WeakMap</code>/<code>WeakRef</code>, memory leak diagnostics, debounce/throttle/curry/memoize implementations, security basics, and senior debugging scenarios.
+            Part of the <a href="/blogs/javascript-interview-questions" class="underline text-indigo-200 hover:text-white">JavaScript Interview Bank Hub</a> • <a href="/interview/javascript" class="underline text-amber-200 hover:text-white">Interactive JS Interview Hub</a>.
           </p>
         </div>
       </div>

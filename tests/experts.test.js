@@ -1652,8 +1652,10 @@ describe('22. Blog Sitemap Route (/blog-sitemap.xml)', () => {
       'vite-interview-questions',
       'svelte-5-best-practices',
       'nodejs-typescript-mongodb-rest-api-tutorial',
+      'javascript-interview-questions',
       'javascript-interview-questions-fundamentals',
       'javascript-interview-questions-intermediate',
+      'javascript-interview-questions-advanced',
     ]) {
       assert.ok(
         xml.includes(`<loc>https://www.outlinedev.com/blogs/${slug}</loc>`),
@@ -1662,22 +1664,31 @@ describe('22. Blog Sitemap Route (/blog-sitemap.xml)', () => {
     }
   });
 
-  test('javascript-interview-questions Part 1 & Part 2 satisfy structure, schema, and indexable mentor links', async () => {
+  test('javascript-interview-questions Hub and Parts 1-3 satisfy structure, schema, 20 Most-Asked total, and indexable links', async () => {
+    const { javascriptInterviewQuestions: hub } = await import(
+      '../app/lib/tutorials/javascript-interview-questions.js'
+    );
     const { javascriptInterviewQuestionsFundamentals: part1 } = await import(
       '../app/lib/tutorials/javascript-interview-questions-fundamentals.js'
     );
     const { javascriptInterviewQuestionsIntermediate: part2 } = await import(
       '../app/lib/tutorials/javascript-interview-questions-intermediate.js'
     );
+    const { javascriptInterviewQuestionsAdvanced: part3 } = await import(
+      '../app/lib/tutorials/javascript-interview-questions-advanced.js'
+    );
     const { parseSeoSlug } = await import('../app/lib/seo-data.js');
     const { getSkillContent, getLocationContent } = await import('../app/lib/seo-content.js');
 
-    const specs = [
+    const partSpecs = [
       { post: part1, start: 1, end: 30, mostAsked: 10 },
       { post: part2, start: 31, end: 65, mostAsked: 6 },
+      { post: part3, start: 66, end: 100, mostAsked: 4 },
     ];
 
-    for (const { post, start, end, mostAsked } of specs) {
+    let totalMostAsked = 0;
+
+    for (const post of [hub, part1, part2, part3]) {
       assert.ok(post.title.length <= 60, `Title too long for ${post.slug}: ${post.title.length}`);
       assert.ok(post.description.length <= 155, `Description too long for ${post.slug}: ${post.description.length}`);
       assert.ok(post.content.includes('Last updated: '), `Missing Last updated label in ${post.slug}`);
@@ -1688,17 +1699,7 @@ describe('22. Blog Sitemap Route (/blog-sitemap.xml)', () => {
       assert.ok(!schemaJson.includes('FAQPage'));
       assert.ok(!schemaJson.includes('AggregateRating'));
       assert.ok(!schemaJson.includes('telephone'));
-
       assert.strictEqual((post.content.match(/<h1\b/gi) || []).length, 1);
-      assert.strictEqual((post.content.match(/>Most asked</gi) || []).length, mostAsked);
-      for (let i = start; i <= end; i += 1) {
-        const id = `q-js-${String(i).padStart(3, '0')}`;
-        assert.ok(post.content.includes(`id="${id}"`), `Missing anchor ${id}`);
-      }
-
-      // Do not link uncreated Part 3 or hub yet
-      assert.ok(!post.content.includes('href="/blogs/javascript-interview-questions"'));
-      assert.ok(!post.content.includes('href="/blogs/javascript-interview-questions-advanced"'));
 
       const mentorLinks = [...post.content.matchAll(/href="\/mentors\/([^"]+)"/g)].map((m) => m[1]);
       assert.ok(mentorLinks.length >= 2 && mentorLinks.length <= 3, `Expected 2-3 mentor links in ${post.slug}`);
@@ -1710,8 +1711,42 @@ describe('22. Blog Sitemap Route (/blog-sitemap.xml)', () => {
       }
     }
 
+    for (const { post, start, end, mostAsked } of partSpecs) {
+      const count = (post.content.match(/>Most asked</gi) || []).length;
+      assert.strictEqual(count, mostAsked, `Unexpected Most asked count in ${post.slug}`);
+      totalMostAsked += count;
+
+      for (let i = start; i <= end; i += 1) {
+        const id = `q-js-${String(i).padStart(3, '0')}`;
+        assert.ok(post.content.includes(`id="${id}"`), `Missing anchor ${id}`);
+      }
+      assert.ok(post.content.includes('href="/blogs/javascript-interview-questions"'), `Missing Hub link in ${post.slug}`);
+    }
+
+    assert.strictEqual(totalMostAsked, 20, 'Expected exactly 20 Most asked questions across Parts 1-3');
+
+    // Verify full chain & hub resolution
     assert.ok(part1.content.includes('href="/blogs/javascript-interview-questions-intermediate"'));
     assert.ok(part2.content.includes('href="/blogs/javascript-interview-questions-fundamentals"'));
+    assert.ok(part2.content.includes('href="/blogs/javascript-interview-questions-advanced"'));
+    assert.ok(part3.content.includes('href="/blogs/javascript-interview-questions-intermediate"'));
+
+    const partBySlug = new Map([
+      [part1.slug, part1],
+      [part2.slug, part2],
+      [part3.slug, part3],
+    ]);
+    for (const specSlug of partBySlug.keys()) {
+      assert.ok(hub.content.includes(`href="/blogs/${specSlug}`), `Hub missing link to ${specSlug}`);
+    }
+
+    const top20Links = [...hub.content.matchAll(/href="\/blogs\/(javascript-interview-questions-[^"#]+)#(q-js-\d{3})"/g)];
+    assert.strictEqual(top20Links.length, 20, 'Hub Top-20 section should link to 20 exact anchors');
+    for (const [, targetSlug, anchorId] of top20Links) {
+      const targetPost = partBySlug.get(targetSlug);
+      assert.ok(targetPost, `Unknown target part in hub link: ${targetSlug}`);
+      assert.ok(targetPost.content.includes(`id="${anchorId}"`), `Hub anchor #${anchorId} missing in ${targetSlug}`);
+    }
   });
 });
 
@@ -1939,13 +1974,15 @@ describe('23. /training Pages, Metadata, JSON-LD, Reviews & Sitemap Coverage', (
       );
     }
 
-    // Confirm existing core URLs, mentor subsets, and static blog posts remain intact (strict superset >= 6914)
-    assert.ok(entries.length >= 6914, `Expected >= 6914 URLs in sitemap, got ${entries.length}`);
+    // Confirm existing core URLs, mentor subsets, and static blog posts remain intact (strict superset >= 6916)
+    assert.ok(entries.length >= 6916, `Expected >= 6916 URLs in sitemap, got ${entries.length}`);
     assert.ok(urlSet.has('https://www.outlinedev.com/'));
     assert.ok(urlSet.has('https://www.outlinedev.com/full-stack-live-course'));
     assert.ok(urlSet.has('https://www.outlinedev.com/mentors/react-mentors-in-london'));
+    assert.ok(urlSet.has('https://www.outlinedev.com/blogs/javascript-interview-questions'));
     assert.ok(urlSet.has('https://www.outlinedev.com/blogs/javascript-interview-questions-fundamentals'));
     assert.ok(urlSet.has('https://www.outlinedev.com/blogs/javascript-interview-questions-intermediate'));
+    assert.ok(urlSet.has('https://www.outlinedev.com/blogs/javascript-interview-questions-advanced'));
   });
 });
 
