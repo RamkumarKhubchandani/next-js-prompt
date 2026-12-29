@@ -1,0 +1,5 @@
+# Omit intentionally public / non-secret values (canonical site URL, public
+# contact address, GA4 measurement ID, and booking URL) from Netlify's
+# build-output secrets scanner while keeping scanning active for real secrets.
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "NEXTAUTH_URL,HIRE_INQUIRY_TO,NEXT_PUBLIC_GA_MEASUREMENT_ID,NEXT_PUBLIC_BOOKING_URL"
