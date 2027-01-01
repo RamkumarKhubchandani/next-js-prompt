@@ -8,12 +8,12 @@
 
 ## Verified Current Stable Versions (Checked `2027-01-01`)
 
-| Package / Platform | Verified Stable Version | Lifecycle / Notes as of `2027-01-01` |
+| Package / Platform | Verified Stable Version | Lifecycle / Official Verification (`2027-01-01`) |
 | :--- | :--- | :--- |
-| **`react` & `react-dom`** | **`19.3.1`** (`19.3` released `2026-09-09`, `19.3.1` `2026-10-14`) | Latest stable on npm (`react.dev`). Repo `package.json` pins `^19.2.3`. React `19.2` (`2025-10-01`) introduced `<Activity />` and `useEffectEvent`; React Compiler `1.0` (`2025-10-07`) is stable. |
-| **Next.js (when referenced)** | **Active LTS `16` (`16.5.x`)** | Next.js `15` (`15.1.9` in repo) is in Maintenance LTS through `2027-01-31`. App Router / Server Actions / `'use cache'` features are explicitly marked `[FRAMEWORK-SPECIFIC]`. |
-| **Node.js (Test Runner)** | **Active LTS `26` (`Lithium`)** / Maint. LTS `24` & `22` | Used for running `react-dom/server` and `@testing-library/react` + `jsdom` verification in CI/local checks. |
-| **Recent Features (`< 1 year old` as of `2027-01-01`)** | **React `19.3` (`2026-09-09`)** | Explicitly labeled `[NEW <1yr]`: stable `<ViewTransition>`, `addTransitionType`, Fragment `ref`s, `react-dom` `browser()` API, Trusted Types integration, and direct Context rendering in RSC. |
+| **`react` & `react-dom`** | **`19.3.1`** (`19.3` `2026-09-09`, `19.3.1` `2026-10-14`) | Latest stable on npm; verified `2027-01-01` via `https://www.npmjs.com/package/react`, `https://www.npmjs.com/package/react-dom`, and `https://react.dev/blog/2026/09/09/react-19-3`. Repo `package.json` pins `^19.2.3`. React `19.2` (`2025-10-01`, `https://react.dev/blog/2025/10/01/react-19-2`) shipped `<Activity />`, `useEffectEvent`, `cacheSignal`, and Performance Tracks; React Compiler `1.0` (`2025-10-07`, `https://react.dev/blog/2025/10/07/react-compiler-1`) is stable; React `19.0` (`2024-12-05`, `https://react.dev/blog/2024/12/05/react-19`) shipped Actions, `useActionState`, `useFormStatus`, `useOptimistic`, `use()`, `ref` as prop, and `<Context>` provider syntax. |
+| **Next.js (when referenced)** | **`16.5.3`** latest stable (Next.js `16` LTS through late 2028) | Verified `2027-01-01` via `https://www.npmjs.com/package/next` and `https://nextjs.org/blog`. Repo `package.json` uses Next.js `15.1.9` (`15` Maintenance LTS). App Router / Server Actions / framework features are labeled `[FRAMEWORK-SPECIFIC]`. |
+| **Node.js (Test Runner)** | **Active LTS `26` (`26.15.1`)** / Maint. LTS `24` (`24.24.0`) & `22` | Verified `2027-01-01` via `https://nodejs.org/en/about/previous-releases`. Local repo runs `Node v22.13.1`. |
+| **Recent Features (`< 1 year old` as of `2027-01-01`)** | **React `19.3` (`2026-09-09`)** | Explicitly labeled `[NEW <1yr]`: Fragment `ref`s, Trusted Types support in React DOM, and direct `<Context>` rendering in RSC without wrapper Providers (verified `2027-01-01` via `https://react.dev/blog/2026/09/09/react-19-3`). |
 
 ---
 
@@ -58,9 +58,9 @@ Verified in `app/lib/tutorials/index.js`, `app/interview/react`, `app/lib/traini
 - **Deterministic Assertions:** Each runnable block compiles JSX cleanly via a lightweight Node loader (or `React.createElement` / ESM transform with zero app dependency bloat), dispatches deterministic user interactions or transition/state updates (`act`, `fireEvent` / `userEvent`), and prints exact lines matching `// Expected output:`.
 - **Marked `no-run` (with explicit reasons):**
   - Browser DOM layout / paint timing: **`useLayoutEffect` pixel measurement** (`getBoundingClientRect` returns zeroes in `jsdom` — `RE-022`).
-  - Browser View Transitions & CSS timelines: **`<ViewTransition>` / `addTransitionType`** (`document.startViewTransition` & compositor animations require real Chromium/browser layout — `RE-048`).
+  - Browser layout / paint timing: **`useLayoutEffect` pixel measurement** (`getBoundingClientRect` returns zeroes in `jsdom` — `RE-022`), **`React Router` route loader/action framework setup** (`RE-040`).
   - Profiler / DevTools flamegraphs & timing benchmarks: **DevTools Profiler** flamegraph inspection & wasted-render FPS traces (`RE-071`).
-  - Full-stack framework runtime & streaming network servers: **Next.js App Router / RSC wire protocol / Server Action HTTP middleware** (`RE-066`, `RE-069`, `RE-070`, `RE-090`) and **browser hydration mismatch extension/clock diffs** (`RE-067`, `RE-084`).
+  - Full-stack framework runtime & streaming network servers: **Next.js App Router / RSC wire protocol / Server Action HTTP middleware** (`RE-066`, `RE-069`, `RE-070`, `RE-090`) and **browser HTML/extension hydration mismatch** (`RE-067`, `RE-084`).
   - Multi-package bundler symlink duplication: **Duplicate React module resolution check** (`RE-078`, `RE-085`, depends on workspace bundler state).
 
 ---
@@ -74,7 +74,7 @@ Verified in `app/lib/tutorials/index.js`, `app/interview/react`, `app/lib/traini
 - **Part 2 — Intermediate:** 30 (`RE-031` – `RE-060`)
 - **Part 3 — Advanced & Real-World:** 30 (`RE-061` – `RE-090`)
 - **Top 20 Most Asked (`[MOST ASKED]`):** 20 (`RE-001`, `RE-004`, `RE-009`, `RE-010`, `RE-014`, `RE-019`, `RE-021`, `RE-022`, `RE-027`, `RE-031`, `RE-033`, `RE-041`, `RE-051`, `RE-052`, `RE-061`, `RE-064`, `RE-067`, `RE-068`, `RE-079`, `RE-081`)
-- **Coding Example Required (`yes`):** 67 / 90 (`74.4%`, above the `60%` floor)
+- **Coding Example Required (`yes`):** 70 / 90 (`77.8%`, above the `60%` floor)
 
 ---
 
@@ -129,7 +129,7 @@ Verified in `app/lib/tutorials/index.js`, `app/interview/react`, `app/lib/traini
    - **What the interviewer is checking:** Knowing shorthand `<>...</>` cannot accept `key` attributes inside `.map()` loops, and React 19.3 added stable Fragment `ref` support to observe/measure sibling DOM nodes without wrapper `<div>`s.
    - **A common wrong answer:** Wrapping table `<tr>`/`<td>` cells in a `<div>` (breaking HTML validity) because short `<>` syntax didn't accept `key`.
    - **Coding example:** yes
-   - **Compatibility:** Fragment `ref`s stabilized in React `19.3` (`2026-09-09`, `[NEW <1yr]`).
+   - **Compatibility:** Fragment `ref`s stabilized in React `19.3` (`[NEW <1yr]`, verified `2027-01-01` via `https://react.dev/blog/2026/09/09/react-19-3`).
 
 7. **`RE-007`**
    - **Question:** Compare controlled and uncontrolled form inputs (`value` + `onChange` vs `defaultValue` + `ref` / `FormData`), and why switching from `undefined` to a string triggers React's warning.
@@ -196,6 +196,7 @@ Verified in `app/lib/tutorials/index.js`, `app/interview/react`, `app/lib/traini
     - **What the interviewer is checking:** Knowing `useRef` provides a persistent mutable box (`{ current }`) outside React's render-triggering cycle, avoiding render-phase side effects/tearing, and React 19 callback refs can return a cleanup function instead of receiving `null`.
     - **A common wrong answer:** Reading/mutating `renderCountRef.current++` unconditionally inside the render body or thinking `ref` resets on every re-render.
     - **Coding example:** yes
+    - **Compatibility:** Callback ref cleanup functions added in React `19.0` (verified `2027-01-01` via `https://react.dev/blog/2024/12/05/react-19`).
 
 15. **`RE-015`**
     - **Question:** Why should you generate DOM IDs for `<label htmlFor>` and `aria-describedby` with `useId()` rather than `Math.random()` or an incrementing module counter?
@@ -222,12 +223,13 @@ Verified in `app/lib/tutorials/index.js`, `app/interview/react`, `app/lib/traini
     - **Coding example:** no
 
 18. **`RE-018`**
-    - **Question:** What happens when you pass a new inline object/function literal inside `useState` vs `props` on every render—when does it matter and when is it premature optimization?
+    - **Question:** Compare React 18 vs React 19: what actually changed in day-to-day application development (`ref` as prop, Actions/`useActionState`, `use()`, `useOptimistic`, `<Context value>`, metadata hoisting, `forwardRef` deprecation)?
     - **Difficulty:** easy
-    - **Topic Tag:** performance
-    - **What the interviewer is checking:** Knowing lightweight JS allocations in un-memoized subtrees are cheap, whereas unstable references matter specifically as `React.memo` props or `useEffect` dependencies.
-    - **A common wrong answer:** Wrapping every 2-line click handler in `useCallback` blindly in components whose children aren't memoized and don't use effects.
-    - **Coding example:** no
+    - **Topic Tag:** react-19
+    - **What the interviewer is checking:** Separating practical React 19 ergonomics (`ref` prop without `forwardRef`, `<form action>` + `useActionState`, `use(promise)` / `use(Context)`, `<Context value=...>`, document `<title>`/`<meta>` hoisting) from server-only RSC directives.
+    - **A common wrong answer:** Claiming React 19 requires using Next.js Server Components everywhere or deprecated `useState`/`useEffect`.
+    - **Coding example:** yes
+    - **Compatibility:** React `19.0` features (`2024-12-05`, verified `2027-01-01` via `https://react.dev/blog/2024/12/05/react-19`), plus `19.2`/`19.3` additions (`useEffectEvent`, `<Activity>`, Fragment `ref`s) via `https://react.dev/blog/2026/09/09/react-19-3`.
 
 ### Effects, Lifecycle & Basics (`RE-019` – `RE-025`)
 
@@ -350,7 +352,7 @@ Verified in `app/lib/tutorials/index.js`, `app/interview/react`, `app/lib/traini
     - **What the interviewer is checking:** Knowing `useEffectEvent` reads latest props/state (`theme`, `user`) inside an Effect without re-triggering connection/subscription setup, and **must not** be passed to child components or placed in dependency arrays.
     - **A common wrong answer:** Using `useEffectEvent` as a drop-in replacement for `useCallback` on `<button onClick>` handlers.
     - **Coding example:** yes
-    - **Compatibility:** Stabilized in React `19.2` (`2025-10-01`).
+    - **Compatibility:** Stabilized in React `19.2` (`2025-10-01`, verified `2027-01-01` via `https://react.dev/blog/2025/10/01/react-19-2`).
 
 33. **`RE-033`** `[MOST ASKED]`
     - **Question:** Contrast `useMemo` and `useCallback`—when do they genuinely improve performance vs add memory/comparison overhead?
@@ -391,7 +393,7 @@ Verified in `app/lib/tutorials/index.js`, `app/interview/react`, `app/lib/traini
     - **What the interviewer is checking:** Understanding `mode="hidden"` preserves React state and DOM nodes (hiding via `display: none`) while **cleaning up active Effects** (pausing timers/subscriptions) and deprioritizing background renders—combining state retention with clean effect suspension.
     - **A common wrong answer:** Thinking `display: none` cleans up `useEffect` subscriptions inside hidden tabs automatically, or `<Activity>` destroys component state like `{show && <Panel />}`.
     - **Coding example:** yes
-    - **Compatibility:** Stabilized in React `19.2` (`2025-10-01`).
+    - **Compatibility:** Stabilized in React `19.2` (`2025-10-01`, verified `2027-01-01` via `https://react.dev/blog/2025/10/01/react-19-2`).
 
 38. **`RE-038`**
     - **Question:** Why was `useSyncExternalStore` introduced for concurrent React—what is "tearing," and why shouldn't it be used for routine async API state?
@@ -402,28 +404,30 @@ Verified in `app/lib/tutorials/index.js`, `app/interview/react`, `app/lib/traini
     - **Coding example:** yes
 
 39. **`RE-039`**
-    - **Question:** What simplifies in React 19 when rendering Context (`<ThemeContext value={...}>` vs `<ThemeContext.Provider>`), and how does `createPortal` event bubbling work?
+    - **Question:** What simplified in React 19 when rendering Context (`<ThemeContext value={...}>` vs `<ThemeContext.Provider>`), and what changed for `<Context>` inside React Server Components in React `19.3`?
     - **Difficulty:** easy
     - **Topic Tag:** context-portals
-    - **What the interviewer is checking:** Knowing React 19 allows `<MyContext value={...}>` directly, and portals render into an external DOM target (`document.body`) while **bubbling React synthetic events through the React Fiber ancestor tree** (not just the DOM parent).
-    - **A common wrong answer:** Expecting clicking inside a `createPortal` modal NOT to trigger an `onClick` handler on its React parent `<div onClick={...}>`.
+    - **What the interviewer is checking:** Knowing React `19.0+` lets `<MyContext value={...}>` render directly without `.Provider`, and React `19.3` allows rendering a Client `<Context>` directly inside a Server Component without authoring an extra client Provider wrapper.
+    - **A common wrong answer:** Thinking `<Context>` can pass non-serializable callback props directly across an RSC-to-Client boundary or still writing `<MyContext.Provider>` exclusively.
     - **Coding example:** yes
+    - **Compatibility:** `<Context value>` in React `19.0` (verified `2027-01-01` via `https://react.dev/blog/2024/12/05/react-19`); direct `<Context>` in RSC in React `19.3` (`[NEW <1yr]`, verified `2027-01-01` via `https://react.dev/blog/2026/09/09/react-19-3`).
 
 40. **`RE-040`**
-    - **Question:** Compare `componentDidUpdate` mental models vs React hooks (`useEffect` synchronization): why does "thinking in synchronization" prevent missing cleanup bugs?
+    - **Question:** `[FRAMEWORK-SPECIFIC]` Compare React Router data `loader`/`action` routes against fetching inside `useEffect`—how do route loaders prevent request waterfalls and simplify stale-state/revalidation bugs?
     - **Difficulty:** medium
-    - **Topic Tag:** hooks-patterns
-    - **What the interviewer is checking:** Framing each effect as "how to start and stop synchronization with an external system given current props/state" rather than mount/update/unmount lifecycle events.
-    - **A common wrong answer:** Splitting mount logic and prop-change logic with an `isMounted` ref hack instead of pairing setup + cleanup symmetrically.
-    - **Coding example:** no
+    - **Topic Tag:** architecture
+    - **What the interviewer is checking:** Knowing router loaders start fetching in parallel *at navigation transition time* before nested child components mount (eliminating fetch-on-render waterfalls), handle pending/error boundaries cleanly, and trigger automatic revalidation after route `action` mutations.
+    - **A common wrong answer:** Assuming fetching in `useEffect` inside nested route components runs in parallel with parent route mounts before data returns.
+    - **Coding example:** no (`no-run`: `[FRAMEWORK-SPECIFIC]` React Router data router loader/action setup)
 
 41. **`RE-041`** `[MOST ASKED]`
-    - **Question:** Explain `useTransition` and `startTransition`: how does marking a filter update as a Transition keep text input typing responsive, and what constraints apply to `isPending`?
-    - **Difficulty:** medium
+    - **Question:** Deep dive into `useTransition` and async `startTransition` Actions: how do concurrent renders interrupt, avoid tearing, rollback or track `isPending` on async errors, and why must controlled `<input>` values stay outside transitions?
+    - **Difficulty:** hard
     - **Topic Tag:** concurrent-react
-    - **What the interviewer is checking:** Separating urgent controlled input state from interruptible Transition UI state (`startTransition(() => setFilter(...))`), knowing async `startTransition` actions (React 19) keep `isPending: true` until awaited async work settles, and never wrapping the *controlled input's own `value`* update in a Transition.
-    - **A common wrong answer:** Wrapping `setQuery(e.target.value)` itself inside `startTransition`, making typed characters lag behind keystrokes.
+    - **What the interviewer is checking:** Explaining priority interruption (high-priority typing rebases urgent input state over discarded `workInProgress` transition trees), React 19 async `startTransition(async () => ...)` keeping `isPending: true` across awaited actions, error boundary surfacing on thrown async errors, and why wrapping controlled input state in `startTransition` causes lag/dropped characters.
+    - **A common wrong answer:** Wrapping `setQuery(e.target.value)` itself inside `startTransition`, or assuming `startTransition` spawns background worker threads or catches async errors automatically without an Error Boundary.
     - **Coding example:** yes
+    - **Compatibility:** Async `startTransition` Actions added in React `19.0` (verified `2027-01-01` via `https://react.dev/blog/2024/12/05/react-19`).
 
 42. **`RE-042`**
     - **Question:** Compare `useDeferredValue(query)` against traditional `debounce(fn, 300)`—when do you combine them vs prefer `useDeferredValue`?
@@ -434,11 +438,11 @@ Verified in `app/lib/tutorials/index.js`, `app/interview/react`, `app/lib/traini
     - **Coding example:** yes
 
 43. **`RE-043`**
-    - **Question:** How does `<Suspense>` handle async UI boundaries, and how can careless `<Suspense>` + component fetching cause accidental sequential waterfalls?
-    - **Difficulty:** medium
+    - **Question:** Deep dive into `<Suspense>` waterfalls, pre-warming, and boundary granularity: why does lazy child fetching create sequential network waterfalls, and how do "render-as-you-fetch" / sibling pre-warming fix it?
+    - **Difficulty:** hard
     - **Topic Tag:** suspense-async
-    - **What the interviewer is checking:** Distinguishing "fetch-on-render" waterfalls (parent suspends, mounts child later which only then starts fetching) from "render-as-you-fetch" / hoisting parallel promises above boundaries.
-    - **A common wrong answer:** Putting every nested child's fetch call inside its own component assuming React automatically pre-executes children inside suspended branches.
+    - **What the interviewer is checking:** Tracing sequential waterfalls when suspended branches delay rendering child fetches, preloading data promises at event/route entry ("render-as-you-fetch") with `use()` + `<Suspense>`, pairing Error Boundaries for rejected promises, and knowing React 19 pre-warms suspended sibling elements vs blocking earlier versions.
+    - **A common wrong answer:** Putting every nested child's fetch inside its own component assuming `<Suspense>` magically parallelizes unmounted child data calls.
     - **Coding example:** yes
 
 44. **`RE-044`**
@@ -474,40 +478,38 @@ Verified in `app/lib/tutorials/index.js`, `app/interview/react`, `app/lib/traini
     - **Coding example:** yes
 
 48. **`RE-048`**
-    - **Question:** What do `<ViewTransition>` and `addTransitionType` (React `19.3`) enable, and why must state changes be wrapped in Transitions (`startTransition`, `Suspense`, `useDeferredValue`) to animate?
+    - **Question:** How does `createPortal` render UI outside a parent's DOM hierarchy (escaping `overflow: hidden` / `z-index` stacking contexts), and what React behaviors still propagate across the portal boundary (synthetic events and Context)?
     - **Difficulty:** medium
-    - **Topic Tag:** react-19
-    - **What the interviewer is checking:** Knowing `<ViewTransition>` hooks into browser `document.startViewTransition()` automatically only for Transition-scheduled commits (not synchronous high-priority updates), and `addTransitionType` distinguishes forward/backward navigation animations.
-    - **A common wrong answer:** Expecting `<ViewTransition>` to animate ordinary synchronous `setState` clicks without `startTransition`.
-    - **Coding example:** no (`no-run`: browser `ViewTransition` / CSS compositor API)
-    - **Compatibility:** Stabilized in React `19.3` (`2026-09-09`, `[NEW <1yr]`), relies on browser View Transitions API (`Chrome 111+`, `Safari 18+`, `Firefox 144+`).
+    - **Topic Tag:** context-portals
+    - **What the interviewer is checking:** Knowing `createPortal(children, domNode)` mounts real DOM nodes into e.g. `document.body` while keeping **React Fiber parenthood** intact—so Context values still resolve from React ancestors and React `onClick` synthetic events bubble up the React tree (even though DOM `event.target` lives outside the parent DOM container).
+    - **A common wrong answer:** Assuming clicking inside a `document.body` portal modal never triggers `onClick` handlers on a React ancestor `<div>` above the portal call, or thinking portals lose access to `ThemeContext`.
+    - **Coding example:** yes
 
 49. **`RE-049`**
-    - **Question:** How does React `19.3`'s `browser()` API (`react-dom`) solve browser-only rendering (`localStorage`, `window.innerWidth`) cleanly compared to the classic `useEffect(() => setMounted(true), [])` two-pass hack?
+    - **Question:** Compare Higher-Order Components (HOCs), render props, and custom hooks—why did hooks replace most HOC/render-prop libraries, and when can HOCs or render props still appear cleanly?
     - **Difficulty:** medium
-    - **Topic Tag:** react-19
-    - **What the interviewer is checking:** Understanding `use(browser())` suspends cleanly during SSR (rendering `<Suspense fallback={...}>` HTML) and commits cleanly on client hydration without maintaining extra `isMounted` state hooks or triggering two post-hydration re-renders.
-    - **A common wrong answer:** Reading `window.innerWidth` directly in render inside SSR or thinking `useEffect` `setMounted(true)` executes during SSR.
-    - **Coding example:** no (`no-run`: SSR/client `browser()` boundary behavior)
-    - **Compatibility:** Added in `react-dom` `19.3` (`2026-09-09`, `[NEW <1yr]`).
+    - **Topic Tag:** patterns
+    - **What the interviewer is checking:** Understanding why HOCs suffered wrapper hell, prop-name collisions, and static-typing/ref-forwarding friction, whereas custom hooks compose flatly without wrapper Fibers—while render props still shine for JSX slot delegation (virtualizers/menus) and legacy HOCs remain in class compatibility layers.
+    - **A common wrong answer:** Saying custom hooks inject shared component JSX or completely replace render-prop UI slot inversion (`children={(row) => ...}`).
+    - **Coding example:** yes
 
 50. **`RE-050`**
-    - **Question:** How does React DOM defend against XSS by default, where do `dangerouslySetInnerHTML` and `javascript:` `href` risks remain, and how does React `19.3` Trusted Types help?
-    - **Difficulty:** medium
+    - **Question:** Deep dive into React DOM XSS & Trusted Types (`19.3`): why do `javascript:` URLs in `href`, unescaped HTML in `dangerouslySetInnerHTML`, and SVG/script injection bypass JSX escaping, and how do CSP + React Trusted Types enforce sink safety?
+    - **Difficulty:** hard
     - **Topic Tag:** security
-    - **What the interviewer is checking:** Knowing JSX auto-escapes text nodes, `href={userUrl}` allows `javascript:` URIs unless protocol-validated (`https:`/`http:`/`/`), and React `19.3` supports native `TrustedHTML`/`TrustedScript` objects directly in DOM sinks under CSP `require-trusted-types-for 'script'`.
-    - **A common wrong answer:** Claiming React prevents all XSS automatically even when rendering unsanitized `href={url}` or `dangerouslySetInnerHTML`.
+    - **What the interviewer is checking:** Explaining JSX text/attribute escaping doesn't validate URL schemes (`javascript:alert(1)` in `<a href>` executes on click; React emits warnings and plans blocks), SSR JSON script hydration escaping (`<` -> `\u003c`), and React `19.3` passing native `TrustedHTML`/`TrustedScript` policy objects into `dangerouslySetInnerHTML`/`<script>` under `require-trusted-types-for 'script'`.
+    - **A common wrong answer:** Claiming React neutralizes `href={userUrl}` and serialized `window.__INITIAL_DATA__` automatically against XSS.
     - **Coding example:** yes
-    - **Compatibility:** Native Trusted Types support added in React `19.3` (`2026-09-09`, `[NEW <1yr]`).
+    - **Compatibility:** Native Trusted Types support added in React `19.3` (`[NEW <1yr]`, verified `2027-01-01` via `https://react.dev/blog/2026/09/09/react-19-3`).
 
 ### State Management, Data Fetching & Routing (`RE-051` – `RE-060`)
 
 51. **`RE-051`** `[MOST ASKED]`
-    - **Question:** Why does React Context cause re-renders across every consumer when its `value` object updates, and how do splitting contexts (`StateContext` + `DispatchContext`) and memoizing `value` mitigate it?
-    - **Difficulty:** medium
+    - **Question:** Deep dive into Context fan-out: why does `useContext` bypass intermediate `React.memo` barriers, how do split `State`/`Dispatch` contexts + `children` composition minimize renders, and when do atomic external selectors beat Context?
+    - **Difficulty:** hard
     - **Topic Tag:** state-management
-    - **What the interviewer is checking:** Knowing every component calling `useContext(Ctx)` re-renders when `value` changes by `Object.is` (regardless of `React.memo` on intermediate ancestors!), fixed by separating stable `dispatch` from changing state and breaking high-frequency domains apart.
-    - **A common wrong answer:** Believing React Context only re-renders a consumer if the specific sub-property destructured by that consumer changed.
+    - **What the interviewer is checking:** Explaining Context updates notify consumers directly via Fiber dependency tracking regardless of `React.memo` ancestors (unlike props), why splitting volatile state from stable `dispatch` and memoizing `value` stops unrelated re-renders, and why high-frequency fine-grained slices (e.g., 500 table cells reading 1 key each) still need `useSyncExternalStore`/Zustand/Redux selectors.
+    - **A common wrong answer:** Believing Context only re-renders consumers whose specific destructured field changed, or assuming `React.memo` on `<Layout>` stops `useContext` consumers beneath it from rendering.
     - **Coding example:** yes
 
 52. **`RE-052`** `[MOST ASKED]`
@@ -619,7 +621,7 @@ Verified in `app/lib/tutorials/index.js`, `app/interview/react`, `app/lib/traini
     - **What the interviewer is checking:** Explaining build-time AST analysis caching granular reactive expressions (`memoCache`) without manual `useMemo`/`useCallback`/`React.memo`, and bailing out safely whenever Rules of React are violated (mutating props/globals, reading refs in render, dynamic `try/catch` or `eval` hazards, conditional hooks).
     - **A common wrong answer:** Believing React Compiler replaces `useState`/`useEffect` with Signals or fixes code that mutates prop objects in place.
     - **Coding example:** no
-    - **Compatibility:** React Compiler `v1.0` released `2025-10-07` (`react.dev`); ships with `eslint-plugin-react-hooks` v6 rules.
+    - **Compatibility:** React Compiler `v1.0` released `2025-10-07` (verified `2027-01-01` via `https://react.dev/blog/2025/10/07/react-compiler-1`); pairs with `eslint-plugin-react-hooks` lint rules.
 
 65. **`RE-065`**
     - **Question:** When React Compiler is enabled in a project, do you ever still write manual `useMemo` or `useCallback`—and why can premature removal break legacy library hooks?
@@ -835,17 +837,30 @@ Verified in `app/lib/tutorials/index.js`, `app/interview/react`, `app/lib/traini
 
 ---
 
+## Changes (`2027-01-01` Amendment)
+
+- Verified all React, React DOM, React Compiler, Next.js, and Node.js version claims against official sources (`https://react.dev/blog/2026/09/09/react-19-3`, `https://react.dev/blog/2025/10/01/react-19-2`, `https://react.dev/blog/2025/10/07/react-compiler-1`, `https://react.dev/blog/2024/12/05/react-19`, `https://www.npmjs.com/package/react`, `https://www.npmjs.com/package/react-dom`, `https://www.npmjs.com/package/next`, `https://nextjs.org/blog`, `https://nodejs.org/en/about/previous-releases`) and added explicit `"verified 2027-01-01 via <URL>"` notes.
+- Swapped questions per review while preserving IDs `RE-001`–`RE-090` and `20` `[MOST ASKED]`:
+  - `RE-018` -> React 18 vs 19 practical changes for application developers.
+  - `RE-039` -> narrowed to React 19/19.3 Context ergonomics (`<Context value>` + direct RSC Context) without duplicating Portals.
+  - `RE-040` -> `[FRAMEWORK-SPECIFIC]` React Router data `loader`/`action` vs `useEffect` fetching.
+  - `RE-048` -> Portals (`createPortal`), event/Context bubbling through React Fiber tree, modal/tooltip use cases.
+  - `RE-049` -> HOCs vs render props vs custom hooks tradeoffs.
+- Promoted 4 Part 2 questions (`RE-041`, `RE-043`, `RE-050`, `RE-051`) from `medium` to `hard` by deepening concurrency/waterfall/XSS/Context-fan-out scope (giving Part 2 `6` `hard` questions alongside `RE-038` and `RE-058`).
+
+---
+
 ## Script-Computed Verification Checklist
 
 *Computed via Node.js script (`verify_outlines.mjs`) on `2027-01-01`:*
 
-- **Total questions:** `90` (`RE-001` – `RE-090`; `90` unique IDs, `90` unique question texts)
+- **Total questions:** `90` (`RE-001` – `RE-090`; `90` unique IDs, `90` unique question texts, contiguous `true`)
 - **Part sizes:** Part 1 = `30`, Part 2 = `30`, Part 3 = `30`
 - **Difficulty mix:**
   - Part 1: `easy: 21`, `medium: 9`, `hard: 0`
-  - Part 2: `easy: 7`, `medium: 21`, `hard: 2`
+  - Part 2: `easy: 7`, `medium: 17`, `hard: 6`
   - Part 3: `easy: 3`, `medium: 18`, `hard: 9`
-  - **Total:** `easy: 31`, `medium: 48`, `hard: 11`
+  - **Total:** `easy: 31`, `medium: 44`, `hard: 15`
 - **Top 20 Most Asked (`[MOST ASKED]`):** `20` (`RE-001`, `RE-004`, `RE-009`, `RE-010`, `RE-014`, `RE-019`, `RE-021`, `RE-022`, `RE-027`, `RE-031`, `RE-033`, `RE-041`, `RE-051`, `RE-052`, `RE-061`, `RE-064`, `RE-067`, `RE-068`, `RE-079`, `RE-081` — Part 1: `9`, Part 2: `5`, Part 3: `6`)
-- **Coding examples (`yes`):** `67 / 90` (`74.4%`, >= `60%` floor; `23` marked `no`; per part: Part 1 = `25`, Part 2 = `23`, Part 3 = `19`)
+- **Coding examples (`yes`):** `70 / 90` (`77.8%`, >= `60%` floor; `20` marked `no`; per part: Part 1 = `26`, Part 2 = `25`, Part 3 = `19`)
 - **SEO metadata constraints:** All 4 titles `<= 60` chars (`51, 50, 50, 46`); all 4 meta descriptions `<= 155` chars (`138, 135, 141, 139`).

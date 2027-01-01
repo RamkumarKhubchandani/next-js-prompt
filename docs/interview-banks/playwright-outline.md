@@ -8,11 +8,11 @@
 
 ## Verified Current Stable Versions (Checked `2027-01-01`)
 
-| Runtime / Package | Verified Stable Version | Lifecycle / Notes as of `2027-01-01` |
+| Runtime / Package | Verified Stable Version | Lifecycle / Official Verification (`2027-01-01`) |
 | :--- | :--- | :--- |
-| **`playwright` / `@playwright/test`** | **`1.66.1`** (`1.66` released `2026-12-10`) | Latest stable line on npm (`playwright.dev`). Repo `package.json` pins `playwright-core: ^1.65.1`. |
-| **Node.js (Required by Playwright `>=1.65`)** | **Active LTS `26` (`Lithium`, Oct `2026`)**<br>Maint. LTS `24` (`Krypton`) & `22` (`Jod`, EOL `2027-04-30`) | Playwright `1.65` (`2026-11-05`) **dropped Node.js 20 support** and requires **Node.js 22, 24, or 26**. Official Docker images ship with Node.js `26`. |
-| **Recent Features (`< 1 year old` as of `2027-01-01`)** | Playwright `1.60`–`1.66` (`2026`) | Explicitly labeled `[NEW <1yr]`: `1.66` (`2026-12-10`) conditional error-regex `retries`, `retryStrategy: 'deferred'`, per-project `webServer`, visible-only locators, native AV1 MP4 screencast; `1.65` (`2026-11-05`) Node 22+ floor, `--bun`, `failures` reporter, `--only-failures`, test locks, RFC 6265 strict cookies; `1.60`–`1.64` `--shuffle`, `retryStrategy: 'isolated'`, `AbortSignal`, passkey testing. |
+| **`playwright` / `@playwright/test`** | **`1.66.1`** (`1.66.0` `2026-12-10`, `1.66.1` `2026-12-18`) | Latest stable on npm; verified `2027-01-01` via `https://www.npmjs.com/package/@playwright/test` and `https://github.com/microsoft/playwright/releases/tag/v1.66.1`. Repo `package.json` pins `playwright-core: ^1.65.1`. |
+| **Node.js (Required by Playwright `>=1.65`)** | **Active LTS `26` (`26.15.1` on `nodejs.org`)**<br>Maint. LTS `24` (`24.24.0`) & `22` (EOL `2027-04-30`) | Playwright `1.65` dropped Node.js 20 support and requires Node.js `22`, `24`, or `26` (verified `2027-01-01` via `https://playwright.dev/docs/release-notes#version-165` and `https://nodejs.org/en/about/previous-releases`). |
+| **Recent Features (`< 1 year old` as of `2027-01-01`)** | Playwright `1.60`–`1.66` (`2026`) | Explicitly labeled `[NEW <1yr]`: `1.66` conditional regex `retries`, `retryStrategy: 'deferred'`, per-project `webServer`, `connectOverCDP` `extension://` URLs; `1.65` `--bun`, `failures` reporter, `onlyFailures` reporter option, `setStorageState()`, `--pass-with-no-tests` across shards; `1.64` `--shuffle`, `test.describe.configure({ lock })`, WebP `toHaveScreenshot`; `1.63` named test `lock` (`-exclusive-`); `1.62` `retryStrategy: 'isolated'`, stories/galleries `mount()` component model; `1.61` `browserContext.credentials` WebAuthn passkeys (all verified `2027-01-01` via `https://playwright.dev/docs/release-notes`). |
 
 ---
 
@@ -61,7 +61,7 @@ Verified against `app/lib/tutorials/index.js`, `app/interview/`, `app/lib/traini
 - **Part 2 — Intermediate:** 30 (`PW-031` – `PW-060`)
 - **Part 3 — Advanced & Real-World:** 30 (`PW-061` – `PW-090`)
 - **Top 20 Most Asked (`[MOST ASKED]`):** 20 (`PW-001`, `PW-002`, `PW-007`, `PW-009`, `PW-011`, `PW-016`, `PW-017`, `PW-018`, `PW-023`, `PW-031`, `PW-036`, `PW-039`, `PW-040`, `PW-045`, `PW-047`, `PW-054`, `PW-061`, `PW-069`, `PW-079`, `PW-080`)
-- **Coding Example Required (`yes`):** 77 / 90 (`85.6%`, above the `60%` floor)
+- **Coding Example Required (`yes`):** 79 / 90 (`87.8%`, above the `60%` floor)
 
 ---
 
@@ -116,7 +116,7 @@ Verified against `app/lib/tutorials/index.js`, `app/interview/`, `app/lib/traini
    - **What the interviewer is checking:** Knowing `webServer` waits on `url`/`port` before running tests, `reuseExistingServer: !process.env.CI` avoids port conflicts locally while enforcing clean boots in CI, and per-project `webServer` avoids starting unnecessary servers for pure-API projects.
    - **A common wrong answer:** Booting the app in `package.json` with `&` and `sleep 5` instead of letting Playwright wait deterministically on the health URL.
    - **Coding example:** yes
-   - **Compatibility:** Per-project `webServer` added in Playwright `1.66` (`2026-12-10`, `[NEW <1yr]`).
+   - **Compatibility:** Per-project `testProject.webServer` added in Playwright `1.66` (`[NEW <1yr]`, verified `2027-01-01` via `https://playwright.dev/docs/release-notes#version-166`).
 
 ### User-Facing Locators & Strictness (`PW-007` – `PW-015`)
 
@@ -185,13 +185,12 @@ Verified against `app/lib/tutorials/index.js`, `app/interview/`, `app/lib/traini
     - **Coding example:** yes
 
 15. **`PW-015`**
-    - **Question:** How do visible-only locators in Playwright (`visible=true` CSS engine / `1.66` visible-only locator options) avoid strict-mode failures when a responsive page renders a hidden mobile twin in the DOM?
-    - **Difficulty:** medium
-    - **Topic Tag:** strictness
-    - **What the interviewer is checking:** Knowing hidden `display:none` / `visibility:hidden` elements still match `locator('css=...')` unless filtered to visible elements (`locator('button:visible')` or visible locator option), whereas `getByRole` already skips `display:none`/`aria-hidden` elements.
-    - **A common wrong answer:** Assuming CSS `locator('.nav-link')` automatically ignores `display: none` nodes in strict mode.
+    - **Question:** How do test tags (`@smoke`, `tag` option in `test` / `describe`) and CLI flags (`--grep` / `--grep-invert`) select or exclude suites cleanly without duplicating test files?
+    - **Difficulty:** easy
+    - **Topic Tag:** configuration
+    - **What the interviewer is checking:** Tagging tests cleanly (`{ tag: '@smoke' }` or title tags) and combining `--grep "@smoke"` / `--grep-invert "@slow"` with `playwright.config.ts` `grep` project filters.
+    - **A common wrong answer:** Maintaining duplicated `smoke.spec.ts` copies or commenting out tests before release runs.
     - **Coding example:** yes
-    - **Compatibility:** Visible-only locator option additions in Playwright `1.66` (`2026-12-10`, `[NEW <1yr]`).
 
 ### Auto-Waiting, Actionability & Web-First Assertions (`PW-016` – `PW-024`)
 
@@ -396,6 +395,7 @@ Verified against `app/lib/tutorials/index.js`, `app/interview/`, `app/lib/traini
     - **What the interviewer is checking:** Knowing `storageState` snapshots cookies and `localStorage` origins to JSON, while **`sessionStorage` and IndexedDB** (unless explicitly handled or IndexedDB option used) or short-lived in-memory tokens are not covered by standard cookie/`localStorage` assumptions.
     - **A common wrong answer:** Thinking `storageState` automatically persists `sessionStorage` tokens and in-memory JS variables across tests.
     - **Coding example:** yes
+    - **Compatibility:** `{ indexedDB: true }` option on `browserContext.storageState()` added in Playwright `1.51` (verified `2027-01-01` via `https://playwright.dev/docs/release-notes#version-151`); `browserContext.setStorageState()` added in `1.65` (`[NEW <1yr]`, verified `2027-01-01` via `https://playwright.dev/docs/release-notes#version-165`).
 
 40. **`PW-040`** `[MOST ASKED]`
     - **Question:** Compare Playwright "setup projects" (`projects` + `dependencies` + `teardown`) against legacy `globalSetup` for authentication and seeding—why are setup projects usually preferred?
@@ -422,21 +422,20 @@ Verified against `app/lib/tutorials/index.js`, `app/interview/`, `app/lib/traini
     - **Coding example:** yes
 
 43. **`PW-043`**
-    - **Question:** Why might a test override `test.use({ storageState: { cookies: [], origins: [] } })` inside a project configured with default authenticated state?
+    - **Question:** How do you structure multi-environment Playwright configuration (switching `baseURL`, test accounts, and API endpoints per environment via env vars, `dotenv`, or `projects`) cleanly?
     - **Difficulty:** easy
-    - **Topic Tag:** auth-state
-    - **What the interviewer is checking:** Resetting `storageState` to empty inside login/signup/unauthenticated-redirect specs so they actually test anonymous user flows cleanly.
-    - **A common wrong answer:** Putting login/register tests into the authenticated project without clearing `storageState`, causing `/login` to redirect immediately to `/dashboard`.
+    - **Topic Tag:** configuration
+    - **What the interviewer is checking:** Loading `.env.<target>` or CI secrets cleanly in `playwright.config.ts`, setting `use.baseURL`, resetting empty `storageState: { cookies: [], origins: [] }` for unauthenticated specs, and never hardcoding environment URLs in test files.
+    - **A common wrong answer:** Hardcoding `https://staging.app.com` inside page objects or maintaining three forked `playwright.*.config.ts` files.
     - **Coding example:** yes
 
 44. **`PW-044`**
-    - **Question:** What changed with strict RFC 6265 cookie matching and proxy credentials in newer Playwright (`1.65+`), and how does that affect subdomain auth or `addCookies` tests?
-    - **Difficulty:** medium
-    - **Topic Tag:** auth-state
-    - **What the interviewer is checking:** Awareness of strict host-only vs leading-dot domain cookie matching rules and proxy credential isolation preventing accidental credential leakage to third-party origins.
-    - **A common wrong answer:** Expecting `addCookies` with mismatched `domain` vs `url` host rules to silently attach cookies to every subdomain.
-    - **Coding example:** no
-    - **Compatibility:** Tightened RFC 6265 cookie matching & proxy credential isolation in Playwright `1.65` (`2026-11-05`, `[NEW <1yr]`).
+    - **Question:** How do `test.describe`, `test.beforeEach` / `test.afterEach` hooks, and annotations (`test.skip`, `test.fixme`, `test.slow`, `test.fail`) organize lifecycle setup and conditional execution?
+    - **Difficulty:** easy
+    - **Topic Tag:** isolation
+    - **What the interviewer is checking:** Scoping shared hooks strictly inside `test.describe` blocks, distinguishing `fixme` (skips without running) vs `fail` (runs and expects failure, alerting once fixed) vs `slow` (3x timeout), and pairing `{ cookies: [], origins: [] }` when unauthenticated tests need a clean context.
+    - **A common wrong answer:** Marking broken tests with `test.skip()` indefinitely so regressions stay hidden forever, or using `beforeAll` hooks for per-test `page` resets.
+    - **Coding example:** yes
 
 ### API Testing, Network Interception & Clock Control (`PW-045` – `PW-053`)
 
@@ -495,6 +494,7 @@ Verified against `app/lib/tutorials/index.js`, `app/interview/`, `app/lib/traini
     - **What the interviewer is checking:** Faking `Date`, `setTimeout`, `setInterval`, and `requestAnimationFrame` cleanly inside the page so a 15-minute session timeout runs in milliseconds deterministically.
     - **A common wrong answer:** Mocking `Date.now` manually via `addInitScript` while forgetting `setTimeout` timers still run in real wall-clock time.
     - **Coding example:** yes
+    - **Compatibility:** `page.clock` API introduced in Playwright `1.45` (verified `2027-01-01` via `https://playwright.dev/docs/release-notes#version-145`).
 
 52. **`PW-052`**
     - **Question:** How do you intercept or verify WebSocket (`page.routeWebSocket` / `page.on('websocket')`) frames in Playwright without waiting blindly on timers?
@@ -503,15 +503,16 @@ Verified against `app/lib/tutorials/index.js`, `app/interview/`, `app/lib/traini
     - **What the interviewer is checking:** Intercepting client/server messages deterministically via `page.routeWebSocket` (`ws.onMessage`, `ws.send`) or asserting received frames via `waitForEvent('framereceived')`.
     - **A common wrong answer:** Claiming Playwright network interception only supports HTTP/REST requests and cannot inspect or mock WebSocket frames.
     - **Coding example:** yes
+    - **Compatibility:** `page.routeWebSocket()` and `browserContext.routeWebSocket()` introduced in Playwright `1.48` (verified `2027-01-01` via `https://playwright.dev/docs/release-notes#version-148`).
 
 53. **`PW-053`**
     - **Question:** How do you grant permissions (`clipboard-read`, `geolocation`, `notifications`) or test WebAuthn virtual authenticators cleanly in Playwright?
     - **Difficulty:** medium
     - **Topic Tag:** browser-apis
-    - **What the interviewer is checking:** Using `context.grantPermissions(...)`, `context.setGeolocation(...)`, and CDP virtual authenticator sessions (`newCDPSession`) instead of trying to click native OS permission prompts.
+    - **What the interviewer is checking:** Using `context.grantPermissions(...)`, `context.setGeolocation(...)`, and `browserContext.credentials` / CDP virtual authenticator sessions (`newCDPSession`) instead of trying to click native OS permission prompts.
     - **A common wrong answer:** Attempting to locate browser native permission popups with `page.getByRole('button', { name: 'Allow' })`.
     - **Coding example:** yes
-    - **Compatibility:** Virtual WebAuthn / passkey helpers expanded in Playwright `1.61` (`2026`, `[NEW <1yr]`); CDP session APIs are Chromium-specific.
+    - **Compatibility:** `browserContext.credentials` virtual WebAuthn passkeys added in Playwright `1.61` (`[NEW <1yr]`, verified `2027-01-01` via `https://playwright.dev/docs/release-notes#version-161`); CDP session APIs are Chromium-specific.
 
 ### Frames, Shadow DOM, Multi-Tab Popups & Downloads (`PW-054` – `PW-060`)
 
@@ -540,29 +541,29 @@ Verified against `app/lib/tutorials/index.js`, `app/interview/`, `app/lib/traini
     - **Coding example:** yes
 
 57. **`PW-057`**
-    - **Question:** Show how to trigger a file download, wait for it deterministically, and assert both the suggested filename and actual file contents without writing to permanent OS directories.
+    - **Question:** Show how to trigger a file download (`Content-Disposition: attachment` vs `download` attribute), wait for it deterministically, and assert both suggested filename and file contents without writing to permanent OS directories.
     - **Difficulty:** medium
     - **Topic Tag:** files
-    - **What the interviewer is checking:** Registering `page.waitForEvent('download')` before `click()`, reading `download.suggestedFilename()` and `await download.path()` (or `createReadStream()`), knowing headless downloads live in an isolated temp folder deleted on context close.
+    - **What the interviewer is checking:** Registering `page.waitForEvent('download')` before `click()`, knowing inline PDFs without `download` / `Content-Disposition: attachment` render inline rather than firing `download`, and inspecting `download.suggestedFilename()` / `await download.path()` safely inside the isolated temp directory.
     - **A common wrong answer:** Reading `~/Downloads/report.pdf` directly from the OS user home folder (which fails in headless Playwright and parallel workers).
     - **Coding example:** yes
 
 58. **`PW-058`**
-    - **Question:** What happens in headless Playwright when clicking `<a href="/doc.pdf">` triggers a download vs inline PDF preview, and how do response headers (`Content-Disposition`) matter?
-    - **Difficulty:** medium
-    - **Topic Tag:** files
-    - **What the interviewer is checking:** Knowing browsers only fire `download` events if `download` attribute is present or response sends `Content-Disposition: attachment`; otherwise Chromium/headless opens or fails navigation cleanly if not handled.
-    - **A common wrong answer:** Waiting for `waitForEvent('download')` when the server returns `Content-Type: application/pdf` inline without `Content-Disposition: attachment`.
-    - **Coding example:** yes
+    - **Question:** How has Playwright Component Testing evolved (the stories/galleries model and `mount()` fixture replacing removed `@playwright/experimental-ct-*` packages), and when should you pick it over React Testing Library (`jsdom`) or full E2E?
+    - **Difficulty:** hard
+    - **Topic Tag:** component-testing
+    - **What the interviewer is checking:** Knowing legacy `@playwright/experimental-ct-*` packages were removed in favor of the framework-agnostic stories/galleries model with core `mount()` (`1.62+`) pointing at your own dev server—best when real CSS layout, portals, or media queries matter beyond `jsdom`, while keeping fast unit logic in RTL and user journeys in E2E.
+    - **A common wrong answer:** Treating Playwright Component Testing as identical to `jsdom` or running hundreds of component permutation specs as slow full-backend E2E tests.
+    - **Coding example:** no (`no-run`: component stories server / architectural trade-off)
+    - **Compatibility:** Stories/galleries component testing model with typed `mount()` introduced in Playwright `1.62` (`[NEW <1yr]`, verified `2027-01-01` via `https://playwright.dev/docs/release-notes#version-162`).
 
 59. **`PW-059`**
-    - **Question:** How do you verify clipboard content (`navigator.clipboard.readText()`) or inspect `localStorage` changes cleanly after a UI action?
-    - **Difficulty:** easy
+    - **Question:** `page.evaluate()` and `page.waitForFunction()`: how does browser-context serialization work, when are they useful (e.g., `localStorage`, canvas/DOM metrics), and when should you avoid them?
+    - **Difficulty:** medium
     - **Topic Tag:** browser-apis
-    - **What the interviewer is checking:** Granting `clipboard-read` / `clipboard-write` permissions (Chromium) and reading via `page.evaluate()`, and asserting `localStorage` via `page.evaluate()` or `expect.poll` cleanly rather than trusting synchronous timing.
-    - **A common wrong answer:** Calling `navigator.clipboard.readText()` inside `page.evaluate` without granting context permissions first (fails with `NotAllowedError`).
+    - **What the interviewer is checking:** Knowing callbacks execute inside the browser sandbox (unable to close over Node variables—arguments must be JSON/serializable or `JSHandle`s), avoiding `waitForFunction` polling loops where web-first locators/assertions (`toHaveText`, `toHaveAttribute`, `toHaveJSProperty`) already exist cleanly.
+    - **A common wrong answer:** Capturing a Node helper variable inside `page.evaluate(() => expectedArray.includes(...))` or using `page.waitForFunction()` instead of `expect(locator).toBeVisible()`.
     - **Coding example:** yes
-    - **Compatibility:** `clipboard-read` permission behavior varies across Chromium, Firefox, and WebKit (Chromium supports `grantPermissions(['clipboard-read', 'clipboard-write'])`).
 
 60. **`PW-060`**
     - **Question:** Why does reusing a single `Playwright` instance across parallel JUnit 5 threads in Java crash, while `@playwright/test` handles parallel workers natively?
@@ -603,13 +604,13 @@ Verified against `app/lib/tutorials/index.js`, `app/interview/`, `app/lib/traini
     - **Coding example:** yes
 
 64. **`PW-064`**
-    - **Question:** Compare Playwright's retry mechanisms: standard retries, `retryStrategy: 'isolated'` (`1.62+`), conditional regex `retries` (`1.66+`), and `retryStrategy: 'deferred'` (`1.66+`).
+    - **Question:** Compare Playwright's retry modes: standard `'immediate'` retries, `retryStrategy: 'isolated'` (`1.62+`), conditional regex `retries` (`1.66+`), and `retryStrategy: 'deferred'` (`1.66+`).
     - **Difficulty:** hard
     - **Topic Tag:** retries
-    - **What the interviewer is checking:** Understanding when isolating failed retries into fresh workers avoids poisoned shared state, regex `retries` prevent wasting CI time retrying deterministic app bugs while retrying infra flakes, and `deferred` runs untouched tests before retries to keep pipelines moving.
-    - **A common wrong answer:** Blindly setting `retries: 5` on everything so real application regressions hide behind noisy CI retries.
+    - **What the interviewer is checking:** Understanding `'immediate'` retries as soon as a worker is free; `'isolated'` runs all retries sequentially at the end in a single worker to minimize interference; regex `retries: [{ count, condition }]` limits high retry counts strictly to infra/crash patterns; `'deferred'` queues retries after untouched tests and runs them in parallel up to `workers`.
+    - **A common wrong answer:** Blindly setting `retries: 5` on everything so real application regressions hide behind noisy CI retries, or thinking `'isolated'` runs retries in parallel.
     - **Coding example:** yes
-    - **Compatibility:** `retryStrategy: 'isolated'` (`1.62`, `2026`), conditional `retries` rules & `retryStrategy: 'deferred'` (`1.66`, `2026-12-10`) are `[NEW <1yr]`.
+    - **Compatibility:** `retryStrategy: 'isolated'` (`1.62`, `[NEW <1yr]`), conditional regex `retries` & `retryStrategy: 'deferred'` (`1.66`, `[NEW <1yr]`) — verified `2027-01-01` via `https://playwright.dev/docs/api/class-testconfig#test-config-retry-strategy` and `https://playwright.dev/docs/release-notes#version-166`.
 
 65. **`PW-065`**
     - **Question:** How can you automatically fail any Playwright test that triggers an uncaught browser `pageerror` or HTTP 500 server response, even if the DOM assertion happens to pass?
@@ -623,27 +624,27 @@ Verified against `app/lib/tutorials/index.js`, `app/interview/`, `app/lib/traini
     - **Question:** When is native CDP (`page.context().newCDPSession(page)`) or `connectOverCDP` appropriate (e.g., throttling CPU/network or connecting to an extension), and what portability trade-off does it carry?
     - **Difficulty:** hard
     - **Topic Tag:** browser-apis
-    - **What the interviewer is checking:** Knowing CDP unlocks Chromium-only low-level features (CPU throttling, service worker inspection, `extension://` / `remote-debugging://` attachment in `1.66`), at the cost of not running on Firefox or WebKit.
+    - **What the interviewer is checking:** Knowing CDP unlocks Chromium-only low-level features (CPU throttling, service worker inspection, `extension://` CDP connection in `1.66`), at the cost of not running on Firefox or WebKit.
     - **A common wrong answer:** Using CDP protocol calls everywhere instead of cross-browser Playwright APIs (`page.route`, `page.clock`).
     - **Coding example:** no (`no-run`: Chromium-specific `connectOverCDP` extension profile attachment)
-    - **Compatibility:** Chromium-only; `extension://` and `remote-debugging://` CDP URL support added in Playwright `1.66` (`2026-12-10`, `[NEW <1yr]`).
+    - **Compatibility:** Chromium-only; `browserType.connectOverCDP()` `extension://` URL support added in Playwright `1.66` (`[NEW <1yr]`, verified `2027-01-01` via `https://playwright.dev/docs/release-notes#version-166`).
 
 67. **`PW-067`**
-    - **Question:** Why do native `toHaveScreenshot` / Playwright screencast recordings (`1.66` `.mp4` support) help catch visual/timing bugs, and when should you avoid `video: 'on'` in large CI suites?
+    - **Question:** How do `pytest-playwright` built-in fixtures work in Python, and how do you run Playwright Python suites in parallel cleanly with `pytest-xdist`?
     - **Difficulty:** medium
-    - **Topic Tag:** debugging
-    - **What the interviewer is checking:** Using `video: 'retain-on-failure'` (or `'on-first-retry'`) to avoid encoding overhead on hundreds of green tests, while knowing `1.66+` Chromium native AV1 `.mp4` removes external FFmpeg overhead when recording screencasts.
-    - **A common wrong answer:** Turning `video: 'on'` and `trace: 'on'` for every green test across 2,000 specs in CI.
-    - **Coding example:** no
+    - **Topic Tag:** multi-language
+    - **What the interviewer is checking:** Using `pytest-playwright`'s built-in `page` / `context` / `browser_context_args` fixtures cleanly per test, running `pytest -n auto` with `pytest-xdist` (each xdist worker process runs its own browser safely), and configuring `--tracing=retain-on-failure` via pytest CLI flags.
+    - **A common wrong answer:** Sharing a single global module-level Playwright `Page` across `pytest-xdist` workers or mixing `@playwright/test` JS workers with Python `pytest`.
+    - **Coding example:** yes *(no-run — Python / pytest-xdist)*
 
 68. **`PW-068`**
-    - **Question:** Explain `--fail-on-flaky-tests` vs `failures` reporter (`1.65+`) vs `--only-failures` (`1.65+`) in a team's flaky-test triage workflow.
+    - **Question:** Explain `--fail-on-flaky-tests` (`1.45+`), `--last-failed` (`1.44+`), the `failures` reporter (`1.65+`), and `onlyFailures` reporter option (`1.65+`) in a team's flaky-test triage workflow.
     - **Difficulty:** medium
     - **Topic Tag:** retries
-    - **What the interviewer is checking:** Understanding how to prevent silent "passed-on-retry" rot using `--fail-on-flaky-tests` in nightly runs while using `failures` / `--only-failures` for fast local iteration.
+    - **What the interviewer is checking:** Preventing silent "passed-on-retry" rot in CI with `--fail-on-flaky-tests`, filtering HTML/JSON/JUnit reports via `onlyFailures: true` or live `failures` reporter output, and re-running failed tests locally with `npx playwright test --last-failed`.
     - **A common wrong answer:** Celebrating a green CI pipeline without tracking tests that pass only on retry #2.
     - **Coding example:** no
-    - **Compatibility:** `failures` reporter & `--only-failures` introduced in Playwright `1.65` (`2026-11-05`, `[NEW <1yr]`).
+    - **Compatibility:** `--last-failed` (`1.44`), `--fail-on-flaky-tests` (`1.45`), `failures` reporter & `onlyFailures` option (`1.65`, `[NEW <1yr]`) — verified `2027-01-01` via `https://playwright.dev/docs/release-notes#version-165` and `https://playwright.dev/docs/release-notes#version-144`.
 
 ### Parallelism, Sharding, Visual Diffs, Accessibility & CI (`PW-069` – `PW-078`)
 
@@ -662,15 +663,16 @@ Verified against `app/lib/tutorials/index.js`, `app/interview/`, `app/lib/traini
     - **What the interviewer is checking:** Understanding each shard runs a subset of tests outputting `--reporter=blob` zips to CI artifacts, followed by a fan-in job executing `merge-reports` into one combined HTML/JUnit report—and Playwright `1.65+` errors on empty shards unless `--pass-with-no-tests` is passed.
     - **A common wrong answer:** Trying to overwrite `playwright-report/index.html` artifacts across 4 parallel matrix jobs and losing shards 1–3.
     - **Coding example:** no
+    - **Compatibility:** Empty-shard error behavior unless `--pass-with-no-tests` is passed updated in Playwright `1.65` (`[NEW <1yr]`, verified `2027-01-01` via `https://playwright.dev/docs/release-notes#version-165`).
 
 71. **`PW-071`**
-    - **Question:** How do `--shuffle` (`1.64+`) and Playwright test locks (`1.65+`) help uncover hidden test coupling vs coordinating intentionally shared external resources?
+    - **Question:** How do `--shuffle` (`1.64+`) and named Playwright test `lock`s (`1.63+`) uncover hidden test coupling vs coordinating intentionally shared external resources?
     - **Difficulty:** hard
     - **Topic Tag:** parallelism
-    - **What the interviewer is checking:** Randomizing execution order with `--shuffle` exposes tests relying on side effects of an earlier test, while test locks synchronize scarce shared resources (like a single hardware/third-party sandbox key) without making the whole suite serial.
+    - **What the interviewer is checking:** Randomizing execution order with `--shuffle` (with reproducible seeds) exposes tests relying on side effects of an earlier test, while named locks (`{ lock: 'billing-env' }` / `'-exclusive-'`) synchronize scarce shared resources without making the whole suite serial.
     - **A common wrong answer:** Running tests strictly alphabetically (`01_`, `02_`) to hide order dependency instead of making tests isolated.
     - **Coding example:** yes
-    - **Compatibility:** `--shuffle` (`1.64`, `2026`) and test locks (`1.65`, `2026-11-05`) are `[NEW <1yr]`.
+    - **Compatibility:** Named test `lock` (`-exclusive-`) added in `1.63` (`[NEW <1yr]`, verified `2027-01-01` via `https://playwright.dev/docs/release-notes#version-163`); `--shuffle` and `test.describe.configure({ lock })` added in `1.64` (`[NEW <1yr]`, verified `2027-01-01` via `https://playwright.dev/docs/release-notes#version-164`).
 
 72. **`PW-072`**
     - **Question:** How do Playwright `projects` model cross-browser matrices (`chromium`, `firefox`, `webkit`), mobile emulation (`devices['iPhone 15']`), and environment-specific filtering cleanly?
@@ -689,13 +691,12 @@ Verified against `app/lib/tutorials/index.js`, `app/interview/`, `app/lib/traini
     - **Coding example:** yes
 
 74. **`PW-074`**
-    - **Question:** How has Playwright Component Testing evolved (the stories/galleries model and `mount()` fixture replacing removed `@playwright/experimental-ct-*` packages), and when should you choose it over React Testing Library (`jsdom`) or full E2E?
-    - **Difficulty:** hard
-    - **Topic Tag:** component-testing
-    - **What the interviewer is checking:** Knowing legacy `@playwright/experimental-ct-*` packages were removed in favor of the framework-agnostic stories/galleries model with core `mount()` (`1.62+`) hitting your own dev server—best when real CSS layout, portals, or media queries matter beyond `jsdom`, while reserving full E2E for multi-page user journeys and RTL for fast unit logic.
-    - **A common wrong answer:** Treating Playwright Component Testing as identical to `jsdom` or running hundreds of component permutation specs as slow full-backend E2E tests.
-    - **Coding example:** no (`no-run`: component stories server / architectural trade-off)
-    - **Compatibility:** Core stories/galleries `mount()` fixture introduced in Playwright `1.62` (`2026`, `[NEW <1yr]`); legacy `@playwright/experimental-ct-*` packages removed.
+    - **Question:** How do you write data-driven / parameterized tests in Playwright (looping over test datasets, building unique test titles, and scoping fixtures cleanly)?
+    - **Difficulty:** easy
+    - **Topic Tag:** parameterized-tests
+    - **What the interviewer is checking:** Iterating over static test tables at collection time to call `test(\`role \${role} sees \${expected}\`, ...)` with unique names (never dynamic duplicate titles, never putting `for` loops over `test()` inside hooks, and avoiding putting unrelated scenarios inside one giant multi-assertion loop).
+    - **A common wrong answer:** Looping inside a single `test()` over 15 roles without `test.step` or isolation so failure #2 skips cases #3–#15, or generating duplicate test titles that fail registration.
+    - **Coding example:** yes
 
 75. **`PW-075`**
     - **Question:** How do you run automated WCAG accessibility audits with `@axe-core/playwright`, and what accessibility bugs can automated rules *never* catch?
@@ -712,6 +713,7 @@ Verified against `app/lib/tutorials/index.js`, `app/interview/`, `app/lib/traini
     - **What the interviewer is checking:** Comparing serialized ARIA roles, accessible names, headings, and levels (`- heading "Cart" [level=2]`) so structural semantics are verified while ignoring CSS class/div wrapper churn.
     - **A common wrong answer:** Snapshotting raw `.innerHTML` strings that fail every time Tailwind classes or wrapper `<div>`s change.
     - **Coding example:** yes
+    - **Compatibility:** `toMatchAriaSnapshot()` added in Playwright `1.49` (verified `2027-01-01` via `https://playwright.dev/docs/release-notes#version-149`); external `.aria.yml` templates in `1.50`, `AbortSignal` option in `1.62`.
 
 77. **`PW-077`**
     - **Question:** In GitHub Actions CI, how should you configure Playwright workers, browser installation (`npx playwright install --with-deps`), caching, and artifacts (`playwright-report`)?
@@ -829,17 +831,31 @@ Verified against `app/lib/tutorials/index.js`, `app/interview/`, `app/lib/traini
 
 ---
 
+## Changes (`2027-01-01` Amendment)
+
+- Verified all version-specific claims against official `https://playwright.dev/docs/release-notes`, `https://playwright.dev/docs/api/class-testconfig`, `https://github.com/microsoft/playwright/releases`, `https://www.npmjs.com/package/@playwright/test`, and `https://nodejs.org/en/about/previous-releases`; removed unverified `--only-failures`, AV1 MP4, RFC 6265/1.66 visible-only claims and corrected `retryStrategy: 'isolated'` (`1.62` sequential end-of-run single-worker retries) vs `'deferred'` (`1.66` parallel end-of-run retries), `failures` reporter + `onlyFailures` option (`1.65`), `--last-failed` (`1.44`), test `lock` (`1.63`/`1.64`), and `--shuffle` (`1.64`).
+- Swapped questions per review while preserving IDs `PW-001`–`PW-090` and `20` `[MOST ASKED]`:
+  - `PW-015` -> test tags (`@smoke`, `tag`) and `--grep` / `--grep-invert` selection.
+  - `PW-043` -> multi-environment config (`baseURL`, credentials via env vars / `dotenv` / `projects`).
+  - `PW-044` -> `test.describe`, `beforeEach`/`afterEach` hooks, and annotations (`skip`, `fixme`, `slow`, `fail`).
+  - `PW-058` -> Playwright Component Testing overview (`1.62+` stories/galleries `mount()` replacing removed `@playwright/experimental-ct-*` packages vs RTL vs E2E; `Content-Disposition` download note consolidated cleanly into `PW-057`).
+  - `PW-059` -> `page.evaluate()` / `page.waitForFunction()` (replacing duplicate clipboard-permission question overlapping `PW-053`).
+  - `PW-067` -> `pytest-playwright` built-in fixtures and parallel execution with `pytest-xdist` in Python.
+  - `PW-074` -> data-driven / parameterized tests (looping datasets, unique test titles, avoiding shared loop pitfalls).
+
+---
+
 ## Script-Computed Verification Checklist
 
 *Computed via Node.js script (`verify_outlines.mjs`) on `2027-01-01`:*
 
-- **Total questions:** `90` (`PW-001` – `PW-090`; `90` unique IDs, `90` unique question texts)
+- **Total questions:** `90` (`PW-001` – `PW-090`; `90` unique IDs, `90` unique question texts, contiguous `true`)
 - **Part sizes:** Part 1 = `30`, Part 2 = `30`, Part 3 = `30`
 - **Difficulty mix:**
-  - Part 1: `easy: 21`, `medium: 9`, `hard: 0`
-  - Part 2: `easy: 3`, `medium: 23`, `hard: 4`
-  - Part 3: `easy: 3`, `medium: 16`, `hard: 11`
-  - **Total:** `easy: 27`, `medium: 48`, `hard: 15`
+  - Part 1: `easy: 22`, `medium: 8`, `hard: 0`
+  - Part 2: `easy: 3`, `medium: 22`, `hard: 5`
+  - Part 3: `easy: 4`, `medium: 16`, `hard: 10`
+  - **Total:** `easy: 29`, `medium: 46`, `hard: 15`
 - **Top 20 Most Asked (`[MOST ASKED]`):** `20` (`PW-001`, `PW-002`, `PW-007`, `PW-009`, `PW-011`, `PW-016`, `PW-017`, `PW-018`, `PW-023`, `PW-031`, `PW-036`, `PW-039`, `PW-040`, `PW-045`, `PW-047`, `PW-054`, `PW-061`, `PW-069`, `PW-079`, `PW-080` — Part 1: `9`, Part 2: `7`, Part 3: `4`)
-- **Coding examples (`yes`):** `77 / 90` (`85.6%`, >= `60%` floor; `13` marked `no`; per part: Part 1 = `29`, Part 2 = `28`, Part 3 = `20`)
+- **Coding examples (`yes`):** `79 / 90` (`87.8%`, >= `60%` floor; `11` marked `no`; per part: Part 1 = `29`, Part 2 = `28`, Part 3 = `22`)
 - **SEO metadata constraints:** All 4 titles `<= 60` chars (`56, 55, 55, 51`); all 4 meta descriptions `<= 155` chars (`136, 137, 137, 138`).
