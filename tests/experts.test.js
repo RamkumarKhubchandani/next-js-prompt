@@ -1656,6 +1656,7 @@ describe('22. Blog Sitemap Route (/blog-sitemap.xml)', () => {
       'javascript-interview-questions-fundamentals',
       'javascript-interview-questions-intermediate',
       'javascript-interview-questions-advanced',
+      'playwright-interview-questions-fundamentals',
     ]) {
       assert.ok(
         xml.includes(`<loc>https://www.outlinedev.com/blogs/${slug}</loc>`),
@@ -1747,6 +1748,50 @@ describe('22. Blog Sitemap Route (/blog-sitemap.xml)', () => {
       assert.ok(targetPost, `Unknown target part in hub link: ${targetSlug}`);
       assert.ok(targetPost.content.includes(`id="${anchorId}"`), `Hub anchor #${anchorId} missing in ${targetSlug}`);
     }
+  });
+
+  test('playwright-interview-questions-fundamentals satisfies structure, schema, 9 Most-Asked badges, and indexable links', async () => {
+    const { playwrightInterviewQuestionsPart1: pw1 } = await import(
+      '../app/lib/tutorials/playwright-interview-questions-part-1.js'
+    );
+    const { parseSeoSlug } = await import('../app/lib/seo-data.js');
+    const { getSkillContent, getLocationContent } = await import('../app/lib/seo-content.js');
+
+    assert.strictEqual(pw1.slug, 'playwright-interview-questions-fundamentals');
+    assert.ok(pw1.title.length <= 60, `Title too long: ${pw1.title.length}`);
+    assert.ok(pw1.description.length <= 155, `Description too long: ${pw1.description.length}`);
+    assert.ok(pw1.content.includes('Last updated: '), 'Missing Last updated label');
+
+    const schemaTypes = pw1.schema['@graph'].map((node) => node['@type']).sort();
+    assert.deepStrictEqual(schemaTypes, ['Article', 'BreadcrumbList']);
+    const schemaJson = JSON.stringify(pw1.schema);
+    assert.ok(!schemaJson.includes('FAQPage'));
+    assert.ok(!schemaJson.includes('AggregateRating'));
+    assert.ok(!schemaJson.includes('telephone'));
+    assert.strictEqual((pw1.content.match(/<h1\b/gi) || []).length, 1);
+
+    const mostAskedCount = (pw1.content.match(/>Most asked</gi) || []).length;
+    assert.strictEqual(mostAskedCount, 9, `Expected 9 Most asked badges in PW Part 1, got ${mostAskedCount}`);
+
+    for (let i = 1; i <= 30; i += 1) {
+      const id = `q-pw-${String(i).padStart(3, '0')}`;
+      assert.ok(pw1.content.includes(`id="${id}"`), `Missing anchor ${id}`);
+    }
+
+    const mentorLinks = [...pw1.content.matchAll(/href="\/mentors\/([^"]+)"/g)].map((m) => m[1]);
+    assert.ok(mentorLinks.length >= 2 && mentorLinks.length <= 3, `Expected 2-3 mentor links, got ${mentorLinks.length}`);
+    for (const mentorSlug of mentorLinks) {
+      const parsed = parseSeoSlug(mentorSlug);
+      assert.ok(parsed, `Expected valid mentor slug: ${mentorSlug}`);
+      assert.strictEqual(getSkillContent(parsed.skill.id).isFallback, false);
+      assert.strictEqual(getLocationContent(parsed.location.id, parsed.location.name).isFallback, false);
+    }
+
+    assert.ok(pw1.content.includes('href="/training/playwright-typescript-training"'));
+    assert.ok(pw1.content.includes('href="/training/playwright-java-training"'));
+    assert.ok(pw1.content.includes('href="/blogs/javascript-interview-questions"'));
+    assert.ok(!/emtec/i.test(pw1.content), 'Content must not mention Emtec');
+    assert.ok(!/\$[0-9]|₹[0-9]|\bfee\b|\bfees\b|\bprice\b/i.test(pw1.content.replace(/\$\{/g, '')), 'Content must not mention fees or prices');
   });
 });
 
@@ -1983,6 +2028,7 @@ describe('23. /training Pages, Metadata, JSON-LD, Reviews & Sitemap Coverage', (
     assert.ok(urlSet.has('https://www.outlinedev.com/blogs/javascript-interview-questions-fundamentals'));
     assert.ok(urlSet.has('https://www.outlinedev.com/blogs/javascript-interview-questions-intermediate'));
     assert.ok(urlSet.has('https://www.outlinedev.com/blogs/javascript-interview-questions-advanced'));
+    assert.ok(urlSet.has('https://www.outlinedev.com/blogs/playwright-interview-questions-fundamentals'));
   });
 });
 

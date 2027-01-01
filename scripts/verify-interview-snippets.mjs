@@ -42,7 +42,7 @@ function extractExpectedOutput(code) {
 
 function findPrecedingQuestionId(html, index) {
   const before = html.slice(0, index);
-  const matches = [...before.matchAll(/data-question-id="(JS-\d{3})"/gi)];
+  const matches = [...before.matchAll(/data-question-id="((?:JS|PW|RE)-\d{3})"/gi)];
   return matches.length > 0 ? matches[matches.length - 1][1] : 'UNKNOWN';
 }
 
@@ -52,9 +52,141 @@ async function resolveTargetFiles(cliArgs) {
   }
   const entries = fs.readdirSync(TUTORIALS_DIR);
   return entries
-    .filter((name) => /^javascript-interview-questions(?:-[^.]+)?\.js$/.test(name))
+    .filter((name) => /^(?:javascript|playwright|react)-interview-questions(?:-[^.]+)?\.js$/.test(name))
     .sort()
     .map((name) => path.join(TUTORIALS_DIR, name));
+}
+
+function runPlaywrightBlocksBatch(pwBlocks, results) {
+  if (pwBlocks.length === 0) return;
+
+  const pwCli = path.join(ROOT, 'node_modules', '@playwright', 'test', 'cli.js');
+  if (!fs.existsSync(pwCli)) {
+    for (const blk of pwBlocks) {
+      results.failures.push({
+        questionId: blk.questionId,
+        error: '@playwright/test is not installed in node_modules',
+      });
+    }
+    return;
+  }
+
+  const tmpDir = fs.mkdtempSync(path.join(ROOT, 'pw-verify-tmp-'));
+  const reportJsonPath = path.join(tmpDir, 'pw-results.json');
+  const reporterPath = path.join(tmpDir, 'reporter.mjs');
+  const configPath = path.join(tmpDir, 'playwright.config.mjs');
+
+  try {
+    fs.writeFileSync(
+      reporterPath,
+      `import fs from 'node:fs';
+export default class BatchReporter {
+  constructor() { this.records = new Map(); }
+  onTestBegin(test) {
+    const key = test.location?.file || '';
+    if (!this.records.has(key)) this.records.set(key, { stdout: [], errors: [], statuses: [] });
+  }
+  onStdOut(chunk, test) {
+    const key = test?.location?.file || '';
+    if (!key) return;
+    if (!this.records.has(key)) this.records.set(key, { stdout: [], errors: [], statuses: [] });
+    this.records.get(key).stdout.push(typeof chunk === 'string' ? chunk : chunk.toString('utf8'));
+  }
+  onTestEnd(test, result) {
+    const key = test.location?.file || '';
+    if (!this.records.has(key)) this.records.set(key, { stdout: [], errors: [], statuses: [] });
+    const rec = this.records.get(key);
+    rec.statuses.push(result.status);
+    if (result.error) rec.errors.push(result.error.message || String(result.error));
+  }
+  onEnd() {
+    const out = {};
+    for (const [k, v] of this.records.entries()) {
+      out[k] = { stdout: v.stdout.join(''), errors: v.errors, statuses: v.statuses };
+    }
+    fs.writeFileSync(${JSON.stringify(reportJsonPath)}, JSON.stringify(out, null, 2));
+  }
+}
+`
+    );
+
+    fs.writeFileSync(
+      configPath,
+      `export default {
+  testDir: '.',
+  workers: 1,
+  retries: 0,
+  timeout: 15000,
+  use: { headless: true },
+  reporter: [[${JSON.stringify(reporterPath)}]],
+};
+`
+    );
+
+    const specMap = new Map();
+    for (let i = 0; i < pwBlocks.length; i += 1) {
+      const blk = pwBlocks[i];
+      const specName = `${String(i + 1).padStart(3, '0')}-${blk.questionId}.spec.ts`;
+      const specPath = path.join(tmpDir, specName);
+      fs.writeFileSync(specPath, blk.code, 'utf8');
+      specMap.set(path.resolve(specPath), blk);
+    }
+
+    const child = spawnSync(
+      process.execPath,
+      [pwCli, 'test', '--config', configPath],
+      { cwd: ROOT, encoding: 'utf8', timeout: 120000, env: { ...process.env, NO_COLOR: '1' } }
+    );
+
+    if (!fs.existsSync(reportJsonPath)) {
+      const detail = (child.stderr || child.stdout || 'Playwright runner produced no report').trim();
+      for (const blk of pwBlocks) {
+        results.failures.push({
+          questionId: blk.questionId,
+          error: `Playwright batch failed (exit ${child.status}): ${detail}`,
+        });
+      }
+      return;
+    }
+
+    const parsed = JSON.parse(fs.readFileSync(reportJsonPath, 'utf8'));
+    const normalizedEntries = new Map(
+      Object.entries(parsed).map(([k, v]) => [path.resolve(k), v])
+    );
+
+    for (const [specPath, blk] of specMap.entries()) {
+      const rec = normalizedEntries.get(specPath);
+      if (!rec) {
+        const diag = (child.stderr || child.stdout || '').trim().slice(0, 400);
+        results.failures.push({
+          questionId: blk.questionId,
+          error: `No test execution record found for Playwright block (${path.basename(specPath)}; recorded=${normalizedEntries.size}; diag=${diag})`,
+        });
+        continue;
+      }
+      if (rec.errors.length > 0 || rec.statuses.some((s) => s !== 'passed')) {
+        results.failures.push({
+          questionId: blk.questionId,
+          error: `Playwright test failed (${rec.statuses.join(', ')}): ${rec.errors.join(' | ')}`,
+        });
+        continue;
+      }
+      const actualOutput = (rec.stdout || '')
+        .replace(/\u001b\[[0-9;]*m/g, '')
+        .replace(/\r\n/g, '\n')
+        .trimEnd();
+      if (actualOutput !== blk.expectedOutput) {
+        results.failures.push({
+          questionId: blk.questionId,
+          error: `Playwright output mismatch.\n  Expected: ${JSON.stringify(blk.expectedOutput)}\n  Actual:   ${JSON.stringify(actualOutput)}`,
+        });
+        continue;
+      }
+      results.passedCount += 1;
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 }
 
 async function verifyFile(filePath) {
@@ -75,6 +207,8 @@ async function verifyFile(filePath) {
     skipped: [],
     failures: [],
   };
+
+  const pwBlocks = [];
 
   for (const match of html.matchAll(preRegex)) {
     results.totalBlocks += 1;
@@ -100,6 +234,7 @@ async function verifyFile(filePath) {
       continue;
     }
 
+    const runnerAttr = getAttr(preAttrs, 'data-runner') || getAttr(codeAttrs, 'data-runner');
     const isEventLoop = getAttr(preAttrs, 'data-event-loop') === 'true' || getAttr(codeAttrs, 'data-event-loop') === 'true';
     const runsRequired = isEventLoop ? 3 : 1;
 
@@ -128,6 +263,15 @@ async function verifyFile(filePath) {
         questionId,
         error: 'Missing "// Expected output:" comment block in runnable snippet',
       });
+      continue;
+    }
+
+    const isPlaywrightTest =
+      runnerAttr === 'playwright-test' ||
+      (/@playwright\/test/.test(code) && /\btest(?:\.describe)?\s*\(/.test(code));
+
+    if (isPlaywrightTest) {
+      pwBlocks.push({ questionId, code, expectedOutput });
       continue;
     }
 
@@ -186,6 +330,8 @@ async function verifyFile(filePath) {
 
     results.passedCount += 1;
   }
+
+  runPlaywrightBlocksBatch(pwBlocks, results);
 
   return results;
 }
