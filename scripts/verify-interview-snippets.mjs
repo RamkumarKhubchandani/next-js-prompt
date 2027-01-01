@@ -103,9 +103,25 @@ async function verifyFile(filePath) {
     const isEventLoop = getAttr(preAttrs, 'data-event-loop') === 'true' || getAttr(codeAttrs, 'data-event-loop') === 'true';
     const runsRequired = isEventLoop ? 3 : 1;
 
+    const ALLOWED_NODE_FLAGS = new Set(['--expose-gc']);
+    const rawNodeFlags = getAttr(preAttrs, 'data-node-flags') || getAttr(codeAttrs, 'data-node-flags') || '';
+    const nodeFlags = rawNodeFlags
+      .split(/\s+/)
+      .map((f) => f.trim())
+      .filter(Boolean);
+    const unsupportedFlag = nodeFlags.find((f) => !ALLOWED_NODE_FLAGS.has(f));
+
     results.runCount += 1;
     const code = decodeHtmlEntities(rawHtmlCode);
     const expectedOutput = extractExpectedOutput(code);
+
+    if (unsupportedFlag) {
+      results.failures.push({
+        questionId,
+        error: `Unsupported data-node-flags value "${unsupportedFlag}"`,
+      });
+      continue;
+    }
 
     if (expectedOutput === null) {
       results.failures.push({
@@ -118,7 +134,7 @@ async function verifyFile(filePath) {
     const outputs = [];
     let blockFailed = false;
     for (let runIdx = 0; runIdx < runsRequired; runIdx += 1) {
-      const child = spawnSync(process.execPath, ['--input-type=module'], {
+      const child = spawnSync(process.execPath, [...nodeFlags, '--input-type=module'], {
         input: code,
         encoding: 'utf8',
         timeout: 5000,

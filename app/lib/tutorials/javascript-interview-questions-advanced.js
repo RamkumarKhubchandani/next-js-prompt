@@ -658,11 +658,13 @@ console.log('same instance:', a === b, '| loads:', loads);
         <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
           Note this is an <strong>engine-specific implementation detail (V8)</strong>, not an ECMAScript requirement (SpiderMonkey and JavaScriptCore can optimize closure slots differently). Fix the retention hazard defensively in long-lived handlers by nulling temporary buffers once processed (<code>hugeBuffer = null</code>), keeping large temporary inputs inside a separate helper function scope, or returning only minimal primitive projections into the returned closure.
         </p>
-        <pre data-run="no-run" data-skip-reason="Engine GC / V8 Context retention illustration (requires V8 heap inspection or --expose-gc to observe across cycles)" class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono border border-slate-800"><code class="language-javascript">// Illustrative V8 closure-Context sharing example (not executed without --expose-gc)
+        <pre data-node-flags="--expose-gc" class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono border border-slate-800"><code class="language-javascript">// Run with: node --expose-gc
 let activeHeartbeat = null;
+let bufferRef = null;
 
 function mountLeakyStep() {
   const hugePayload = new Uint8Array(50 * 1024 * 1024);
+  bufferRef = new WeakRef(hugePayload);
   const previous = activeHeartbeat;
 
   // unusedCleanup captures hugePayload AND previous via V8's shared Context:
@@ -670,13 +672,47 @@ function mountLeakyStep() {
     if (previous) hugePayload[0] = 1;
   }
 
-  // activeHeartbeat never mentions hugePayload, yet shares the Context object!
-  activeHeartbeat = function logTick() {
-    return unusedCleanup.name;
-  };
+  // logTick never touches hugePayload, yet in V8 it shares the same Context object as unusedCleanup, so the buffer stays reachable.
+  activeHeartbeat = function logTick() { return previous ? 1 : 0; };
 }
 
-// Fix: isolate hugePayload in a helper or set hugePayload = null once finished.</code></pre>
+mountLeakyStep();
+global.gc();
+await new Promise((r) => setTimeout(r, 10));
+global.gc();
+console.log('buffer retained:', Boolean(bufferRef.deref()));
+
+// Expected output:
+// buffer retained: true</code></pre>
+        <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+          <strong>Fix:</strong> Isolate <code>hugePayload</code> inside a separate helper function scope (or set <code>hugePayload = null</code> before returning) so it never enters the shared <code>Context</code> held by <code>logTick</code>. Keep in mind this shared-<code>Context</code> retention is V8 behaviour, not required by ECMAScript.
+        </p>
+        <pre data-node-flags="--expose-gc" class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono border border-slate-800"><code class="language-javascript">// Run with: node --expose-gc
+let activeHeartbeat = null;
+let bufferRef = null;
+
+function processStepPayload(previous) {
+  const hugePayload = new Uint8Array(50 * 1024 * 1024);
+  bufferRef = new WeakRef(hugePayload);
+  if (previous) hugePayload[0] = 1;
+}
+
+function mountFixedStep() {
+  const previous = activeHeartbeat;
+  processStepPayload(previous);
+
+  // hugePayload is scoped to processStepPayload, so logTick cannot retain it:
+  activeHeartbeat = function logTick() { return previous ? 1 : 0; };
+}
+
+mountFixedStep();
+global.gc();
+await new Promise((r) => setTimeout(r, 10));
+global.gc();
+console.log('buffer retained:', Boolean(bufferRef.deref()));
+
+// Expected output:
+// buffer retained: false</code></pre>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
           <div class="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900">
             <strong class="block text-blue-900 dark:text-blue-300 mb-1">What the interviewer is checking</strong>
