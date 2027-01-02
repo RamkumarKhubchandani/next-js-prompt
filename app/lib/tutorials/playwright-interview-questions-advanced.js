@@ -130,6 +130,7 @@ export const playwrightInterviewQuestionsAdvanced = {
         <div>
           <span class="font-bold text-slate-900 dark:text-white block mb-1">Part of the Playwright Interview Bank:</span>
           <ul class="space-y-1 text-slate-600 dark:text-slate-300 list-none pl-0 m-0">
+            <li>• <strong>Series Hub:</strong> <a href="/blogs/playwright-interview-questions" class="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline">90 Playwright Interview Questions &amp; Top 20</a></li>
             <li>• <strong>Part 1:</strong> <a href="/blogs/playwright-interview-questions-fundamentals" class="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline">30 Fundamentals (PW-001–PW-030)</a></li>
             <li>• <strong>Previous (Part 2):</strong> <a href="/blogs/playwright-interview-questions-intermediate" class="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline">30 Intermediate Questions (PW-031–PW-060)</a></li>
             <li>• <strong>Part 3 (This Page):</strong> Advanced Debugging, CI &amp; Scenarios (<code>PW-061</code>–<code>PW-090</code>)</li>
@@ -398,8 +399,8 @@ export const playwrightInterviewQuestionsAdvanced = {
 
 test('actionTimeout fails missing action fast inside a larger test timeout budget', async ({ page }) =&gt; {
   test.setTimeout(10_000);
-  page.setDefaultTimeout(120); // fail individual actions after 120ms, not 10s
   await page.setContent('&lt;h1&gt;Ready&lt;/h1&gt;');
+  page.setDefaultTimeout(120); // fail individual actions after 120ms, not 10s
 
   let actionTimedOut = false;
   try {

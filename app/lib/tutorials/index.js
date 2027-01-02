@@ -94,6 +94,7 @@ import { javascriptInterviewQuestionsFundamentals } from './javascript-interview
 import { javascriptInterviewQuestionsIntermediate } from './javascript-interview-questions-intermediate';
 import { javascriptInterviewQuestionsAdvanced } from './javascript-interview-questions-advanced';
 import { javascriptInterviewQuestions } from './javascript-interview-questions';
+import { playwrightInterviewQuestions } from './playwright-interview-questions';
 import { playwrightInterviewQuestionsPart1 } from './playwright-interview-questions-part-1';
 import { playwrightInterviewQuestionsPart2 } from './playwright-interview-questions-part-2';
 import { playwrightInterviewQuestionsAdvanced } from './playwright-interview-questions-advanced';
@@ -103,6 +104,7 @@ const STATIC_TUTORIALS = [
   javascriptInterviewQuestionsFundamentals,
   javascriptInterviewQuestionsIntermediate,
   javascriptInterviewQuestionsAdvanced,
+  playwrightInterviewQuestions,
   playwrightInterviewQuestionsPart1,
   playwrightInterviewQuestionsPart2,
   playwrightInterviewQuestionsAdvanced,

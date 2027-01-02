@@ -134,6 +134,7 @@ export const playwrightInterviewQuestionsPart2 = {
         <div>
           <span class="font-bold text-slate-900 dark:text-white block mb-1">Part of the Playwright Interview Bank:</span>
           <ul class="space-y-1 text-slate-600 dark:text-slate-300 list-none pl-0 m-0">
+            <li>• <strong>Series Hub:</strong> <a href="/blogs/playwright-interview-questions" class="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline">90 Playwright Interview Questions &amp; Top 20</a></li>
             <li>• <strong>Previous (Part 1):</strong> <a href="/blogs/playwright-interview-questions-fundamentals" class="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline">30 Fundamentals (PW-001–PW-030)</a></li>
             <li>• <strong>Part 2 (This Page):</strong> Intermediate Fixtures, Auth, API &amp; Mocking (<code>PW-031</code>–<code>PW-060</code>)</li>
             <li>• <strong>Next (Part 3):</strong> <a href="/blogs/playwright-interview-questions-advanced" class="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline">30 Advanced, CI Sharding &amp; Scenarios (PW-061–PW-090)</a></li>

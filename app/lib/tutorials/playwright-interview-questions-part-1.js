@@ -134,9 +134,10 @@ export const playwrightInterviewQuestionsPart1 = {
         <div>
           <span class="font-bold text-slate-900 dark:text-white block mb-1">Part of the Playwright Interview Bank:</span>
           <ul class="space-y-1 text-slate-600 dark:text-slate-300 list-none pl-0 m-0">
+            <li>• <strong>Series Hub:</strong> <a href="/blogs/playwright-interview-questions" class="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline">90 Playwright Interview Questions &amp; Top 20</a></li>
             <li>• <strong>Part 1 (This Page):</strong> Fundamentals (<code>PW-001</code>–<code>PW-030</code>)</li>
-            <li>• <strong>Part 2 (Planned next):</strong> Intermediate Fixtures, Auth, API &amp; Mocking (<code>PW-031</code>–<code>PW-060</code>)</li>
-            <li>• <strong>Part 3 (Planned):</strong> Workers, CI Sharding &amp; Flaky Debugging (<code>PW-061</code>–<code>PW-090</code>)</li>
+            <li>• <strong>Next (Part 2):</strong> <a href="/blogs/playwright-interview-questions-intermediate" class="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline">30 Intermediate Fixtures, Auth &amp; Mocking (PW-031–PW-060)</a></li>
+            <li>• <strong>Part 3:</strong> <a href="/blogs/playwright-interview-questions-advanced" class="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline">30 Advanced CI Sharding &amp; Scenarios (PW-061–PW-090)</a></li>
             <li>• <strong>JavaScript Foundation:</strong> <a href="/blogs/javascript-interview-questions" class="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline">JavaScript Interview Question Bank</a></li>
           </ul>
         </div>
@@ -1175,19 +1176,30 @@ test('click waits until button becomes enabled', async ({ page }) => {
         </p>
         <pre data-runner="playwright-test" class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono border border-slate-800"><code class="language-typescript">import { test, expect } from '@playwright/test';
 
+declare global {
+  interface Window {
+    __mountAlert?: () =&gt; void;
+  }
+}
+
 test('web-first toBeVisible retries while isVisible does not', async ({ page }) => {
-  await page.setContent('&lt;div id="host"&gt;&lt;/div&gt;');
-  await page.evaluate(() =&gt; {
-    setTimeout(() =&gt; {
-      document.getElementById('host')!.innerHTML = '&lt;div role="alert"&gt;Saved&lt;/div&gt;';
-    }, 60);
-  });
+  await page.setContent(\`
+    &lt;div id="host"&gt;&lt;/div&gt;
+    &lt;script&gt;
+      window.__mountAlert = () =&gt; {
+        document.getElementById('host').innerHTML = '&lt;div role="alert"&gt;Saved&lt;/div&gt;';
+      };
+    &lt;/script&gt;
+  \`);
 
   const toast = page.getByRole('alert');
-  // Instant snapshot at ~0ms is false:
+  // Instant snapshot while alert is not yet mounted returns false without retrying:
   const immediateCheck = await toast.isVisible();
-  // Web-first assertion polls cleanly until the 60ms alert mounts:
-  await expect(toast).toBeVisible();
+
+  // Start web-first assertion, then mount the alert deterministically:
+  const waitVisible = expect(toast).toBeVisible();
+  await page.evaluate(() =&gt; window.__mountAlert?.());
+  await waitVisible;
 
   console.log('immediate isVisible at 0ms:', immediateCheck);
   console.log('web-first toBeVisible passed:', true);
@@ -1420,18 +1432,28 @@ test('dispatchEvent triggers handler even when button is obscured or disabled-st
         </p>
         <pre data-runner="playwright-test" class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono border border-slate-800"><code class="language-typescript">import { test, expect } from '@playwright/test';
 
-test('toHaveCount retries async list rendering', async ({ page }) => {
-  await page.setContent('&lt;ul&gt;&lt;/ul&gt;');
-  await page.evaluate(() =&gt; {
-    setTimeout(() =&gt; {
-      document.querySelector('ul')!.innerHTML =
-        '&lt;li&gt;A&lt;/li&gt;&lt;li&gt;B&lt;/li&gt;&lt;li&gt;C&lt;/li&gt;&lt;li&gt;D&lt;/li&gt;&lt;li&gt;E&lt;/li&gt;';
-    }, 50);
-  });
+declare global {
+  interface Window {
+    __renderRows?: () =&gt; void;
+  }
+}
+
+test('toHaveCount retries async list rendering deterministically', async ({ page }) => {
+  await page.setContent(\`
+    &lt;ul&gt;&lt;/ul&gt;
+    &lt;script&gt;
+      window.__renderRows = () =&gt; {
+        document.querySelector('ul').innerHTML =
+          '&lt;li&gt;A&lt;/li&gt;&lt;li&gt;B&lt;/li&gt;&lt;li&gt;C&lt;/li&gt;&lt;li&gt;D&lt;/li&gt;&lt;li&gt;E&lt;/li&gt;';
+      };
+    &lt;/script&gt;
+  \`);
 
   const rows = page.getByRole('listitem');
   const instantCount = await rows.count();
-  await expect(rows).toHaveCount(5);
+  const waitFive = expect(rows).toHaveCount(5);
+  await page.evaluate(() =&gt; window.__renderRows?.());
+  await waitFive;
 
   console.log('instant count:', instantCount);
   console.log('settled count:', await rows.count());
@@ -2027,15 +2049,18 @@ test('toHaveURL asserts pushState client routing reliably', async ({ page }) => 
         <p class="text-sm text-slate-300 leading-relaxed m-0">
           Ready to move beyond fundamentals into custom fixtures, <code>storageState</code> authentication, API testing, network mocking, and CI sharding? Train live on real pull requests or strengthen your JavaScript/TypeScript fundamentals alongside a senior practitioner mentor.
         </p>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm pt-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm pt-2">
+          <a href="/blogs/playwright-interview-questions" class="block p-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 font-semibold text-emerald-200 transition">
+            ← Back to Playwright Hub
+          </a>
+          <a href="/blogs/playwright-interview-questions-intermediate" class="block p-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 font-semibold text-emerald-200 transition">
+            Next: Part 2 (Intermediate) →
+          </a>
           <a href="/training/playwright-typescript-training" class="block p-3.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 font-semibold text-emerald-200 transition">
             Playwright TypeScript Training →
           </a>
           <a href="/training/playwright-java-training" class="block p-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 font-semibold text-emerald-300 transition">
             Playwright Java Training →
-          </a>
-          <a href="/blogs/javascript-interview-questions" class="block p-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 font-semibold text-cyan-300 transition">
-            JavaScript Interview Bank (100 Qs) →
           </a>
         </div>
         <div class="pt-3 border-t border-white/10 text-xs text-slate-300 space-y-2">
