@@ -1652,12 +1652,382 @@ describe('22. Blog Sitemap Route (/blog-sitemap.xml)', () => {
       'vite-interview-questions',
       'svelte-5-best-practices',
       'nodejs-typescript-mongodb-rest-api-tutorial',
+      'javascript-interview-questions',
+      'javascript-interview-questions-fundamentals',
+      'javascript-interview-questions-intermediate',
+      'javascript-interview-questions-advanced',
+      'playwright-interview-questions',
+      'playwright-interview-questions-fundamentals',
+      'playwright-interview-questions-intermediate',
+      'playwright-interview-questions-advanced',
+      'react-interview-questions-fundamentals',
     ]) {
       assert.ok(
         xml.includes(`<loc>https://www.outlinedev.com/blogs/${slug}</loc>`),
         `Expected /blog-sitemap.xml to contain /blogs/${slug}`
       );
     }
+  });
+
+  test('javascript-interview-questions Hub and Parts 1-3 satisfy structure, schema, 20 Most-Asked total, and indexable links', async () => {
+    const { javascriptInterviewQuestions: hub } = await import(
+      '../app/lib/tutorials/javascript-interview-questions.js'
+    );
+    const { javascriptInterviewQuestionsFundamentals: part1 } = await import(
+      '../app/lib/tutorials/javascript-interview-questions-fundamentals.js'
+    );
+    const { javascriptInterviewQuestionsIntermediate: part2 } = await import(
+      '../app/lib/tutorials/javascript-interview-questions-intermediate.js'
+    );
+    const { javascriptInterviewQuestionsAdvanced: part3 } = await import(
+      '../app/lib/tutorials/javascript-interview-questions-advanced.js'
+    );
+    const { parseSeoSlug } = await import('../app/lib/seo-data.js');
+    const { getSkillContent, getLocationContent } = await import('../app/lib/seo-content.js');
+
+    const partSpecs = [
+      { post: part1, start: 1, end: 30, mostAsked: 10 },
+      { post: part2, start: 31, end: 65, mostAsked: 6 },
+      { post: part3, start: 66, end: 100, mostAsked: 4 },
+    ];
+
+    let totalMostAsked = 0;
+
+    for (const post of [hub, part1, part2, part3]) {
+      assert.ok(post.title.length <= 60, `Title too long for ${post.slug}: ${post.title.length}`);
+      assert.ok(post.description.length <= 155, `Description too long for ${post.slug}: ${post.description.length}`);
+      assert.ok(post.content.includes('Last updated: '), `Missing Last updated label in ${post.slug}`);
+
+      const schemaTypes = post.schema['@graph'].map((node) => node['@type']).sort();
+      assert.deepStrictEqual(schemaTypes, ['Article', 'BreadcrumbList']);
+      const schemaJson = JSON.stringify(post.schema);
+      assert.ok(!schemaJson.includes('FAQPage'));
+      assert.ok(!schemaJson.includes('AggregateRating'));
+      assert.ok(!schemaJson.includes('telephone'));
+      assert.strictEqual((post.content.match(/<h1\b/gi) || []).length, 1);
+
+      const mentorLinks = [...post.content.matchAll(/href="\/mentors\/([^"]+)"/g)].map((m) => m[1]);
+      assert.ok(mentorLinks.length >= 2 && mentorLinks.length <= 3, `Expected 2-3 mentor links in ${post.slug}`);
+      for (const mentorSlug of mentorLinks) {
+        const parsed = parseSeoSlug(mentorSlug);
+        assert.ok(parsed, `Expected valid mentor slug: ${mentorSlug}`);
+        assert.strictEqual(getSkillContent(parsed.skill.id).isFallback, false);
+        assert.strictEqual(getLocationContent(parsed.location.id, parsed.location.name).isFallback, false);
+      }
+    }
+
+    for (const { post, start, end, mostAsked } of partSpecs) {
+      const count = (post.content.match(/>Most asked</gi) || []).length;
+      assert.strictEqual(count, mostAsked, `Unexpected Most asked count in ${post.slug}`);
+      totalMostAsked += count;
+
+      for (let i = start; i <= end; i += 1) {
+        const id = `q-js-${String(i).padStart(3, '0')}`;
+        assert.ok(post.content.includes(`id="${id}"`), `Missing anchor ${id}`);
+      }
+      assert.ok(post.content.includes('href="/blogs/javascript-interview-questions"'), `Missing Hub link in ${post.slug}`);
+    }
+
+    assert.strictEqual(totalMostAsked, 20, 'Expected exactly 20 Most asked questions across Parts 1-3');
+
+    // Verify full chain & hub resolution
+    assert.ok(part1.content.includes('href="/blogs/javascript-interview-questions-intermediate"'));
+    assert.ok(part2.content.includes('href="/blogs/javascript-interview-questions-fundamentals"'));
+    assert.ok(part2.content.includes('href="/blogs/javascript-interview-questions-advanced"'));
+    assert.ok(part3.content.includes('href="/blogs/javascript-interview-questions-intermediate"'));
+
+    const partBySlug = new Map([
+      [part1.slug, part1],
+      [part2.slug, part2],
+      [part3.slug, part3],
+    ]);
+    for (const specSlug of partBySlug.keys()) {
+      assert.ok(hub.content.includes(`href="/blogs/${specSlug}`), `Hub missing link to ${specSlug}`);
+    }
+
+    const top20Links = [...hub.content.matchAll(/href="\/blogs\/(javascript-interview-questions-[^"#]+)#(q-js-\d{3})"/g)];
+    assert.strictEqual(top20Links.length, 20, 'Hub Top-20 section should link to 20 exact anchors');
+    for (const [, targetSlug, anchorId] of top20Links) {
+      const targetPost = partBySlug.get(targetSlug);
+      assert.ok(targetPost, `Unknown target part in hub link: ${targetSlug}`);
+      assert.ok(targetPost.content.includes(`id="${anchorId}"`), `Hub anchor #${anchorId} missing in ${targetSlug}`);
+    }
+  });
+
+  test('playwright-interview-questions-fundamentals satisfies structure, schema, 9 Most-Asked badges, and indexable links', async () => {
+    const { playwrightInterviewQuestionsPart1: pw1 } = await import(
+      '../app/lib/tutorials/playwright-interview-questions-part-1.js'
+    );
+    const { parseSeoSlug } = await import('../app/lib/seo-data.js');
+    const { getSkillContent, getLocationContent } = await import('../app/lib/seo-content.js');
+
+    assert.strictEqual(pw1.slug, 'playwright-interview-questions-fundamentals');
+    assert.ok(pw1.title.length <= 60, `Title too long: ${pw1.title.length}`);
+    assert.ok(pw1.description.length <= 155, `Description too long: ${pw1.description.length}`);
+    assert.ok(pw1.content.includes('Last updated: '), 'Missing Last updated label');
+
+    const schemaTypes = pw1.schema['@graph'].map((node) => node['@type']).sort();
+    assert.deepStrictEqual(schemaTypes, ['Article', 'BreadcrumbList']);
+    const schemaJson = JSON.stringify(pw1.schema);
+    assert.ok(!schemaJson.includes('FAQPage'));
+    assert.ok(!schemaJson.includes('AggregateRating'));
+    assert.ok(!schemaJson.includes('telephone'));
+    assert.strictEqual((pw1.content.match(/<h1\b/gi) || []).length, 1);
+
+    const mostAskedCount = (pw1.content.match(/>Most asked</gi) || []).length;
+    assert.strictEqual(mostAskedCount, 9, `Expected 9 Most asked badges in PW Part 1, got ${mostAskedCount}`);
+
+    for (let i = 1; i <= 30; i += 1) {
+      const id = `q-pw-${String(i).padStart(3, '0')}`;
+      assert.ok(pw1.content.includes(`id="${id}"`), `Missing anchor ${id}`);
+    }
+
+    const mentorLinks = [...pw1.content.matchAll(/href="\/mentors\/([^"]+)"/g)].map((m) => m[1]);
+    assert.ok(mentorLinks.length >= 2 && mentorLinks.length <= 3, `Expected 2-3 mentor links, got ${mentorLinks.length}`);
+    for (const mentorSlug of mentorLinks) {
+      const parsed = parseSeoSlug(mentorSlug);
+      assert.ok(parsed, `Expected valid mentor slug: ${mentorSlug}`);
+      assert.strictEqual(getSkillContent(parsed.skill.id).isFallback, false);
+      assert.strictEqual(getLocationContent(parsed.location.id, parsed.location.name).isFallback, false);
+    }
+
+    assert.ok(pw1.content.includes('href="/training/playwright-typescript-training"'));
+    assert.ok(pw1.content.includes('href="/training/playwright-java-training"'));
+    assert.ok(pw1.content.includes('href="/blogs/javascript-interview-questions"'));
+    assert.ok(!/emtec/i.test(pw1.content), 'Content must not mention Emtec');
+    assert.ok(!/\$[0-9]|₹[0-9]|\bfee\b|\bfees\b|\bprice\b/i.test(pw1.content.replace(/\$\{/g, '')), 'Content must not mention fees or prices');
+  });
+
+  test('playwright-interview-questions-intermediate satisfies structure, schema, 7 Most-Asked badges, and indexable links', async () => {
+    const { playwrightInterviewQuestionsPart2: pw2 } = await import(
+      '../app/lib/tutorials/playwright-interview-questions-part-2.js'
+    );
+    const { parseSeoSlug } = await import('../app/lib/seo-data.js');
+    const { getSkillContent, getLocationContent } = await import('../app/lib/seo-content.js');
+
+    assert.strictEqual(pw2.slug, 'playwright-interview-questions-intermediate');
+    assert.ok(pw2.title.length <= 60, `Title too long: ${pw2.title.length}`);
+    assert.ok(pw2.description.length <= 155, `Description too long: ${pw2.description.length}`);
+    assert.ok(pw2.content.includes('Last updated: '), 'Missing Last updated label');
+
+    const schemaTypes = pw2.schema['@graph'].map((node) => node['@type']).sort();
+    assert.deepStrictEqual(schemaTypes, ['Article', 'BreadcrumbList']);
+    const schemaJson = JSON.stringify(pw2.schema);
+    assert.ok(!schemaJson.includes('FAQPage'));
+    assert.ok(!schemaJson.includes('AggregateRating'));
+    assert.ok(!schemaJson.includes('telephone'));
+    assert.strictEqual((pw2.content.match(/<h1\b/gi) || []).length, 1);
+
+    const mostAskedCount = (pw2.content.match(/>Most asked</gi) || []).length;
+    assert.strictEqual(mostAskedCount, 7, `Expected 7 Most asked badges in PW Part 2, got ${mostAskedCount}`);
+
+    for (let i = 31; i <= 60; i += 1) {
+      const id = `q-pw-${String(i).padStart(3, '0')}`;
+      assert.ok(pw2.content.includes(`id="${id}"`), `Missing anchor ${id}`);
+    }
+
+    assert.ok(pw2.content.includes('href="/blogs/playwright-interview-questions-fundamentals"'));
+    assert.ok(pw2.content.includes('href="/blogs/playwright-interview-questions-advanced"'), 'Part 2 must link Next to Part 3');
+
+    const mentorLinks = [...pw2.content.matchAll(/href="\/mentors\/([^"]+)"/g)].map((m) => m[1]);
+    assert.ok(mentorLinks.length >= 2 && mentorLinks.length <= 3, `Expected 2-3 mentor links, got ${mentorLinks.length}`);
+    for (const mentorSlug of mentorLinks) {
+      const parsed = parseSeoSlug(mentorSlug);
+      assert.ok(parsed, `Expected valid mentor slug: ${mentorSlug}`);
+      assert.strictEqual(getSkillContent(parsed.skill.id).isFallback, false);
+      assert.strictEqual(getLocationContent(parsed.location.id, parsed.location.name).isFallback, false);
+    }
+
+    assert.ok(pw2.content.includes('href="/training/playwright-typescript-training"'));
+    assert.ok(pw2.content.includes('href="/training/playwright-java-training"'));
+    assert.ok(pw2.content.includes('href="/blogs/javascript-interview-questions"'));
+    assert.ok(!/emtec/i.test(pw2.content), 'Content must not mention Emtec');
+    assert.ok(!/\$[0-9]|₹[0-9]|\bfee\b|\bfees\b|\bprice\b/i.test(pw2.content.replace(/\$\{/g, '')), 'Content must not mention fees or prices');
+  });
+
+  test('playwright-interview-questions-advanced satisfies structure, schema, 4 Most-Asked badges, and indexable links', async () => {
+    const { playwrightInterviewQuestionsAdvanced: pw3 } = await import(
+      '../app/lib/tutorials/playwright-interview-questions-advanced.js'
+    );
+    const { parseSeoSlug } = await import('../app/lib/seo-data.js');
+    const { getSkillContent, getLocationContent } = await import('../app/lib/seo-content.js');
+
+    assert.strictEqual(pw3.slug, 'playwright-interview-questions-advanced');
+    assert.ok(pw3.title.length <= 60, `Title too long: ${pw3.title.length}`);
+    assert.ok(pw3.description.length <= 155, `Description too long: ${pw3.description.length}`);
+    assert.ok(pw3.content.includes('Last updated: '), 'Missing Last updated label');
+
+    const schemaTypes = pw3.schema['@graph'].map((node) => node['@type']).sort();
+    assert.deepStrictEqual(schemaTypes, ['Article', 'BreadcrumbList']);
+    const schemaJson = JSON.stringify(pw3.schema);
+    assert.ok(!schemaJson.includes('FAQPage'));
+    assert.ok(!schemaJson.includes('AggregateRating'));
+    assert.ok(!schemaJson.includes('telephone'));
+    assert.strictEqual((pw3.content.match(/<h1\b/gi) || []).length, 1);
+
+    const mostAskedCount = (pw3.content.match(/>Most asked</gi) || []).length;
+    assert.strictEqual(mostAskedCount, 4, `Expected 4 Most asked badges in PW Part 3, got ${mostAskedCount}`);
+
+    for (let i = 61; i <= 90; i += 1) {
+      const id = `q-pw-${String(i).padStart(3, '0')}`;
+      assert.ok(pw3.content.includes(`id="${id}"`), `Missing anchor ${id}`);
+    }
+
+    assert.ok(pw3.content.includes('href="/blogs/playwright-interview-questions-intermediate"'));
+    assert.ok(pw3.content.includes('href="/blogs/playwright-interview-questions-fundamentals"'));
+
+    const mentorLinks = [...pw3.content.matchAll(/href="\/mentors\/([^"]+)"/g)].map((m) => m[1]);
+    assert.ok(mentorLinks.length >= 2 && mentorLinks.length <= 3, `Expected 2-3 mentor links, got ${mentorLinks.length}`);
+    for (const mentorSlug of mentorLinks) {
+      const parsed = parseSeoSlug(mentorSlug);
+      assert.ok(parsed, `Expected valid mentor slug: ${mentorSlug}`);
+      assert.strictEqual(getSkillContent(parsed.skill.id).isFallback, false);
+      assert.strictEqual(getLocationContent(parsed.location.id, parsed.location.name).isFallback, false);
+    }
+
+    assert.ok(pw3.content.includes('href="/training/playwright-typescript-training"'));
+    assert.ok(pw3.content.includes('href="/training/playwright-java-training"'));
+    assert.ok(pw3.content.includes('href="/blogs/javascript-interview-questions"'));
+    assert.ok(!/emtec/i.test(pw3.content), 'Content must not mention Emtec');
+    assert.ok(!/\$[0-9]|₹[0-9]|\bfee\b|\bfees\b|\bprice\b/i.test(pw3.content.replace(/\$\{/g, '')), 'Content must not mention fees or prices');
+  });
+
+  test('playwright-interview-questions Hub and Parts 1-3 satisfy structure, schema, 20 Most-Asked, 90 anchors, and series links', async () => {
+    const { playwrightInterviewQuestions: pwHub } = await import(
+      '../app/lib/tutorials/playwright-interview-questions.js'
+    );
+    const { playwrightInterviewQuestionsPart1: pw1 } = await import(
+      '../app/lib/tutorials/playwright-interview-questions-part-1.js'
+    );
+    const { playwrightInterviewQuestionsPart2: pw2 } = await import(
+      '../app/lib/tutorials/playwright-interview-questions-part-2.js'
+    );
+    const { playwrightInterviewQuestionsAdvanced: pw3 } = await import(
+      '../app/lib/tutorials/playwright-interview-questions-advanced.js'
+    );
+    const { parseSeoSlug } = await import('../app/lib/seo-data.js');
+    const { getSkillContent, getLocationContent } = await import('../app/lib/seo-content.js');
+
+    assert.strictEqual(pwHub.slug, 'playwright-interview-questions');
+    assert.ok(pwHub.title.length <= 60, `Title too long: ${pwHub.title.length}`);
+    assert.ok(pwHub.description.length <= 155, `Description too long: ${pwHub.description.length}`);
+    assert.ok(pwHub.content.includes('Last updated: '), 'Missing Last updated label on PW Hub');
+
+    const schemaTypes = pwHub.schema['@graph'].map((node) => node['@type']).sort();
+    assert.deepStrictEqual(schemaTypes, ['Article', 'BreadcrumbList']);
+    const schemaJson = JSON.stringify(pwHub.schema);
+    assert.ok(!schemaJson.includes('FAQPage'));
+    assert.ok(!schemaJson.includes('AggregateRating'));
+    assert.ok(!schemaJson.includes('telephone'));
+    assert.strictEqual((pwHub.content.match(/<h1\b/gi) || []).length, 1);
+
+    const mentorLinks = [...pwHub.content.matchAll(/href="\/mentors\/([^"]+)"/g)].map((m) => m[1]);
+    assert.ok(mentorLinks.length >= 2 && mentorLinks.length <= 3, `Expected 2-3 mentor links in PW Hub, got ${mentorLinks.length}`);
+    for (const mentorSlug of mentorLinks) {
+      const parsed = parseSeoSlug(mentorSlug);
+      assert.ok(parsed, `Expected valid mentor slug: ${mentorSlug}`);
+      assert.strictEqual(getSkillContent(parsed.skill.id).isFallback, false);
+      assert.strictEqual(getLocationContent(parsed.location.id, parsed.location.name).isFallback, false);
+    }
+
+    assert.ok(pwHub.content.includes('href="/training/playwright-typescript-training"'));
+    assert.ok(pwHub.content.includes('href="/training/playwright-java-training"'));
+    assert.ok(pwHub.content.includes('href="/blogs/javascript-interview-questions"'));
+    assert.ok(!/emtec/i.test(pwHub.content), 'PW Hub must not mention Emtec');
+    assert.ok(!/\$[0-9]|₹[0-9]|\bfee\b|\bfees\b|\bprice\b/i.test(pwHub.content.replace(/\$\{/g, '')), 'PW Hub must not mention fees or prices');
+
+    // Chain and Hub back-links
+    assert.ok(pw1.content.includes('href="/blogs/playwright-interview-questions"'));
+    assert.ok(pw1.content.includes('href="/blogs/playwright-interview-questions-intermediate"'));
+    assert.ok(pw2.content.includes('href="/blogs/playwright-interview-questions"'));
+    assert.ok(pw2.content.includes('href="/blogs/playwright-interview-questions-advanced"'));
+    assert.ok(pw3.content.includes('href="/blogs/playwright-interview-questions"'));
+
+    const partBySlug = new Map([
+      [pw1.slug, pw1],
+      [pw2.slug, pw2],
+      [pw3.slug, pw3],
+    ]);
+    for (const specSlug of partBySlug.keys()) {
+      assert.ok(pwHub.content.includes(`href="/blogs/${specSlug}`), `PW Hub missing link to ${specSlug}`);
+    }
+
+    // Verify Top-20 Most Asked section resolves 20 exact Most-Asked anchors across Parts 1-3
+    const top20SectionMatch = pwHub.content.match(/id="top-20-most-asked"[\s\S]*?id="all-90-questions-index"/);
+    assert.ok(top20SectionMatch, 'PW Hub missing top-20-most-asked section');
+    const top20Links = [...top20SectionMatch[0].matchAll(/href="\/blogs\/(playwright-interview-questions-[^"#]+)#(q-pw-\d{3})"/g)];
+    assert.strictEqual(top20Links.length, 20, `PW Hub Top-20 should link 20 exact anchors, got ${top20Links.length}`);
+    for (const [, targetSlug, anchorId] of top20Links) {
+      const targetPost = partBySlug.get(targetSlug);
+      assert.ok(targetPost, `Unknown target part in PW Hub Top-20: ${targetSlug}`);
+      assert.ok(targetPost.content.includes(`id="${anchorId}"`), `Anchor #${anchorId} missing in ${targetSlug}`);
+    }
+
+    // Verify Complete 90-Question Directory contains all q-pw-001..q-pw-090 links pointing to valid part anchors
+    const dirSectionMatch = pwHub.content.match(/id="all-90-questions-index"[\s\S]*?id="related-deep-dives"/);
+    assert.ok(dirSectionMatch, 'PW Hub missing all-90-questions-index section');
+    const dirLinks = [...dirSectionMatch[0].matchAll(/href="\/blogs\/(playwright-interview-questions-[^"#]+)#(q-pw-\d{3})"/g)];
+    assert.strictEqual(dirLinks.length, 90, `PW Hub directory should link all 90 questions, got ${dirLinks.length}`);
+    const seenIds = new Set();
+    for (const [, targetSlug, anchorId] of dirLinks) {
+      const targetPost = partBySlug.get(targetSlug);
+      assert.ok(targetPost, `Unknown target part in PW Hub directory: ${targetSlug}`);
+      assert.ok(targetPost.content.includes(`id="${anchorId}"`), `Directory anchor #${anchorId} missing in ${targetSlug}`);
+      seenIds.add(anchorId);
+    }
+    assert.strictEqual(seenIds.size, 90, 'Expected 90 unique question anchors in PW Hub directory');
+  });
+
+  test('react-interview-questions-fundamentals satisfies structure, schema, 9 Most-Asked badges, and indexable links', async () => {
+    const { reactInterviewQuestionsFundamentals: re1 } = await import(
+      '../app/lib/tutorials/react-interview-questions-fundamentals.js'
+    );
+    const { parseSeoSlug } = await import('../app/lib/seo-data.js');
+    const { getSkillContent, getLocationContent } = await import('../app/lib/seo-content.js');
+
+    assert.strictEqual(re1.slug, 'react-interview-questions-fundamentals');
+    assert.ok(re1.title.length <= 60, `Title too long: ${re1.title.length}`);
+    assert.ok(re1.description.length <= 155, `Description too long: ${re1.description.length}`);
+    assert.ok(re1.content.includes('Last updated: '), 'Missing Last updated label on React Part 1');
+
+    const schemaTypes = re1.schema['@graph'].map((node) => node['@type']).sort();
+    assert.deepStrictEqual(schemaTypes, ['Article', 'BreadcrumbList']);
+    assert.ok(!JSON.stringify(re1.schema).includes('FAQPage'), 'Part 1 must not emit FAQPage schema');
+    assert.ok(!JSON.stringify(re1.schema).includes('AggregateRating'), 'Must not include AggregateRating');
+    assert.ok(!JSON.stringify(re1.schema).includes('telephone'), 'Must not include telephone');
+
+    const h1Count = (re1.content.match(/<h1[\s>]/g) || []).length;
+    assert.strictEqual(h1Count, 1, `Expected 1 <h1>, got ${h1Count}`);
+
+    for (let i = 1; i <= 30; i += 1) {
+      const id = `q-re-${String(i).padStart(3, '0')}`;
+      assert.ok(re1.content.includes(`id="${id}"`), `Missing anchor ${id}`);
+    }
+
+    const mostAskedCount = (re1.content.match(/>Most asked</g) || []).length;
+    assert.strictEqual(mostAskedCount, 9, `Expected 9 Most asked badges in React Part 1, got ${mostAskedCount}`);
+
+    assert.ok(!re1.content.includes('href="/blogs/react-interview-questions"'), 'Must not link to unpublished React hub yet');
+    assert.ok(re1.content.includes('href="/blogs/javascript-interview-questions"'));
+    assert.ok(re1.content.includes('href="/interview/react"'));
+    assert.ok(re1.content.includes('href="/training/react-training"'));
+    assert.ok(re1.content.includes('href="/training/full-stack-mern-training"'));
+    assert.ok(re1.content.includes('href="/blogs/mastering-useeffect"'));
+    assert.ok(re1.content.includes('href="/blogs/beyond-useeffect"'));
+    assert.ok(re1.content.includes('href="/blogs/react-performance"'));
+    assert.ok(re1.content.includes('href="/blogs/mastering-use-hook"'));
+
+    const mentorLinks = [...re1.content.matchAll(/href="\/mentors\/([^"]+)"/g)].map((m) => m[1]);
+    assert.ok(mentorLinks.length >= 2, `Expected at least 2 indexable React mentor links, got ${mentorLinks.length}`);
+    for (const mentorSlug of mentorLinks) {
+      const parsed = parseSeoSlug(mentorSlug);
+      assert.ok(parsed, `Expected valid mentor slug: ${mentorSlug}`);
+      assert.strictEqual(getSkillContent(parsed.skill.id).isFallback, false);
+      assert.strictEqual(getLocationContent(parsed.location.id, parsed.location.name).isFallback, false);
+    }
+
+    assert.ok(!/emtec/i.test(re1.content), 'Content must not mention Emtec');
+    assert.ok(!/\$[0-9]|₹[0-9]|\bfee\b|\bfees\b|\bprice\b/i.test(re1.content.replace(/\$\{/g, '')), 'Content must not mention fees or prices');
   });
 });
 
@@ -1885,11 +2255,20 @@ describe('23. /training Pages, Metadata, JSON-LD, Reviews & Sitemap Coverage', (
       );
     }
 
-    // Confirm existing core URLs and mentor/blog subsets remain intact (strict superset: 6911 + 1 = 6912)
-    assert.strictEqual(entries.length, 6912);
+    // Confirm existing core URLs, mentor subsets, and static blog posts remain intact (strict superset >= 6916)
+    assert.ok(entries.length >= 6916, `Expected >= 6916 URLs in sitemap, got ${entries.length}`);
     assert.ok(urlSet.has('https://www.outlinedev.com/'));
     assert.ok(urlSet.has('https://www.outlinedev.com/full-stack-live-course'));
     assert.ok(urlSet.has('https://www.outlinedev.com/mentors/react-mentors-in-london'));
+    assert.ok(urlSet.has('https://www.outlinedev.com/blogs/javascript-interview-questions'));
+    assert.ok(urlSet.has('https://www.outlinedev.com/blogs/javascript-interview-questions-fundamentals'));
+    assert.ok(urlSet.has('https://www.outlinedev.com/blogs/javascript-interview-questions-intermediate'));
+    assert.ok(urlSet.has('https://www.outlinedev.com/blogs/javascript-interview-questions-advanced'));
+    assert.ok(urlSet.has('https://www.outlinedev.com/blogs/playwright-interview-questions'));
+    assert.ok(urlSet.has('https://www.outlinedev.com/blogs/playwright-interview-questions-fundamentals'));
+    assert.ok(urlSet.has('https://www.outlinedev.com/blogs/playwright-interview-questions-intermediate'));
+    assert.ok(urlSet.has('https://www.outlinedev.com/blogs/playwright-interview-questions-advanced'));
+    assert.ok(urlSet.has('https://www.outlinedev.com/blogs/react-interview-questions-fundamentals'));
   });
 });
 

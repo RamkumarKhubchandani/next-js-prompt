@@ -90,8 +90,26 @@ import { webpackInterviewQuestions } from './webpack-interview-questions';
 import { viteInterviewQuestions } from './vite-interview-questions';
 import { svelte5BestPractices } from './svelte-5-best-practices';
 import { nodejsTypescriptMongodbRestApiTutorial } from './nodejs-typescript-mongodb-rest-api-tutorial';
+import { javascriptInterviewQuestionsFundamentals } from './javascript-interview-questions-fundamentals';
+import { javascriptInterviewQuestionsIntermediate } from './javascript-interview-questions-intermediate';
+import { javascriptInterviewQuestionsAdvanced } from './javascript-interview-questions-advanced';
+import { javascriptInterviewQuestions } from './javascript-interview-questions';
+import { playwrightInterviewQuestions } from './playwright-interview-questions';
+import { playwrightInterviewQuestionsPart1 } from './playwright-interview-questions-part-1';
+import { playwrightInterviewQuestionsPart2 } from './playwright-interview-questions-part-2';
+import { playwrightInterviewQuestionsAdvanced } from './playwright-interview-questions-advanced';
+import { reactInterviewQuestionsFundamentals } from './react-interview-questions-fundamentals';
 
 const STATIC_TUTORIALS = [
+  javascriptInterviewQuestions,
+  javascriptInterviewQuestionsFundamentals,
+  javascriptInterviewQuestionsIntermediate,
+  javascriptInterviewQuestionsAdvanced,
+  playwrightInterviewQuestions,
+  playwrightInterviewQuestionsPart1,
+  playwrightInterviewQuestionsPart2,
+  playwrightInterviewQuestionsAdvanced,
+  reactInterviewQuestionsFundamentals,
   nodejsTypescriptMongodbRestApiTutorial,
   svelte5BestPractices,
   viteInterviewQuestions,
