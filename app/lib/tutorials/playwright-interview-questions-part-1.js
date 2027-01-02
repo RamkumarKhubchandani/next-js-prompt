@@ -1586,34 +1586,44 @@ test('expect.soft, expect.poll, and toPass in action', async ({ page }) => {
           PW-024: How do negating assertions like <code>await expect(spinner).not.toBeVisible()</code> behave if the element hasn't appeared yet at millisecond zero?
         </h3>
         <p class="text-sm md:text-base leading-relaxed">
-          <strong>Short answer:</strong> Negating visibility checks pass the very instant the element is absent from the DOM—so if you click Submit and immediately run <code>await expect(spinner).not.toBeVisible()</code> before React even mounts the spinner on the next tick, it passes prematurely at <code>0ms</code>. Always assert the positive start condition (or better, assert the final loaded outcome like <code>Order confirmed</code>) instead of relying solely on absence.
+          <strong>Short answer:</strong> Negating visibility checks pass the very instant the element is absent from the DOM—so if you click Submit and immediately run <code>await expect(spinner).not.toBeVisible()</code> before the UI even renders the spinner (or before the async task finishes), it passes prematurely at <code>0ms</code>. Always assert the positive start condition (or better, assert the final loaded outcome like <code>Order confirmed</code>) instead of relying solely on absence, and control async completion explicitly so the spinner cannot vanish before Playwright asserts it is visible.
         </p>
         <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-          Even when confirming an error toast disappears or a row is deleted, first assert the element was visible (or the API mutation resolved via <code>waitForResponse</code>), then assert <code>toBeHidden()</code> / <code>not.toBeVisible()</code> so the test verifies a real transition.
+          Testing a spinner lifecycle against arbitrary timers is inherently flaky: if a quick task finishes before <code>expect(spinner).toBeVisible()</code> polls, the assertion fails. Instead, hold the pending task open via a mocked route or a page-controlled promise (<code>window.__finish</code>), assert <code>toBeVisible()</code>, release the task, and then assert <code>not.toBeVisible()</code> alongside the settled UI state.
         </p>
         <pre data-runner="playwright-test" class="bg-slate-900 text-slate-100 p-4 rounded-xl overflow-x-auto text-xs font-mono border border-slate-800"><code class="language-typescript">import { test, expect } from '@playwright/test';
 
-test('confirm loaded result instead of racing not.toBeVisible at 0ms', async ({ page }) => {
+declare global {
+  interface Window {
+    __finish?: () =&gt; void;
+  }
+}
+
+test('deterministically verify spinner visibility before not.toBeVisible', async ({ page }) =&gt; {
   await page.setContent(\`
     &lt;button&gt;Submit&lt;/button&gt;
     &lt;div id="area"&gt;&lt;/div&gt;
     &lt;script&gt;
-      document.querySelector('button').onclick = () =&gt; {
-        setTimeout(() =&gt; {
-          document.getElementById('area').innerHTML = '&lt;div role="progressbar"&gt;Loading&lt;/div&gt;';
-          setTimeout(() =&gt; {
-            document.getElementById('area').innerHTML = '&lt;p&gt;Order confirmed&lt;/p&gt;';
-          }, 50);
-        }, 30);
+      document.querySelector('button').onclick = async () =&gt; {
+        const area = document.getElementById('area');
+        area.innerHTML = '&lt;div role="progressbar"&gt;Loading&lt;/div&gt;';
+        await new Promise((resolve) =&gt; {
+          window.__finish = resolve;
+        });
+        area.innerHTML = '&lt;p&gt;Order confirmed&lt;/p&gt;';
       };
     &lt;/script&gt;
   \`);
 
   const spinner = page.getByRole('progressbar');
   await page.getByRole('button', { name: 'Submit' }).click();
-  // Safe pattern: verify final positive state (and spinner lifecycle if needed)
+
+  // 1. Assert the positive loading state while the async task is gated open
   await expect(spinner).toBeVisible();
-  await expect(spinner).toBeHidden();
+
+  // 2. Release the page-controlled promise, then assert the spinner disappears
+  await page.evaluate(() =&gt; window.__finish?.());
+  await expect(spinner).not.toBeVisible();
   await expect(page.getByText('Order confirmed')).toBeVisible();
 
   console.log('confirmed:', await page.getByText('Order confirmed').textContent());
