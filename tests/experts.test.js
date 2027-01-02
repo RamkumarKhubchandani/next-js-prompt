@@ -1658,6 +1658,7 @@ describe('22. Blog Sitemap Route (/blog-sitemap.xml)', () => {
       'javascript-interview-questions-advanced',
       'playwright-interview-questions-fundamentals',
       'playwright-interview-questions-intermediate',
+      'playwright-interview-questions-advanced',
     ]) {
       assert.ok(
         xml.includes(`<loc>https://www.outlinedev.com/blogs/${slug}</loc>`),
@@ -1824,7 +1825,7 @@ describe('22. Blog Sitemap Route (/blog-sitemap.xml)', () => {
     }
 
     assert.ok(pw2.content.includes('href="/blogs/playwright-interview-questions-fundamentals"'));
-    assert.ok(!pw2.content.includes('href="/blogs/playwright-interview-questions-advanced"'), 'Must omit unregistered Part 3 link');
+    assert.ok(pw2.content.includes('href="/blogs/playwright-interview-questions-advanced"'), 'Part 2 must link Next to Part 3');
 
     const mentorLinks = [...pw2.content.matchAll(/href="\/mentors\/([^"]+)"/g)].map((m) => m[1]);
     assert.ok(mentorLinks.length >= 2 && mentorLinks.length <= 3, `Expected 2-3 mentor links, got ${mentorLinks.length}`);
@@ -1840,6 +1841,53 @@ describe('22. Blog Sitemap Route (/blog-sitemap.xml)', () => {
     assert.ok(pw2.content.includes('href="/blogs/javascript-interview-questions"'));
     assert.ok(!/emtec/i.test(pw2.content), 'Content must not mention Emtec');
     assert.ok(!/\$[0-9]|₹[0-9]|\bfee\b|\bfees\b|\bprice\b/i.test(pw2.content.replace(/\$\{/g, '')), 'Content must not mention fees or prices');
+  });
+
+  test('playwright-interview-questions-advanced satisfies structure, schema, 4 Most-Asked badges, and indexable links', async () => {
+    const { playwrightInterviewQuestionsAdvanced: pw3 } = await import(
+      '../app/lib/tutorials/playwright-interview-questions-advanced.js'
+    );
+    const { parseSeoSlug } = await import('../app/lib/seo-data.js');
+    const { getSkillContent, getLocationContent } = await import('../app/lib/seo-content.js');
+
+    assert.strictEqual(pw3.slug, 'playwright-interview-questions-advanced');
+    assert.ok(pw3.title.length <= 60, `Title too long: ${pw3.title.length}`);
+    assert.ok(pw3.description.length <= 155, `Description too long: ${pw3.description.length}`);
+    assert.ok(pw3.content.includes('Last updated: '), 'Missing Last updated label');
+
+    const schemaTypes = pw3.schema['@graph'].map((node) => node['@type']).sort();
+    assert.deepStrictEqual(schemaTypes, ['Article', 'BreadcrumbList']);
+    const schemaJson = JSON.stringify(pw3.schema);
+    assert.ok(!schemaJson.includes('FAQPage'));
+    assert.ok(!schemaJson.includes('AggregateRating'));
+    assert.ok(!schemaJson.includes('telephone'));
+    assert.strictEqual((pw3.content.match(/<h1\b/gi) || []).length, 1);
+
+    const mostAskedCount = (pw3.content.match(/>Most asked</gi) || []).length;
+    assert.strictEqual(mostAskedCount, 4, `Expected 4 Most asked badges in PW Part 3, got ${mostAskedCount}`);
+
+    for (let i = 61; i <= 90; i += 1) {
+      const id = `q-pw-${String(i).padStart(3, '0')}`;
+      assert.ok(pw3.content.includes(`id="${id}"`), `Missing anchor ${id}`);
+    }
+
+    assert.ok(pw3.content.includes('href="/blogs/playwright-interview-questions-intermediate"'));
+    assert.ok(pw3.content.includes('href="/blogs/playwright-interview-questions-fundamentals"'));
+
+    const mentorLinks = [...pw3.content.matchAll(/href="\/mentors\/([^"]+)"/g)].map((m) => m[1]);
+    assert.ok(mentorLinks.length >= 2 && mentorLinks.length <= 3, `Expected 2-3 mentor links, got ${mentorLinks.length}`);
+    for (const mentorSlug of mentorLinks) {
+      const parsed = parseSeoSlug(mentorSlug);
+      assert.ok(parsed, `Expected valid mentor slug: ${mentorSlug}`);
+      assert.strictEqual(getSkillContent(parsed.skill.id).isFallback, false);
+      assert.strictEqual(getLocationContent(parsed.location.id, parsed.location.name).isFallback, false);
+    }
+
+    assert.ok(pw3.content.includes('href="/training/playwright-typescript-training"'));
+    assert.ok(pw3.content.includes('href="/training/playwright-java-training"'));
+    assert.ok(pw3.content.includes('href="/blogs/javascript-interview-questions"'));
+    assert.ok(!/emtec/i.test(pw3.content), 'Content must not mention Emtec');
+    assert.ok(!/\$[0-9]|₹[0-9]|\bfee\b|\bfees\b|\bprice\b/i.test(pw3.content.replace(/\$\{/g, '')), 'Content must not mention fees or prices');
   });
 });
 
@@ -2078,6 +2126,7 @@ describe('23. /training Pages, Metadata, JSON-LD, Reviews & Sitemap Coverage', (
     assert.ok(urlSet.has('https://www.outlinedev.com/blogs/javascript-interview-questions-advanced'));
     assert.ok(urlSet.has('https://www.outlinedev.com/blogs/playwright-interview-questions-fundamentals'));
     assert.ok(urlSet.has('https://www.outlinedev.com/blogs/playwright-interview-questions-intermediate'));
+    assert.ok(urlSet.has('https://www.outlinedev.com/blogs/playwright-interview-questions-advanced'));
   });
 });
 

@@ -136,7 +136,7 @@ export const playwrightInterviewQuestionsPart2 = {
           <ul class="space-y-1 text-slate-600 dark:text-slate-300 list-none pl-0 m-0">
             <li>• <strong>Previous (Part 1):</strong> <a href="/blogs/playwright-interview-questions-fundamentals" class="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline">30 Fundamentals (PW-001–PW-030)</a></li>
             <li>• <strong>Part 2 (This Page):</strong> Intermediate Fixtures, Auth, API &amp; Mocking (<code>PW-031</code>–<code>PW-060</code>)</li>
-            <li>• <strong>Part 3 (Planned):</strong> Workers, CI Sharding &amp; Flaky Debugging (<code>PW-061</code>–<code>PW-090</code>)</li>
+            <li>• <strong>Next (Part 3):</strong> <a href="/blogs/playwright-interview-questions-advanced" class="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline">30 Advanced, CI Sharding &amp; Scenarios (PW-061–PW-090)</a></li>
             <li>• <strong>JavaScript Foundation:</strong> <a href="/blogs/javascript-interview-questions" class="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline">100 JavaScript Interview Questions</a></li>
           </ul>
         </div>
@@ -2277,9 +2277,12 @@ test('passes serializable object into page.evaluate and waits on page-controlled
         <p class="text-sm text-slate-300 leading-relaxed m-0">
           Level up from individual locator tests into production-ready custom fixtures, parallel <code>storageState</code> authentication, API mocking, and CI pipelines with live pull-request reviews from senior test automation engineers.
         </p>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm pt-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm pt-2">
           <a href="/blogs/playwright-interview-questions-fundamentals" class="block p-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 font-semibold text-emerald-200 transition">
-            ← Part 1: Playwright Fundamentals
+            ← Part 1: Fundamentals
+          </a>
+          <a href="/blogs/playwright-interview-questions-advanced" class="block p-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 font-semibold text-emerald-200 transition">
+            Next: Part 3 (Advanced) →
           </a>
           <a href="/training/playwright-typescript-training" class="block p-3.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 font-semibold text-emerald-200 transition">
             Playwright TypeScript Training →
