@@ -81,7 +81,10 @@ function runPlaywrightBlocksBatch(pwBlocks, results) {
       reporterPath,
       `import fs from 'node:fs';
 export default class BatchReporter {
-  constructor() { this.records = new Map(); }
+  constructor() { this.records = new Map(); this.globalErrors = []; }
+  onError(error) {
+    this.globalErrors.push(error?.message || error?.stack || String(error));
+  }
   onTestBegin(test) {
     const key = test.location?.file || '';
     if (!this.records.has(key)) this.records.set(key, { stdout: [], errors: [], statuses: [] });
@@ -100,7 +103,7 @@ export default class BatchReporter {
     if (result.error) rec.errors.push(result.error.message || String(result.error));
   }
   onEnd() {
-    const out = {};
+    const out = { __globalErrors__: this.globalErrors };
     for (const [k, v] of this.records.entries()) {
       out[k] = { stdout: v.stdout.join(''), errors: v.errors, statuses: v.statuses };
     }
@@ -150,9 +153,20 @@ export default class BatchReporter {
     }
 
     const parsed = JSON.parse(fs.readFileSync(reportJsonPath, 'utf8'));
+    const globalErrors = parsed.__globalErrors__ || [];
     const normalizedEntries = new Map(
-      Object.entries(parsed).map(([k, v]) => [path.resolve(k), v])
+      Object.entries(parsed)
+        .filter(([k]) => k !== '__globalErrors__')
+        .map(([k, v]) => [path.resolve(k), v])
     );
+
+    if (globalErrors.length > 0 && normalizedEntries.size === 0) {
+      results.failures.push({
+        questionId: pwBlocks[0]?.questionId || 'UNKNOWN',
+        error: `Playwright batch load error: ${globalErrors.join(' | ')}`,
+      });
+      return;
+    }
 
     for (const [specPath, blk] of specMap.entries()) {
       const rec = normalizedEntries.get(specPath);

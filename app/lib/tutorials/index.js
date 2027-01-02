@@ -95,6 +95,7 @@ import { javascriptInterviewQuestionsIntermediate } from './javascript-interview
 import { javascriptInterviewQuestionsAdvanced } from './javascript-interview-questions-advanced';
 import { javascriptInterviewQuestions } from './javascript-interview-questions';
 import { playwrightInterviewQuestionsPart1 } from './playwright-interview-questions-part-1';
+import { playwrightInterviewQuestionsPart2 } from './playwright-interview-questions-part-2';
 
 const STATIC_TUTORIALS = [
   javascriptInterviewQuestions,
@@ -102,6 +103,7 @@ const STATIC_TUTORIALS = [
   javascriptInterviewQuestionsIntermediate,
   javascriptInterviewQuestionsAdvanced,
   playwrightInterviewQuestionsPart1,
+  playwrightInterviewQuestionsPart2,
   nodejsTypescriptMongodbRestApiTutorial,
   svelte5BestPractices,
   viteInterviewQuestions,
