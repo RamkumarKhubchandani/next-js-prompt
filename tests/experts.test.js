@@ -1660,6 +1660,7 @@ describe('22. Blog Sitemap Route (/blog-sitemap.xml)', () => {
       'playwright-interview-questions-fundamentals',
       'playwright-interview-questions-intermediate',
       'playwright-interview-questions-advanced',
+      'react-interview-questions-fundamentals',
     ]) {
       assert.ok(
         xml.includes(`<loc>https://www.outlinedev.com/blogs/${slug}</loc>`),
@@ -1976,6 +1977,58 @@ describe('22. Blog Sitemap Route (/blog-sitemap.xml)', () => {
     }
     assert.strictEqual(seenIds.size, 90, 'Expected 90 unique question anchors in PW Hub directory');
   });
+
+  test('react-interview-questions-fundamentals satisfies structure, schema, 9 Most-Asked badges, and indexable links', async () => {
+    const { reactInterviewQuestionsFundamentals: re1 } = await import(
+      '../app/lib/tutorials/react-interview-questions-fundamentals.js'
+    );
+    const { parseSeoSlug } = await import('../app/lib/seo-data.js');
+    const { getSkillContent, getLocationContent } = await import('../app/lib/seo-content.js');
+
+    assert.strictEqual(re1.slug, 'react-interview-questions-fundamentals');
+    assert.ok(re1.title.length <= 60, `Title too long: ${re1.title.length}`);
+    assert.ok(re1.description.length <= 155, `Description too long: ${re1.description.length}`);
+    assert.ok(re1.content.includes('Last updated: '), 'Missing Last updated label on React Part 1');
+
+    const schemaTypes = re1.schema['@graph'].map((node) => node['@type']).sort();
+    assert.deepStrictEqual(schemaTypes, ['Article', 'BreadcrumbList']);
+    assert.ok(!JSON.stringify(re1.schema).includes('FAQPage'), 'Part 1 must not emit FAQPage schema');
+    assert.ok(!JSON.stringify(re1.schema).includes('AggregateRating'), 'Must not include AggregateRating');
+    assert.ok(!JSON.stringify(re1.schema).includes('telephone'), 'Must not include telephone');
+
+    const h1Count = (re1.content.match(/<h1[\s>]/g) || []).length;
+    assert.strictEqual(h1Count, 1, `Expected 1 <h1>, got ${h1Count}`);
+
+    for (let i = 1; i <= 30; i += 1) {
+      const id = `q-re-${String(i).padStart(3, '0')}`;
+      assert.ok(re1.content.includes(`id="${id}"`), `Missing anchor ${id}`);
+    }
+
+    const mostAskedCount = (re1.content.match(/>Most asked</g) || []).length;
+    assert.strictEqual(mostAskedCount, 9, `Expected 9 Most asked badges in React Part 1, got ${mostAskedCount}`);
+
+    assert.ok(!re1.content.includes('href="/blogs/react-interview-questions"'), 'Must not link to unpublished React hub yet');
+    assert.ok(re1.content.includes('href="/blogs/javascript-interview-questions"'));
+    assert.ok(re1.content.includes('href="/interview/react"'));
+    assert.ok(re1.content.includes('href="/training/react-training"'));
+    assert.ok(re1.content.includes('href="/training/full-stack-mern-training"'));
+    assert.ok(re1.content.includes('href="/blogs/mastering-useeffect"'));
+    assert.ok(re1.content.includes('href="/blogs/beyond-useeffect"'));
+    assert.ok(re1.content.includes('href="/blogs/react-performance"'));
+    assert.ok(re1.content.includes('href="/blogs/mastering-use-hook"'));
+
+    const mentorLinks = [...re1.content.matchAll(/href="\/mentors\/([^"]+)"/g)].map((m) => m[1]);
+    assert.ok(mentorLinks.length >= 2, `Expected at least 2 indexable React mentor links, got ${mentorLinks.length}`);
+    for (const mentorSlug of mentorLinks) {
+      const parsed = parseSeoSlug(mentorSlug);
+      assert.ok(parsed, `Expected valid mentor slug: ${mentorSlug}`);
+      assert.strictEqual(getSkillContent(parsed.skill.id).isFallback, false);
+      assert.strictEqual(getLocationContent(parsed.location.id, parsed.location.name).isFallback, false);
+    }
+
+    assert.ok(!/emtec/i.test(re1.content), 'Content must not mention Emtec');
+    assert.ok(!/\$[0-9]|₹[0-9]|\bfee\b|\bfees\b|\bprice\b/i.test(re1.content.replace(/\$\{/g, '')), 'Content must not mention fees or prices');
+  });
 });
 
 
@@ -2215,6 +2268,7 @@ describe('23. /training Pages, Metadata, JSON-LD, Reviews & Sitemap Coverage', (
     assert.ok(urlSet.has('https://www.outlinedev.com/blogs/playwright-interview-questions-fundamentals'));
     assert.ok(urlSet.has('https://www.outlinedev.com/blogs/playwright-interview-questions-intermediate'));
     assert.ok(urlSet.has('https://www.outlinedev.com/blogs/playwright-interview-questions-advanced'));
+    assert.ok(urlSet.has('https://www.outlinedev.com/blogs/react-interview-questions-fundamentals'));
   });
 });
 

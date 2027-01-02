@@ -98,6 +98,7 @@ import { playwrightInterviewQuestions } from './playwright-interview-questions';
 import { playwrightInterviewQuestionsPart1 } from './playwright-interview-questions-part-1';
 import { playwrightInterviewQuestionsPart2 } from './playwright-interview-questions-part-2';
 import { playwrightInterviewQuestionsAdvanced } from './playwright-interview-questions-advanced';
+import { reactInterviewQuestionsFundamentals } from './react-interview-questions-fundamentals';
 
 const STATIC_TUTORIALS = [
   javascriptInterviewQuestions,
@@ -108,6 +109,7 @@ const STATIC_TUTORIALS = [
   playwrightInterviewQuestionsPart1,
   playwrightInterviewQuestionsPart2,
   playwrightInterviewQuestionsAdvanced,
+  reactInterviewQuestionsFundamentals,
   nodejsTypescriptMongodbRestApiTutorial,
   svelte5BestPractices,
   viteInterviewQuestions,

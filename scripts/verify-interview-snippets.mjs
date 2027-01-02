@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import Babel from '@babel/standalone';
 
 const ROOT = process.cwd();
 const TUTORIALS_DIR = path.join(ROOT, 'app', 'lib', 'tutorials');
@@ -203,6 +204,102 @@ export default class BatchReporter {
   }
 }
 
+function runReactBlocksBatch(reactBlocks, results) {
+  if (reactBlocks.length === 0) return;
+
+  const tmpDir = fs.mkdtempSync(path.join(ROOT, 'react-verify-tmp-'));
+  const setupPath = path.join(tmpDir, 'setup-dom.mjs');
+
+  try {
+    fs.writeFileSync(
+      setupPath,
+      `import { JSDOM } from 'jsdom';
+const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/' });
+const win = dom.window;
+globalThis.window = win;
+globalThis.document = win.document;
+for (const key of [
+  'navigator', 'HTMLElement', 'Element', 'Node', 'Event', 'MouseEvent', 'KeyboardEvent',
+  'FocusEvent', 'InputEvent', 'CustomEvent', 'MutationObserver', 'HTMLInputElement',
+  'HTMLTextAreaElement', 'HTMLSelectElement', 'HTMLButtonElement', 'HTMLFormElement',
+  'NodeFilter', 'Range', 'Selection', 'getComputedStyle', 'FormData', 'AbortController',
+]) {
+  if (key in win) {
+    Object.defineProperty(globalThis, key, {
+      value: key === 'getComputedStyle' ? win[key].bind(win) : win[key],
+      configurable: true,
+      writable: true,
+    });
+  }
+}
+if (!globalThis.requestAnimationFrame) {
+  globalThis.requestAnimationFrame = (cb) => setTimeout(cb, 0);
+  globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+`
+    );
+
+    for (let i = 0; i < reactBlocks.length; i += 1) {
+      const blk = reactBlocks[i];
+      let compiled;
+      try {
+        compiled = Babel.transform(blk.code, {
+          presets: [
+            ['typescript', { allExtensions: true, isTSX: true }],
+            ['react', { runtime: 'automatic' }],
+          ],
+          filename: `${blk.questionId}.tsx`,
+        }).code;
+      } catch (err) {
+        results.failures.push({
+          questionId: blk.questionId,
+          error: `JSX/TSX transform error: ${err.message}`,
+        });
+        continue;
+      }
+
+      const specPath = path.join(tmpDir, `${String(i + 1).padStart(3, '0')}-${blk.questionId}.mjs`);
+      fs.writeFileSync(specPath, `import './setup-dom.mjs';\n${compiled}\n`, 'utf8');
+
+      const child = spawnSync(process.execPath, [specPath], {
+        cwd: ROOT,
+        encoding: 'utf8',
+        timeout: 10000,
+      });
+
+      if (child.error) {
+        results.failures.push({
+          questionId: blk.questionId,
+          error: `React snippet execution error: ${child.error.message}`,
+        });
+        continue;
+      }
+
+      if (child.status !== 0) {
+        results.failures.push({
+          questionId: blk.questionId,
+          error: `React snippet non-zero exit (${child.status}): ${(child.stderr || '').trim()}`,
+        });
+        continue;
+      }
+
+      const actualOutput = (child.stdout || '').replace(/\r\n/g, '\n').trimEnd();
+      if (actualOutput !== blk.expectedOutput) {
+        results.failures.push({
+          questionId: blk.questionId,
+          error: `React snippet output mismatch.\n  Expected: ${JSON.stringify(blk.expectedOutput)}\n  Actual:   ${JSON.stringify(actualOutput)}`,
+        });
+        continue;
+      }
+
+      results.passedCount += 1;
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
 async function verifyFile(filePath) {
   const mod = await import(pathToFileURL(filePath).href);
   const tutorial = Object.values(mod).find((v) => v && typeof v === 'object' && typeof v.content === 'string');
@@ -223,6 +320,7 @@ async function verifyFile(filePath) {
   };
 
   const pwBlocks = [];
+  const reactBlocks = [];
 
   for (const match of html.matchAll(preRegex)) {
     results.totalBlocks += 1;
@@ -289,6 +387,17 @@ async function verifyFile(filePath) {
       continue;
     }
 
+    const isReactBlock =
+      runnerAttr === 'react' ||
+      runnerAttr === 'react-jsdom' ||
+      /from\s+['"](?:react|react-dom|@testing-library\/react)/.test(code) ||
+      /\blanguage-(?:jsx|tsx)\b/.test(codeAttrs);
+
+    if (isReactBlock) {
+      reactBlocks.push({ questionId, code, expectedOutput });
+      continue;
+    }
+
     const outputs = [];
     let blockFailed = false;
     for (let runIdx = 0; runIdx < runsRequired; runIdx += 1) {
@@ -346,6 +455,7 @@ async function verifyFile(filePath) {
   }
 
   runPlaywrightBlocksBatch(pwBlocks, results);
+  runReactBlocksBatch(reactBlocks, results);
 
   return results;
 }
